@@ -91,12 +91,24 @@ FOOD_EMOJI: tuple[tuple[str, str], ...] = (
 )
 
 
-def _break_line(minutes: int) -> str:
-    emoji, emoji_id = random.choice(FOOD_EMOJI)
+def _break_line(minutes: int, emoji_pair: tuple[str, str]) -> str:
+    emoji, emoji_id = emoji_pair
     return (
         f"<tg-emoji emoji-id='{emoji_id}'>{emoji}</tg-emoji> "
         f"Перемена {minutes} мин"
     )
+
+
+def _break_emojis(count: int) -> list[tuple[str, str]]:
+    """Разные эмодзи еды на каждую перемену: без повторов в одном расписании."""
+    if count <= 0:
+        return []
+    if count <= len(FOOD_EMOJI):
+        return random.sample(FOOD_EMOJI, count)
+    # если перемен больше, чем эмодзи — перемешиваем и идём по кругу
+    pool = list(FOOD_EMOJI)
+    random.shuffle(pool)
+    return [pool[index % len(pool)] for index in range(count)]
 
 
 INTRO = (
@@ -117,13 +129,15 @@ def schedule_text(with_breaks: bool = False) -> str:
         INTRO,
         "",
     ]
+    breaks = _break_emojis(len(pairs) - 1) if with_breaks else []
+
     for index, (number, start, end) in enumerate(pairs):
         emoji, emoji_id = NUMBER_EMOJI[number]
         lines.append(
             f"<tg-emoji emoji-id='{emoji_id}'>{emoji}</tg-emoji> "
             f"<b>{start.strftime('%H:%M')} — {end.strftime('%H:%M')}</b>"
         )
-        if with_breaks and index + 1 < len(pairs):
+        if breaks and index < len(breaks):
             _, next_start, _ = pairs[index + 1]
             minutes = int(
                 (
@@ -132,7 +146,7 @@ def schedule_text(with_breaks: bool = False) -> str:
                 ).total_seconds()
                 // 60
             )
-            lines.append(_break_line(minutes))
+            lines.append(_break_line(minutes, breaks[index]))
     lines.append("")
     lines.append(
         "<blockquote><tg-emoji emoji-id='5422439311196834318'>💡</tg-emoji> Пары идут почти <b>полтора часа</b> (<i>80 минут</i>), между ними — перемены. Нажми кнопку ниже, чтобы узнать, <b>сколько осталось</b> до ближайшей пары/перемены.</blockquote>"
@@ -178,9 +192,10 @@ def status_text(now: datetime | None = None) -> str:
                 ).total_seconds()
             )
             return (
-                f"<tg-emoji emoji-id='5373098009640836781'>📚</tg-emoji> <b>Идёт {number} пара</b>\n\n"
-                f"До перемены: <b>{_format_left(left)}</b>.\n"
-                "<i>Держись, осталось недолго.</i>"
+                f"<tg-emoji emoji-id='5373098009640836781'>📚</tg-emoji> "
+                f"<b>Идёт {number} пара</b>\n\n"
+                f"<blockquote>До перемены: <b>{_format_left(left)}</b></blockquote>\n"
+                "<i>Держись, осталось <b>недолго</b>!</i>"
             )
 
     for index in range(len(pairs) - 1):
@@ -194,8 +209,10 @@ def status_text(now: datetime | None = None) -> str:
                 ).total_seconds()
             )
             return (
-                f"<tg-emoji emoji-id='5395463497783983254'>☕</tg-emoji> <b>Перемена</b>\n\n"
-                f"До {next_number} пары: <b>{_format_left(left)}</b>.\n"
+                f"<tg-emoji emoji-id='5395463497783983254'>☕</tg-emoji> "
+                f"<b>Перемена</b>\n\n"
+                f"<blockquote>До <b>{next_number}</b> пары: "
+                f"<b>{_format_left(left)}</b></blockquote>\n"
                 "<i>Успей добежать до автомата с кофе.</i>"
             )
 
@@ -209,7 +226,10 @@ def status_text(now: datetime | None = None) -> str:
                 - datetime.combine(now.date(), clock)
             ).total_seconds()
         )
-        return f"{JOKE_BEFORE}\n\nДо первой пары: <b>{_format_left(left)}</b>."
+        return (
+            f"{JOKE_BEFORE}\n\n"
+            f"<blockquote>До первой пары: <b>{_format_left(left)}</b></blockquote>"
+        )
 
     if clock >= last_end:
         return JOKE_AFTER
