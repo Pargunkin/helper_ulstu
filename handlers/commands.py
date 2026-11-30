@@ -1,18 +1,33 @@
 import datetime
+import html
 import logging
 import random
+import re
 
 import aiohttp
 from aiogram import F, Router, types
 from aiogram.filters import Command
 
+from data.bells import status_text
+from data.teachers import MIN_QUERY, people_count, search as search_teachers
 from data.emoji import WEATHER_EMOJIS
 from data.facts import FACTS
-from data.greetings import GREETINGS
+from data.greetings import (
+    GOODBYE,
+    GOODBYE_REPLY,
+    GREETINGS,
+    HELLO_REPLY,
+    HOW_ARE_YOU,
+    HOW_ARE_YOU_REPLY,
+    THANKS,
+    THANKS_REPLY,
+    WHO_ARE_YOU,
+    WHO_REPLY,
+)
 from data.quotes import QUOTES
 from data.weather import WMO_CODES
 from handlers.logic import send_cached_photo
-from services.keyboards import get_back_menu
+from services.keyboards import get_back_menu, get_bell_command_keyboard
 from services.utils import delete_previous_bot_message, safe_delete
 from system import config
 from state import storage as bot_state
@@ -99,6 +114,77 @@ async def cmd_fact(message: types.Message):
     sent_message = await message.answer(text=text, reply_markup=get_back_menu())
     bot_state.last_messages[message.chat.id] = sent_message.message_id
 
+@router.message(Command("teacher"), F.chat.type == "private")
+async def cmd_teacher(message: types.Message):
+    parts = message.text.split(maxsplit=1)
+    query = parts[1].strip() if len(parts) > 1 else ""
+
+    await safe_delete(message)
+    await delete_previous_bot_message(message.bot, message.chat.id)
+
+    if len(query) < MIN_QUERY:
+        text = (
+            "<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск преподавателя</b>\n\n"
+            "Напиши <b>фамилию</b> или <b>ФИО</b> после команды, например:\n"
+            "<code>/teacher Иванов</code>\n"
+            "<code>/teacher Абомелик</code>\n\n"
+            f"<blockquote><tg-emoji emoji-id='5222079954421818267'>🆒</tg-emoji> В базе находится <b>{people_count()}</b> преподавателей!</blockquote>"
+        )
+    else:
+        found = search_teachers(query)
+        by_surname_only = False
+        if not found and len(query.split()) > 1:
+            found = search_teachers(query.split()[0])
+            by_surname_only = bool(found)
+        if not found:
+            text = (
+                f"<tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> По запросу «<b>{html.escape(query)}</b>» никого не нашёл!\n\n"
+                "<i>Попробуй только фамилию или проверь написание...</i>"
+            )
+        else:
+            blocks = [f"<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск: «{html.escape(query)}»</b>"]
+            for person in found:
+                block = [f"<b>{html.escape(person['name'])}</b>"]
+                if person.get("position"):
+                    block.append(html.escape(person["position"]))
+                extra = " · ".join(
+                    html.escape(value)
+                    for value in (person.get("degree"), person.get("rank"))
+                    if value
+                )
+                if extra:
+                    block.append(f"<i>{extra}</i>")
+                if person.get("url"):
+                    block.append(f"<a href='{person['url']}'>Профиль на сайте</a>")
+                blocks.append("\n".join(block))
+            if by_surname_only:
+                blocks.append(
+                    "<blockquote><tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> Точного совпадения <b>по имени</b> нет — показаны люди с такой фамилией.</blockquote>"
+                )
+            if len(found) == 5:
+                blocks.append("<blockquote><tg-emoji emoji-id='5397782960512444700'>📌</tg-emoji> Показаны <b>первые 5</b>. Уточни запрос, если это не то...</blockquote>")
+            text = "\n\n".join(blocks)
+
+    sent_message = await message.answer(
+        text=text,
+        reply_markup=get_back_menu(),
+        disable_web_page_preview=True,
+    )
+    bot_state.last_messages[message.chat.id] = sent_message.message_id
+
+
+@router.message(Command("bell"), F.chat.type == "private")
+async def cmd_bell(message: types.Message):
+    await safe_delete(message)
+    await delete_previous_bot_message(message.bot, message.chat.id)
+
+    sent_message = await message.answer(
+        text=status_text(),
+        reply_markup=get_bell_command_keyboard(),
+    )
+    bot_state.last_messages[message.chat.id] = sent_message.message_id
+
+
 @router.message(Command("weather"), F.chat.type == "private")
 async def cmd_weather(message: types.Message):
     args = message.text.split(maxsplit=1)
@@ -176,21 +262,70 @@ async def cmd_weather(message: types.Message):
         bot_state.last_messages[message.chat.id] = sent_message.message_id
         logging.error(f"Ошибка погоды: {e}")
 
-GREETINGS = {
-    "привет", "приветик", "приветствую", "здравствуйте", 
-    "здравствуй", "хай", "ку", "добрый день", 
-    "добрый вечер", "доброе утро", "салют", "йо",
-    "здарова", "салам", "хеллоу", "хелло", "васап",
-    "йоу", "привст", "прв", "здорова",
-    "здоровья", "здравия", "добра", "здравия"
-}
+def _normalize(text: str) -> str:
+    return re.sub(r"[^\w\s]", " ", text.lower())
 
-@router.message(lambda message: message.text and any(greeting in message.text.lower() for greeting in GREETINGS), F.chat.type == "private")
-async def text_hello(message: types.Message):
+
+def _matches(text: str, phrases: set[str]) -> bool:
+    words = _normalize(text).split()
+    for phrase in phrases:
+        prepared = _normalize(phrase).split()
+        if not prepared:
+            continue
+        length = len(prepared)
+        if any(
+            words[index:index + length] == prepared
+            for index in range(len(words) - length + 1)
+        ):
+            return True
+    return False
+
+
+async def _reply(message: types.Message, reply: str) -> None:
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
     sent_message = await message.answer(
-        "Привет-привет <tg-emoji emoji-id='5336819370079299297'>👋</tg-emoji>! Нажми на кнопку ниже, чтобы вернуться в меню...", 
-        reply_markup=get_back_menu()
+        reply,
+        reply_markup=get_back_menu(),
     )
     bot_state.last_messages[message.chat.id] = sent_message.message_id
+
+
+@router.message(
+    lambda message: message.text and _matches(message.text, HOW_ARE_YOU),
+    F.chat.type == "private",
+)
+async def text_how_are_you(message: types.Message):
+    await _reply(message, HOW_ARE_YOU_REPLY)
+
+
+@router.message(
+    lambda message: message.text and _matches(message.text, WHO_ARE_YOU),
+    F.chat.type == "private",
+)
+async def text_who_are_you(message: types.Message):
+    await _reply(message, WHO_REPLY)
+
+
+@router.message(
+    lambda message: message.text and _matches(message.text, THANKS),
+    F.chat.type == "private",
+)
+async def text_thanks(message: types.Message):
+    await _reply(message, THANKS_REPLY)
+
+
+@router.message(
+    lambda message: message.text and _matches(message.text, GOODBYE),
+    F.chat.type == "private",
+)
+async def text_goodbye(message: types.Message):
+    await _reply(message, GOODBYE_REPLY)
+
+
+@router.message(
+    lambda message: message.text and _matches(message.text, GREETINGS),
+    F.chat.type == "private",
+)
+async def text_hello(message: types.Message):
+    await _reply(message, HELLO_REPLY)

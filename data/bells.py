@@ -1,0 +1,217 @@
+"""Расписание звонков и шуточные статусы.
+
+Время пар — в списке PAIRS. Его можно поправить в одном месте.
+"""
+
+import random
+from datetime import date, datetime, time
+
+# (номер пары, начало, конец) — проверь время под свой корпус
+PAIRS: tuple[tuple[int, str, str], ...] = (
+    (1, "08:30", "09:50"),
+    (2, "10:00", "11:20"),
+    (3, "11:30", "12:50"),
+    (4, "13:30", "14:50"),
+    (5, "15:00", "16:20"),
+    (6, "16:30", "17:50"),
+    (7, "18:00", "19:20"),
+    (8, "19:30", "20:50"),
+)
+
+NIGHT_START = time(0, 0)
+NIGHT_END = time(6, 0)
+
+HOLIDAYS = {
+    (9, 1): (
+        "<tg-emoji emoji-id='5253944419870062295'>🎒</tg-emoji> <b>1 сентября</b>\n\n"
+        "Пар ещё нет, зато есть стойкое ощущение, что лето закончилось подозрительно быстро. Поздравляем — ты снова студент!"
+    ),
+    (1, 25): (
+        "<tg-emoji emoji-id='5940598961948595734'>🎓</tg-emoji> <b>Татьянин день</b>\n\n"
+        "День российского студенчества. Сегодня положено учиться только "
+        "на отлично... или не учиться вовсе."
+    ),
+}
+
+JOKE_NIGHT = (
+    "<tg-emoji emoji-id='5208554136039073738'>🌙</tg-emoji> <b>Ночь</b>\n\n"
+    "Пары спят, и ты иди. Даже конспекты не горят желанием тебя видеть."
+)
+JOKE_SUMMER = (
+    "<tg-emoji emoji-id='5402477260982731644'><tg-emoji emoji-id='5402477260982731644'>☀</tg-emoji>️</tg-emoji> <b>Лето</b>\n\n"
+    "Учебный корпус скучает, но не настолько, чтобы ты туда шёл."
+)
+JOKE_WEEKEND = (
+    "<tg-emoji emoji-id='5195100606250889609'>🎉</tg-emoji> <b>Выходной</b>\n\n"
+    "Официально можно ничего не делать. Используй это по назначению."
+)
+JOKE_BEFORE = (
+    "<tg-emoji emoji-id='5395463497783983254'>☕</tg-emoji> <b>Пары ещё не начались</b>\n\n"
+    "Есть время выпить кофе и сделать вид, что выспался."
+)
+JOKE_AFTER = (
+    "<tg-emoji emoji-id='5258409420626345095'>🏁</tg-emoji> <b>Пары закончились</b>\n\n"
+    "Свобода наступила раньше, чем ты успел дойти до дома."
+)
+
+
+def _as_time(value: str) -> time:
+    hours, minutes = value.split(":")
+    return time(int(hours), int(minutes))
+
+
+def _pairs() -> list[tuple[int, time, time]]:
+    return [(number, _as_time(start), _as_time(end)) for number, start, end in PAIRS]
+
+
+NUMBER_EMOJI: dict[int, tuple[str, str]] = {
+    1: ("1️⃣", "5280621930624330782"),
+    2: ("2️⃣", "5278338962232980244"),
+    3: ("3️⃣", "5278485905949077269"),
+    4: ("4️⃣", "5280724906760218097"),
+    5: ("5️⃣", "5280603805862342368"),
+    6: ("6️⃣", "5278468017410289365"),
+    7: ("7️⃣", "5278714123331316540"),
+    8: ("8️⃣", "5278639150382198503"),
+}
+
+
+FOOD_EMOJI: tuple[tuple[str, str], ...] = (
+    ("🍕", "5391076192986114388"),
+    ("🍔", "5390902452969057182"),
+    ("🥪", "5391091788012364293"),
+    ("🥟", "5388673532446156838"),
+    ("🍜", "4918197716716095290"),
+    ("🍎", "5120811725163071377"),
+    ("☕", "5121099406367525288"),
+    ("🍩", "5127902514305305157"),
+    ("🍪", "5127421258924820994"),
+    ("🥐", "4918098490086656159"),
+    ("🍫", "4918300641312376626"),
+)
+
+
+def _break_line(minutes: int) -> str:
+    emoji, emoji_id = random.choice(FOOD_EMOJI)
+    return (
+        f"<tg-emoji emoji-id='{emoji_id}'>{emoji}</tg-emoji> "
+        f"Перемена {minutes} мин"
+    )
+
+
+INTRO = (
+    "Расписание занятий для своей группы вы можете увидеть в "
+    "<a href='https://lk.ulstu.ru'>личном кабинете на официальном сайте УлГТУ</a> "
+    "(<i>как туда добраться, можно узнать в разделе «"
+    "<tg-emoji emoji-id='5321275372333979355'>📍</tg-emoji> <b>Навигация</b>»</i>). "
+    "Ниже представлено расписание <b>перемен</b> и <b>звонков</b> — оно "
+    "<u>едино</u> для всех."
+)
+
+
+def schedule_text(with_breaks: bool = False) -> str:
+    pairs = _pairs()
+    lines = [
+        "<tg-emoji emoji-id='5458603043203327669'>🔔</tg-emoji> <b>Расписание звонков</b>",
+        "",
+        INTRO,
+        "",
+    ]
+    for index, (number, start, end) in enumerate(pairs):
+        emoji, emoji_id = NUMBER_EMOJI[number]
+        lines.append(
+            f"<tg-emoji emoji-id='{emoji_id}'>{emoji}</tg-emoji> "
+            f"<b>{start.strftime('%H:%M')} — {end.strftime('%H:%M')}</b>"
+        )
+        if with_breaks and index + 1 < len(pairs):
+            _, next_start, _ = pairs[index + 1]
+            minutes = int(
+                (
+                    datetime.combine(date.today(), next_start)
+                    - datetime.combine(date.today(), end)
+                ).total_seconds()
+                // 60
+            )
+            lines.append(_break_line(minutes))
+    lines.append("")
+    lines.append(
+        "<blockquote><tg-emoji emoji-id='5422439311196834318'>💡</tg-emoji> Пары идут почти <b>полтора часа</b> (<i>80 минут</i>), между ними — перемены. Нажми кнопку ниже, чтобы узнать, <b>сколько осталось</b> до ближайшей пары/перемены.</blockquote>"
+    )
+    return "\n".join(lines)
+
+
+def _format_left(delta_seconds: int) -> str:
+    minutes, seconds = divmod(max(0, delta_seconds), 60)
+    if minutes >= 60:
+        hours, minutes = divmod(minutes, 60)
+        return f"{hours} ч {minutes} мин"
+    if minutes:
+        return f"{minutes} мин {seconds:02d} с"
+    return f"{seconds} с"
+
+
+def status_text(now: datetime | None = None) -> str:
+    now = now or datetime.now()
+    clock = now.time()
+
+    if now.month in (6, 7, 8):
+        return JOKE_SUMMER
+
+    holiday = HOLIDAYS.get((now.month, now.day))
+    if holiday:
+        return holiday
+
+    if now.weekday() >= 5:
+        return JOKE_WEEKEND
+
+    if NIGHT_START <= clock < NIGHT_END:
+        return JOKE_NIGHT
+
+    pairs = _pairs()
+
+    for number, start, end in pairs:
+        if start <= clock < end:
+            left = int(
+                (
+                    datetime.combine(now.date(), end)
+                    - datetime.combine(now.date(), clock)
+                ).total_seconds()
+            )
+            return (
+                f"<tg-emoji emoji-id='5373098009640836781'>📚</tg-emoji> <b>Идёт {number} пара</b>\n\n"
+                f"До перемены: <b>{_format_left(left)}</b>.\n"
+                "<i>Держись, осталось недолго.</i>"
+            )
+
+    for index in range(len(pairs) - 1):
+        _, _, end = pairs[index]
+        next_number, next_start, _ = pairs[index + 1]
+        if end <= clock < next_start:
+            left = int(
+                (
+                    datetime.combine(now.date(), next_start)
+                    - datetime.combine(now.date(), clock)
+                ).total_seconds()
+            )
+            return (
+                f"<tg-emoji emoji-id='5395463497783983254'>☕</tg-emoji> <b>Перемена</b>\n\n"
+                f"До {next_number} пары: <b>{_format_left(left)}</b>.\n"
+                "<i>Успей добежать до автомата с кофе.</i>"
+            )
+
+    first_start = pairs[0][1]
+    last_end = pairs[-1][2]
+
+    if clock < first_start:
+        left = int(
+            (
+                datetime.combine(now.date(), first_start)
+                - datetime.combine(now.date(), clock)
+            ).total_seconds()
+        )
+        return f"{JOKE_BEFORE}\n\nДо первой пары: <b>{_format_left(left)}</b>."
+
+    if clock >= last_end:
+        return JOKE_AFTER
+
+    return JOKE_AFTER

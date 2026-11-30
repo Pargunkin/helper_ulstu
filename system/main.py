@@ -120,7 +120,11 @@ async def main() -> None:
         await bot.delete_webhook(drop_pending_updates=True)
         await dispatcher.start_polling(bot)
     finally:
-        await status_bar.stop()
+        try:
+            await status_bar.stop()
+        except asyncio.CancelledError:
+            # Ctrl+C во время остановки панели не должен мешать cleanup.
+            pass
         close_bot_storage()
         await bot.session.close()
 

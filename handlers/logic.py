@@ -12,26 +12,30 @@ from data.menu import (
     RESOURCES_MENU_TEXT,
     STUDENT_MENU_TEXT,
 )
+from data.bells import schedule_text, status_text
+from data.emoji import ICON_BOOK, ICON_NAV, ICON_RESOURCES
 from data.navigation import (
-    AUDITORIUMS_IMAGE,
-    AUDITORIUMS_TEXT,
-    BUILDING_MENU_TEXT,
+    AUDITORIUMS_INFO,
+    BUILDING_INFO,
     BUILDINGS,
-    CAMPUS_IMAGE,
     FLOOR_TEXT,
     MAP_MENU_TEXT,
     PLACES,
-    PLACE_TEXT,
-    floor_image,
-    has_image,
-    place_image,
+    auditoriums_images,
+    campus_images,
+    existing,
+    floor_images,
+    place_images,
 )
 from data.stubs import STUB_TEXTS
 from services.cache import MEDIA_CACHE
+from services.media import send_cached_album
 from services.keyboards import (
     get_auditoriums_keyboard,
+    get_back_keyboard,
     get_back_menu,
-    get_building_keyboard,
+    get_bell_keyboard,
+    get_bell_status_keyboard,
     get_floor_keyboard,
     get_main_menu,
     get_map_keyboard,
@@ -133,24 +137,97 @@ async def process_student_nav(callback: types.CallbackQuery) -> None:
     await safe_answer(callback)
 
 
-async def send_navigation_view(
+def _bell_breaks(chat_id: int) -> bool:
+    return bool(app_state.bell_breaks.get(chat_id, 0))
+
+
+@router.callback_query(F.data == "student_bell", F.message.chat.type == "private")
+async def process_bell(callback: types.CallbackQuery) -> None:
+    chat_id = callback.message.chat.id
+    with_breaks = _bell_breaks(chat_id)
+    await send_text_menu(
+        callback.message,
+        schedule_text(with_breaks),
+        get_bell_keyboard(with_breaks),
+    )
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "bell_breaks_toggle", F.message.chat.type == "private")
+async def process_bell_breaks_toggle(callback: types.CallbackQuery) -> None:
+    chat_id = callback.message.chat.id
+    with_breaks = not _bell_breaks(chat_id)
+    app_state.bell_breaks[chat_id] = int(with_breaks)
+
+    text = schedule_text(with_breaks)
+    keyboard = get_bell_keyboard(with_breaks)
+    try:
+        await callback.message.edit_text(text=text, reply_markup=keyboard)
+    except Exception:
+        logging.debug("Не удалось обновить расписание на месте.", exc_info=True)
+        await send_text_menu(callback.message, text, keyboard)
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "bell_now", F.message.chat.type == "private")
+async def process_bell_now(callback: types.CallbackQuery) -> None:
+    await send_text_menu(
+        callback.message,
+        status_text(),
+        get_bell_status_keyboard(),
+    )
+    await safe_answer(callback)
+
+
+async def send_navigation_media(
     message: types.Message,
-    image: str,
+    images: list[str],
     text: str,
     keyboard,
 ) -> None:
-    """Показывает фото со схемой, а если файла ещё нет — обычный текст."""
-    if has_image(image):
-        await send_cached_photo(message, image, text, keyboard)
-    else:
+    """Одно фото, альбом или текст — в зависимости от того, что есть на диске."""
+    if not images:
         await send_text_menu(message, text, keyboard)
+    elif len(images) == 1:
+        await send_cached_photo(message, images[0], text, keyboard)
+    else:
+        await send_cached_album(message, images, text, keyboard)
+
+
+async def show_floor(
+    message: types.Message,
+    building: str,
+    floor: int,
+) -> None:
+    title, floors, per_row = BUILDINGS[building]
+    images = existing(floor_images(building, floor))
+    header = (
+        "<tg-emoji emoji-id='5264733042710181045'>🏢</tg-emoji> "
+        f"<b>{title}</b> <tg-emoji emoji-id='5368296025750542408'>🔫</tg-emoji> {floor} этаж"
+    )
+    if images:
+        text = f"{header}\n\n{BUILDING_INFO[building]}"
+    else:
+        text = f"{FLOOR_TEXT.format(building=title, floor=floor)}\n\n{BUILDING_INFO[building]}"
+    await send_navigation_media(
+        message,
+        images,
+        text,
+        get_floor_keyboard(
+            building,
+            floor,
+            floors,
+            per_row,
+            with_auditoriums=building in {"3", "6"},
+        ),
+    )
 
 
 @router.callback_query(F.data == "student_map", F.message.chat.type == "private")
 async def process_map(callback: types.CallbackQuery) -> None:
-    await send_navigation_view(
+    await send_navigation_media(
         callback.message,
-        CAMPUS_IMAGE,
+        existing(campus_images()),
         MAP_MENU_TEXT,
         get_map_keyboard(),
     )
@@ -164,29 +241,23 @@ async def process_map_building(callback: types.CallbackQuery) -> None:
         await safe_answer(callback)
         return
 
-    title, floors, per_row = BUILDINGS[building]
-    await send_text_menu(
-        callback.message,
-        BUILDING_MENU_TEXT.format(title=title),
-        get_building_keyboard(
-            building,
-            floors,
-            per_row,
-            with_auditoriums=building in {"3", "6"},
-        ),
-    )
+    await show_floor(callback.message, building, 1)
     await safe_answer(callback)
+
+
+
 
 
 @router.callback_query(F.data == "map_auditoriums", F.message.chat.type == "private")
 async def process_map_auditoriums(callback: types.CallbackQuery) -> None:
-    if has_image(AUDITORIUMS_IMAGE):
-        text = "🚪 <b>Аудитории 1–5</b>\n\n<i>Схема расположения.</i>"
-    else:
-        text = AUDITORIUMS_TEXT
-    await send_navigation_view(
+    images = existing(auditoriums_images())
+    text = (
+        "<tg-emoji emoji-id='5190741648237161191'>🚪</tg-emoji> "
+        f"<b>Аудитории 1–5</b>\n\n{AUDITORIUMS_INFO}"
+    )
+    await send_navigation_media(
         callback.message,
-        AUDITORIUMS_IMAGE,
+        images,
         text,
         get_auditoriums_keyboard(),
     )
@@ -200,19 +271,9 @@ async def process_map_floor(callback: types.CallbackQuery) -> None:
         await safe_answer(callback)
         return
 
-    title, floors, _ = BUILDINGS[building]
+    _, floors, _ = BUILDINGS[building]
     floor = max(1, min(floors, int(raw_floor)))
-    image = floor_image(building, floor)
-    if has_image(image):
-        text = f"🏢 <b>{title} · {floor} этаж</b>\n\n<i>Схема этажа.</i>"
-    else:
-        text = FLOOR_TEXT.format(building=title, floor=floor)
-    await send_navigation_view(
-        callback.message,
-        image,
-        text,
-        get_floor_keyboard(building),
-    )
+    await show_floor(callback.message, building, floor)
     await safe_answer(callback)
 
 
@@ -223,15 +284,12 @@ async def process_map_place(callback: types.CallbackQuery) -> None:
         await safe_answer(callback)
         return
 
-    title, icon = PLACES[place]
-    image = place_image(place)
-    if has_image(image):
-        text = f"{icon} <b>{title}</b>\n\n<i>Схема расположения.</i>"
-    else:
-        text = PLACE_TEXT.format(icon=icon, title=title)
-    await send_navigation_view(
+    title, icon, _, info = PLACES[place]
+    images = existing(place_images(place))
+    text = f"{icon} <b>{title}</b>\n\n{info}"
+    await send_navigation_media(
         callback.message,
-        image,
+        images,
         text,
         get_place_keyboard(),
     )
@@ -272,11 +330,17 @@ async def process_back(callback: types.CallbackQuery, state: FSMContext) -> None
     F.message.chat.type == "private",
 )
 async def process_stubs(callback: types.CallbackQuery) -> None:
-    keyboard = (
-        get_student_back_keyboard()
-        if callback.data.startswith(("student_", "docs_"))
-        else get_back_menu()
-    )
+    if callback.data == "student_site":
+        keyboard = get_back_keyboard("Назад в навигацию", "student_nav", ICON_NAV)
+    elif callback.data.startswith("docs_"):
+        keyboard = get_back_keyboard("Назад в документы", "student_docs", ICON_BOOK)
+    elif callback.data in {"student_software", "student_contacts", "student_center"}:
+        keyboard = get_back_keyboard("Назад в ресурсы", "student_resources", ICON_RESOURCES)
+    elif callback.data.startswith("student_"):
+        keyboard = get_student_back_keyboard()
+    else:
+        keyboard = get_back_menu()
+
     await send_text_menu(
         callback.message,
         STUB_TEXTS.get(callback.data, "Этот раздел в разработке."),

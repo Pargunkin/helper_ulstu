@@ -682,23 +682,31 @@ class StatusBar:
         self._task = asyncio.get_running_loop().create_task(self._run())
 
     async def stop(self) -> None:
-        if self._task is None:
+        task = self._task
+        if task is None:
             return
-        self._task.cancel()
+        self._task = None
+        task.cancel()
         try:
-            await self._task
+            await task
         except asyncio.CancelledError:
             pass
-        self._task = None
-        _write(f"\0337\033[{self._lines};1H\033[2K\033[r\0338")
+        except Exception:
+            logging.debug("Статус-панель завершилась с ошибкой.", exc_info=True)
+        finally:
+            _write(f"\0337\033[{self._lines};1H\033[2K\033[r\0338")
 
     async def _run(self) -> None:
         tick = 0
-        while True:
-            self._follow_resize()
-            self._draw(tick)
-            tick += 1
-            await asyncio.sleep(0.5)
+        try:
+            while True:
+                self._follow_resize()
+                self._draw(tick)
+                tick += 1
+                await asyncio.sleep(0.5)
+        except asyncio.CancelledError:
+            # Штатная остановка: панель выключают при выходе из бота.
+            return
 
     def _follow_resize(self) -> None:
         size = shutil.get_terminal_size()
