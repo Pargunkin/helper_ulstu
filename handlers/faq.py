@@ -9,7 +9,6 @@ from services.keyboards import (
     get_faq_back_button,
     get_faq_expelled_keyboard,
     get_faq_friends_keyboard,
-    get_faq_menu,
     get_faq_prog_slang_keyboard,
     get_faq_slang_keyboard,
     get_faq_study_places_keyboard,
@@ -24,18 +23,6 @@ from state import storage as bot_state
 from system import config
 
 router = Router()
-
-
-@router.callback_query(F.data == "menu_faq", F.message.chat.type == "private")
-async def process_faq_menu(callback: types.CallbackQuery):
-    await delete_previous_bot_message(callback.bot, callback.message.chat.id)
-
-    sent_message = await callback.message.answer(
-        text="<tg-emoji emoji-id='5436113877181941026'>❓</tg-emoji> <b>Часто задаваемые вопросы (<i>FAQ</i>)</b>\n\nВыбери <b>вопрос</b> или <b>категорию</b>, которые тебя интересуют, нажав на кнопку из предложенных ниже...",
-        reply_markup=get_faq_menu()
-    )
-    bot_state.last_messages[callback.message.chat.id] = sent_message.message_id
-    await safe_answer(callback)
 
 
 @router.callback_query(F.data.startswith("faq_"), F.message.chat.type == "private")

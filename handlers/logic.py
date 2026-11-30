@@ -3,17 +3,19 @@ import logging
 from aiogram import F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from aiogram.types import FSInputFile
 
 from data.menu import (
+    CAMPUS_MENU_TEXT,
     DOCS_MENU_TEXT,
+    LIFE_MENU_TEXT,
     MAIN_MENU_TEXT,
-    NAV_MENU_TEXT,
-    RESOURCES_MENU_TEXT,
+    SERVICES_MENU_TEXT,
     STUDENT_MENU_TEXT,
+    STUDY_MENU_TEXT,
+    TOOLS_MENU_TEXT,
 )
 from data.bells import schedule_text, status_text
-from data.emoji import ICON_BOOK, ICON_NAV, ICON_RESOURCES
+from data.emoji import ICON_BOOK, ICON_DORM
 from data.navigation import (
     AUDITORIUMS_INFO,
     BUILDING_INFO,
@@ -28,23 +30,25 @@ from data.navigation import (
     place_images,
 )
 from data.stubs import STUB_TEXTS
-from services.cache import MEDIA_CACHE
-from services.media import send_cached_album
+from services.media import send_cached_album, send_cached_photo
 from services.keyboards import (
     get_auditoriums_keyboard,
     get_back_keyboard,
     get_back_menu,
     get_bell_keyboard,
     get_bell_status_keyboard,
+    get_campus_menu,
     get_floor_keyboard,
+    get_life_menu,
     get_main_menu,
     get_map_keyboard,
     get_place_keyboard,
+    get_services_menu,
     get_student_back_keyboard,
+    get_study_menu,
+    get_tools_menu,
     get_student_docs_keyboard,
     get_student_menu,
-    get_student_nav_keyboard,
-    get_student_resources_keyboard,
 )
 from services.utils import delete_previous_bot_message, safe_answer, safe_delete
 from state import storage as app_state
@@ -52,48 +56,6 @@ from system import config
 
 
 router = Router()
-
-
-async def send_cached_photo(
-    message: types.Message,
-    filename: str,
-    caption: str,
-    keyboard,
-) -> None:
-    await delete_previous_bot_message(message.bot, message.chat.id)
-
-    try:
-        sent_message = None
-
-        if filename in MEDIA_CACHE:
-            try:
-                sent_message = await message.answer_photo(
-                    photo=MEDIA_CACHE[filename],
-                    caption=caption,
-                    reply_markup=keyboard,
-                )
-                logging.info("[CACHE] Файл '%s' отправлен из кэша.", filename)
-            except Exception:
-                logging.warning(
-                    "[CACHE] file_id для '%s' устарел, перезагружаю файл.", filename
-                )
-                MEDIA_CACHE.pop(filename, None)
-
-        if sent_message is None:
-            photo = FSInputFile(filename)
-            sent_message = await message.answer_photo(
-                photo=photo,
-                caption=caption,
-                reply_markup=keyboard,
-            )
-            MEDIA_CACHE[filename] = sent_message.photo[-1].file_id
-            logging.info("[CACHE] Файл '%s' загружен.", filename)
-
-        app_state.last_messages[message.chat.id] = sent_message.message_id
-    except Exception:
-        logging.exception("Ошибка при отправке медиа '%s'.", filename)
-        sent_message = await message.answer(text=caption, reply_markup=keyboard)
-        app_state.last_messages[message.chat.id] = sent_message.message_id
 
 
 async def send_text_menu(
@@ -127,12 +89,82 @@ async def process_student(callback: types.CallbackQuery) -> None:
     await safe_answer(callback)
 
 
-@router.callback_query(F.data == "student_nav", F.message.chat.type == "private")
-async def process_student_nav(callback: types.CallbackQuery) -> None:
+@router.callback_query(F.data == "menu_tools", F.message.chat.type == "private")
+async def process_tools(callback: types.CallbackQuery) -> None:
+    await send_text_menu(callback.message, TOOLS_MENU_TEXT, get_tools_menu())
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "student_study", F.message.chat.type == "private")
+async def process_study(callback: types.CallbackQuery) -> None:
+    await send_text_menu(callback.message, STUDY_MENU_TEXT, get_study_menu())
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "student_campus", F.message.chat.type == "private")
+async def process_campus(callback: types.CallbackQuery) -> None:
+    await send_text_menu(callback.message, CAMPUS_MENU_TEXT, get_campus_menu())
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "student_life", F.message.chat.type == "private")
+async def process_life(callback: types.CallbackQuery) -> None:
+    await send_text_menu(callback.message, LIFE_MENU_TEXT, get_life_menu())
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "student_services", F.message.chat.type == "private")
+async def process_services(callback: types.CallbackQuery) -> None:
+    await send_text_menu(callback.message, SERVICES_MENU_TEXT, get_services_menu())
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "tool_quote", F.message.chat.type == "private")
+async def process_tool_quote(callback: types.CallbackQuery) -> None:
+    from handlers.commands import cmd_quote
+
+    await cmd_quote(callback.message)
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "tool_fact", F.message.chat.type == "private")
+async def process_tool_fact(callback: types.CallbackQuery) -> None:
+    from handlers.commands import cmd_fact
+
+    await cmd_fact(callback.message)
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "tool_about", F.message.chat.type == "private")
+async def process_tool_about(callback: types.CallbackQuery) -> None:
+    from handlers.commands import cmd_about
+
+    await cmd_about(callback.message)
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "tool_weather", F.message.chat.type == "private")
+async def process_tool_weather(callback: types.CallbackQuery) -> None:
     await send_text_menu(
         callback.message,
-        NAV_MENU_TEXT,
-        get_student_nav_keyboard(),
+        "🌤 <b>Погода</b>\n\n"
+        "Напиши <code>/weather</code>, чтобы узнать погоду около УлГТУ, "
+        "или <code>/weather Казань</code> для другого города.",
+        get_back_keyboard("Назад в инструменты", "menu_tools"),
+    )
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "tool_teacher", F.message.chat.type == "private")
+async def process_tool_teacher(callback: types.CallbackQuery) -> None:
+    await send_text_menu(
+        callback.message,
+        "<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> "
+        "<b>Поиск преподавателя</b>\n\n"
+        "Напиши <code>/teacher Фамилия</code> или "
+        "<code>/teacher Фамилия Имя</code>.\n\n"
+        "<i>Например: <code>/teacher Абомелик</code></i>",
+        get_back_keyboard("Назад в инструменты", "menu_tools"),
     )
     await safe_answer(callback)
 
@@ -306,16 +338,6 @@ async def process_student_docs(callback: types.CallbackQuery) -> None:
     await safe_answer(callback)
 
 
-@router.callback_query(F.data == "student_resources", F.message.chat.type == "private")
-async def process_student_resources(callback: types.CallbackQuery) -> None:
-    await send_text_menu(
-        callback.message,
-        RESOURCES_MENU_TEXT,
-        get_student_resources_keyboard(),
-    )
-    await safe_answer(callback)
-
-
 @router.callback_query(F.data == "menu_main", F.message.chat.type == "private")
 async def process_back(callback: types.CallbackQuery, state: FSMContext) -> None:
     await state.clear()
@@ -331,11 +353,11 @@ async def process_back(callback: types.CallbackQuery, state: FSMContext) -> None
 )
 async def process_stubs(callback: types.CallbackQuery) -> None:
     if callback.data == "student_site":
-        keyboard = get_back_keyboard("Назад в навигацию", "student_nav", ICON_NAV)
+        keyboard = get_back_keyboard("Назад в кампус", "student_campus", ICON_DORM)
     elif callback.data.startswith("docs_"):
         keyboard = get_back_keyboard("Назад в документы", "student_docs", ICON_BOOK)
     elif callback.data in {"student_software", "student_contacts", "student_center"}:
-        keyboard = get_back_keyboard("Назад в ресурсы", "student_resources", ICON_RESOURCES)
+        keyboard = get_back_keyboard("Назад в документы", "student_services", ICON_BOOK)
     elif callback.data.startswith("student_"):
         keyboard = get_student_back_keyboard()
     else:

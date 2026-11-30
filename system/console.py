@@ -99,10 +99,6 @@ def rgb(hue: float, lightness: float = 0.55, saturation: float = 1.0) -> str:
     )
 
 
-def get_rainbow_color(offset):
-    return rgb(offset)
-
-
 def _ease_out(t: float) -> float:
     t = max(0.0, min(1.0, t))
     return 1 - (1 - t) ** 3
@@ -559,31 +555,6 @@ def _edge_parts(corner: str, base_hue: float) -> list[str]:
         for j in range(PANEL_WIDTH - 1)
     ]
     return parts
-
-
-def _row_text(index: int, prefix: str, value: str | None, color: str | None) -> str:
-    text = f"{_rail(index)} {prefix}"
-    if value is not None:
-        text += f"{color}{value}{Colors.RESET}"
-    return text
-
-
-def print_banner(bot_info=None, extras=None) -> int:
-    """Статичный вариант панели. Возвращает число напечатанных строк."""
-    enable_ansi()
-    rows = _panel_rows(bot_info, extras)
-
-    lines = [""] + _static_logo().split("\n") + [""]
-    lines.append("".join(_edge_parts("┏", 0.52)) + Colors.RESET)
-    for index, (prefix, value, color) in enumerate(rows):
-        lines.append(_row_text(index, prefix, value, color))
-    lines.append("".join(_edge_parts("┗", 0.52 + len(rows) * 0.035)) + Colors.RESET)
-    lines += ["", "", _section("ЖУРНАЛ СОБЫТИЙ"), ""]
-
-    if bot_info is not None and getattr(bot_info, "username", None):
-        sys.stdout.write(f"\033]0;ULSTU Helper · @{bot_info.username}\007")
-    _write("\n".join(lines) + "\n")
-    return len(lines)
 
 
 async def play_banner(bot_info=None, extras=None) -> int:

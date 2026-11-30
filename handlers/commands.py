@@ -1,4 +1,3 @@
-import datetime
 import html
 import logging
 import random
@@ -26,13 +25,19 @@ from data.greetings import (
 )
 from data.quotes import QUOTES
 from data.weather import WMO_CODES
-from handlers.logic import send_cached_photo
+from services.media import send_cached_photo
 from services.keyboards import get_back_menu, get_bell_command_keyboard
 from services.utils import delete_previous_bot_message, safe_delete
 from system import config
 from state import storage as bot_state
 
 router = Router()
+
+
+def _weather_emoji(key: str, fallback: str) -> str:
+    return (
+        f"<tg-emoji emoji-id='{WEATHER_EMOJIS[key]}'>{fallback}</tg-emoji>"
+    )
 
 
 @router.message(Command("about"), F.chat.type == "private")
@@ -58,25 +63,7 @@ async def cmd_quote(message: types.Message):
         ("5379773896352355687", "⭐")
     ]
     
-    quotes = [
-        "«Программы должны писаться для людей, чтобы их могли читать, и лишь во вторую очередь — для машин, чтобы они могли их исполнять», — <i>Харольд Абельсон</i>",
-        "«Преждевременная оптимизация — корень всех зол», — <i>Дональд Кнут</i>",
-        "«Простота — залог надежности», — <i>Эдсгер Дейкстра</i>",
-        "«Есть два способа проектирования программного обеспечения: один способ — сделать его настолько простым, чтобы в нем очевидно не было недостатков, а другой — сделать его настолько сложным, чтобы в нем не было очевидных недостатков», — <i>Чарльз Хоар</i>",
-        "«Говорить — дешево. Покажи мне код», — <i>Линус Торвальдс</i>",
-        "«Программирование — это искусство говорить другому человеку то, что он хочет, как это сделать», — <i>Дональд Кнут</i>",
-        "«Сначала решите проблему, а потом пишите код», — <i>Джон Джонсон</i>",
-        "«Любой дурак может написать код, который поймет компьютер. Хорошие программисты пишут код, который поймут люди», — <i>Мартин Фаулер</i>",
-        "«Единственный способ делать великую работу — любить то, что ты делаешь», — <i>Стив Джобс</i>",
-        "«Успех — это способность идти от неудачи к неудаче, не теряя энтузиазма», — <i>Уинстон Черчилль</i>",
-        "«Не бойтесь медленно идти, бойтесь стоять на месте», — <i>Китайская пословица</i>",
-        "«Образование — самое мощное оружие, которое вы можете использовать, чтобы изменить мир», — <i>Нельсон Мандела</i>",
-        "«Великие умы обсуждают идеи, средние умы обсуждают события, мелкие умы обсуждают людей», — <i>Элеонора Рузвельт</i>",
-        "«Тот, кто хочет — ищет возможности, тот, кто не хочет — ищет причины», — <i>Сократ</i>",
-        "«Дисциплина — это решение делать то, чего очень не хочется делать, чтобы достичь того, чего очень хочется достичь», — <i>Джон Максвелл</i>"
-    ]
-
-    quote = random.choice(quotes)
+    quote = random.choice(QUOTES)
     random_emoji_id, fallback_emoji = random.choice(emojis)
     
     text = f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> <b>Цитата дня:</b>\n\n<blockquote>{quote}</blockquote>"
@@ -200,9 +187,15 @@ async def cmd_weather(message: types.Message):
     await delete_previous_bot_message(message.bot, message.chat.id)
     
     if is_default:
-        wait_msg = await message.answer("<i><tg-emoji emoji-id='5386367538735104399'>⌛️</tg-emoji> Запрашиваю погоду около УлГТУ...</i>")
+        wait_msg = await message.answer(
+            f"<i>{_weather_emoji('wait', '⌛️')} "
+            "Запрашиваю погоду около УлГТУ...</i>"
+        )
     else:
-        wait_msg = await message.answer(f"<i><tg-emoji emoji-id='5386367538735104399'>⌛️</tg-emoji> Запрашиваю погоду для «{city}»...</i>")
+        wait_msg = await message.answer(
+            f"<i>{_weather_emoji('wait', '⌛️')} "
+            f"Запрашиваю погоду для «{city}»...</i>"
+        )
     
     try:
         async with aiohttp.ClientSession() as session:
@@ -241,11 +234,17 @@ async def cmd_weather(message: types.Message):
         wind_ms = float(wind_kmh) / 3.6
         
         text = (
-            f"<tg-emoji emoji-id='5391032818111363540'>📍</tg-emoji> <b>Погода: {resolved_name}</b>\n\n"
+            f"{_weather_emoji('location', '📍')} "
+            f"<b>Погода: {resolved_name}</b>\n\n"
             f"<blockquote>{description}</blockquote>\n"
-            f"<tg-emoji emoji-id='5470049770997292425'>🌡</tg-emoji> <b>Температура:</b> {current['temperature_2m']}°C (<i>ощущается как {current['apparent_temperature']}°C</i>)\n"
-            f"<tg-emoji emoji-id='5393512611968995988'>💧</tg-emoji> <b>Влажность:</b> {current['relative_humidity_2m']}%\n"
-            f"<tg-emoji emoji-id='5467538555158943525'>💨</tg-emoji> <b>Ветер:</b> {wind_ms:.1f} м/с (<i>{wind_kmh} км/ч</i>)"
+            f"{_weather_emoji('thermometer', '🌡')} "
+            f"<b>Температура:</b> {current['temperature_2m']}°C "
+            f"(<i>ощущается как {current['apparent_temperature']}°C</i>)\n"
+            f"{_weather_emoji('humidity', '💧')} "
+            f"<b>Влажность:</b> {current['relative_humidity_2m']}%\n"
+            f"{_weather_emoji('wind', '💨')} "
+            f"<b>Ветер:</b> {wind_ms:.1f} м/с "
+            f"(<i>{wind_kmh} км/ч</i>)"
         )
         
         await wait_msg.delete()
@@ -255,7 +254,8 @@ async def cmd_weather(message: types.Message):
     except Exception as e:
         await wait_msg.delete()
         error_text = (
-            "<tg-emoji emoji-id='5350584327946127806'>🤕</tg-emoji> Не удалось получить погоду!\n"
+            f"{_weather_emoji('error', '🤕')} "
+            "Не удалось получить погоду!\n"
             "Проверьте название города или попробуйте позже..."
         )
         sent_message = await message.answer(text=error_text, reply_markup=get_back_menu())

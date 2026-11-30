@@ -26,6 +26,7 @@ from data.emoji import (
     ICON_PROGRAMMING,
     ICON_QUEEN,
     ICON_REFRESH,
+    ICON_SEARCH,
     ICON_SAUCER,
     ICON_READ,
     ICON_RESOURCES,
@@ -46,16 +47,16 @@ def get_main_menu():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Я — первокурсник",
+                text="Студенту",
                 callback_data="menu_student",
                 icon_custom_emoji_id=ICON_STUDENT
             )
         ],
         [
             types.InlineKeyboardButton(
-                text="FAQ",
-                callback_data="menu_faq",
-                icon_custom_emoji_id=ICON_FAQ
+                text="Инструменты",
+                callback_data="menu_tools",
+                icon_custom_emoji_id=ICON_HELP
             )
         ],
         [
@@ -68,27 +69,32 @@ def get_main_menu():
     ]
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
+
 def get_student_menu():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Навигация",
-                callback_data="student_nav",
-                icon_custom_emoji_id=ICON_NAV
+                text="Учёба",
+                callback_data="student_study",
+                icon_custom_emoji_id=ICON_BOOK
             ),
-            types.InlineKeyboardButton(text="🏃 Секции", callback_data="student_sport")
+            types.InlineKeyboardButton(
+                text="Кампус",
+                callback_data="student_campus",
+                icon_custom_emoji_id=ICON_DORM
+            )
         ],
         [
             types.InlineKeyboardButton(
-                text="Звонки",
-                callback_data="student_bell",
-                icon_custom_emoji_id=ICON_BELL
+                text="Жизнь",
+                callback_data="student_life",
+                icon_custom_emoji_id=ICON_SMILE
             ),
-            types.InlineKeyboardButton(text="📚 Ресурсы", callback_data="student_resources")
-        ],
-        [
-            types.InlineKeyboardButton(text="💰 Стипендия", callback_data="student_scholarship"),
-            types.InlineKeyboardButton(text="📑 Документы", callback_data="student_docs")
+            types.InlineKeyboardButton(
+                text="Документы",
+                callback_data="student_services",
+                icon_custom_emoji_id=ICON_READ
+            )
         ],
         [
             types.InlineKeyboardButton(
@@ -101,16 +107,69 @@ def get_student_menu():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 
-def get_student_nav_keyboard():
+def get_study_menu():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Что такое БРС?",
+                callback_data="faq_brs",
+                icon_custom_emoji_id=ICON_BOOK
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Как не отчислиться?",
+                callback_data="faq_expelled",
+                icon_custom_emoji_id=ICON_EXPELLED
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Я тут выживу?",
+                callback_data="faq_survive",
+                icon_custom_emoji_id=ICON_HELP
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Академический отпуск",
+                callback_data="faq_academic",
+                icon_custom_emoji_id=ICON_QUEEN
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Перевод на бюджет",
+                callback_data="faq_transfer",
+                icon_custom_emoji_id=ICON_TRANSFER
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Сленг",
+                callback_data="faq_slang",
+                icon_custom_emoji_id=ICON_TRANSLATE
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад к студенту",
+                callback_data="menu_student",
+                icon_custom_emoji_id=ICON_STUDENT
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_campus_menu():
     kb = [
         [
             types.InlineKeyboardButton(
                 text="Карта",
                 callback_data="student_map",
                 icon_custom_emoji_id=ICON_MAP
-            )
-        ],
-        [
+            ),
             types.InlineKeyboardButton(
                 text="Сайт",
                 callback_data="student_site",
@@ -119,9 +178,134 @@ def get_student_nav_keyboard():
         ],
         [
             types.InlineKeyboardButton(
-                text="Назад к первокурснику",
+                text="Где посидеть?",
+                callback_data="faq_study_places",
+                icon_custom_emoji_id=ICON_DORM
+            ),
+            types.InlineKeyboardButton(
+                text="Wi-Fi",
+                callback_data="faq_wifi",
+                icon_custom_emoji_id=ICON_WIFI
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад к студенту",
                 callback_data="menu_student",
                 icon_custom_emoji_id=ICON_STUDENT
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_life_menu():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Как найти друзей?",
+                callback_data="faq_friends",
+                icon_custom_emoji_id=ICON_CHAT
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Секции",
+                callback_data="student_sport",
+                icon_custom_emoji_id=ICON_SPORT
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Стипендия",
+                callback_data="student_scholarship"
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Стесняюсь спросить",
+                callback_data="faq_ask_admin",
+                icon_custom_emoji_id=ICON_FAQ
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад к студенту",
+                callback_data="menu_student",
+                icon_custom_emoji_id=ICON_STUDENT
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_services_menu():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Справки",
+                callback_data="student_docs",
+                icon_custom_emoji_id=ICON_READ
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Центр обслуживания",
+                callback_data="student_center",
+                icon_custom_emoji_id=ICON_STUDENT_CENTER
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Контакты",
+                callback_data="student_contacts"
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Программное обеспечение",
+                callback_data="student_software",
+                icon_custom_emoji_id=ICON_PROGRAMMING
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад к студенту",
+                callback_data="menu_student",
+                icon_custom_emoji_id=ICON_STUDENT
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_tools_menu():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Звонки",
+                callback_data="student_bell",
+                icon_custom_emoji_id=ICON_BELL
+            ),
+            types.InlineKeyboardButton(
+                text="Поиск преподавателя",
+                callback_data="tool_teacher",
+                icon_custom_emoji_id=ICON_SEARCH
+            )
+        ],
+        [
+            types.InlineKeyboardButton(text="Цитата дня", callback_data="tool_quote"),
+            types.InlineKeyboardButton(text="Факт", callback_data="tool_fact")
+        ],
+        [
+            types.InlineKeyboardButton(text="Погода", callback_data="tool_weather"),
+            types.InlineKeyboardButton(text="О боте", callback_data="tool_about")
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK
             )
         ]
     ]
@@ -175,9 +359,9 @@ def get_map_keyboard():
         ],
         [
             types.InlineKeyboardButton(
-                text="Назад в навигацию",
-                callback_data="student_nav",
-                icon_custom_emoji_id=ICON_NAV
+                text="Назад в кампус",
+                callback_data="student_campus",
+                icon_custom_emoji_id=ICON_DORM
             ),
             types.InlineKeyboardButton(
                 text="Назад к первокурснику",
@@ -281,21 +465,6 @@ def get_student_docs_keyboard():
     ]
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
-
-def get_student_resources_keyboard():
-    kb = [
-        [types.InlineKeyboardButton(text="💻 Программное обеспечение", callback_data="student_software")],
-        [types.InlineKeyboardButton(text="📇 Контакты", callback_data="student_contacts")],
-        [types.InlineKeyboardButton(text="🏢 Центр обслуживания студентов", callback_data="student_center")],
-        [
-            types.InlineKeyboardButton(
-                text="Назад к первокурснику",
-                callback_data="menu_student",
-                icon_custom_emoji_id=ICON_STUDENT
-            )
-        ]
-    ]
-    return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 def get_back_menu():
     kb = [
@@ -420,44 +589,13 @@ def get_read_button():
     ]
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
-def get_faq_menu():
-    kb = [
-        [
-            types.InlineKeyboardButton(text="Как не отчислиться?", callback_data="faq_expelled", icon_custom_emoji_id=ICON_EXPELLED),
-            types.InlineKeyboardButton(text="Я тут выживу?", callback_data="faq_survive", icon_custom_emoji_id=ICON_HELP)
-        ],
-        [
-            types.InlineKeyboardButton(text="Что такое БРС?", callback_data="faq_brs", icon_custom_emoji_id=ICON_BOOK),
-            types.InlineKeyboardButton(text="Перевод", callback_data="faq_transfer", icon_custom_emoji_id=ICON_TRANSFER)
-        ],
-        [
-            types.InlineKeyboardButton(text="Сленг для учёбы", callback_data="faq_slang", icon_custom_emoji_id=ICON_TRANSLATE),
-            types.InlineKeyboardButton(text="Академ. отпуск", callback_data="faq_academic", icon_custom_emoji_id=ICON_QUEEN)
-        ],
-        [
-            types.InlineKeyboardButton(text="Как найти друзей?", callback_data="faq_friends", icon_custom_emoji_id=ICON_CHAT),
-            types.InlineKeyboardButton(text="Где посидеть?", callback_data="faq_study_places", icon_custom_emoji_id=ICON_DORM)
-        ],
-        [
-            types.InlineKeyboardButton(text="Хочу Wi–Fi", callback_data="faq_wifi", icon_custom_emoji_id=ICON_WIFI),
-            types.InlineKeyboardButton(text="Стесняюсь спросить", callback_data="faq_ask_admin", icon_custom_emoji_id=ICON_FAQ)
-        ],
-        [
-            types.InlineKeyboardButton(
-                text="Назад в меню", 
-                callback_data="menu_main",
-                icon_custom_emoji_id=ICON_BACK
-            )
-        ]
-    ]
-    return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 def get_faq_back_button():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Назад в FAQ", 
-                callback_data="menu_faq",
+                text="Назад в учёбу", 
+                callback_data="student_study",
                 icon_custom_emoji_id=ICON_BACK_FAQ
             )
         ]
@@ -480,8 +618,8 @@ def get_faq_survive_keyboard():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Назад в FAQ", 
-                callback_data="menu_faq",
+                text="Назад в учёбу", 
+                callback_data="student_study",
                 icon_custom_emoji_id=ICON_BACK_FAQ
             ),
             types.InlineKeyboardButton(
@@ -497,8 +635,8 @@ def get_faq_expelled_keyboard():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Назад в FAQ", 
-                callback_data="menu_faq",
+                text="Назад в учёбу", 
+                callback_data="student_study",
                 icon_custom_emoji_id=ICON_BACK_FAQ
             ),
             types.InlineKeyboardButton(
@@ -514,8 +652,8 @@ def get_faq_slang_keyboard():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Назад в FAQ", 
-                callback_data="menu_faq",
+                text="Назад в учёбу", 
+                callback_data="student_study",
                 icon_custom_emoji_id=ICON_BACK_FAQ
             ),
             types.InlineKeyboardButton(
@@ -536,8 +674,8 @@ def get_faq_prog_slang_keyboard():
                 icon_custom_emoji_id=ICON_TRANSLATE
             ),
             types.InlineKeyboardButton(
-                text="Назад в FAQ", 
-                callback_data="menu_faq",
+                text="Назад в учёбу", 
+                callback_data="student_study",
                 icon_custom_emoji_id=ICON_BACK_FAQ
             )
             
@@ -549,13 +687,13 @@ def get_faq_friends_keyboard():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Назад в FAQ", 
-                callback_data="menu_faq",
+                text="Назад в жизнь", 
+                callback_data="student_life",
                 icon_custom_emoji_id=ICON_BACK_FAQ
             ),
             types.InlineKeyboardButton(
-                text="Ресурсы", 
-                callback_data="student_resources", 
+                text="Сервисы", 
+                callback_data="student_services", 
                 icon_custom_emoji_id=ICON_RESOURCES
             )
         ]
@@ -573,8 +711,8 @@ def get_faq_wifi_keyboard():
         ],
         [
             types.InlineKeyboardButton(
-                text="Назад в FAQ",
-                callback_data="menu_faq",
+                text="Назад в кампус",
+                callback_data="student_campus",
                 icon_custom_emoji_id=ICON_BACK_FAQ
             ),
             types.InlineKeyboardButton(
@@ -604,9 +742,9 @@ def get_wifi_os_keyboard():
                 icon_custom_emoji_id=ICON_WIFI
             ),
             types.InlineKeyboardButton(
-                text="Назад в FAQ",
-                callback_data="menu_faq",
-                icon_custom_emoji_id=ICON_BACK_FAQ
+                text="Назад в кампус",
+                callback_data="student_campus",
+                icon_custom_emoji_id=ICON_DORM
             )
         ]
     ]
@@ -654,9 +792,9 @@ def get_wifi_step_keyboard(os_key: str, index: int, total: int):
             icon_custom_emoji_id=ICON_OS_BACK
         ),
         types.InlineKeyboardButton(
-            text="Назад в FAQ",
-            callback_data="menu_faq",
-            icon_custom_emoji_id=ICON_BACK_FAQ
+            text="Назад в кампус",
+            callback_data="student_campus",
+            icon_custom_emoji_id=ICON_DORM
         )
     ])
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
@@ -666,8 +804,8 @@ def get_faq_academic_keyboard():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Назад в FAQ",
-                callback_data="menu_faq",
+                text="Назад в учёбу",
+                callback_data="student_study",
                 icon_custom_emoji_id=ICON_BACK_FAQ
             ),
             types.InlineKeyboardButton(
@@ -690,8 +828,8 @@ def get_faq_study_places_keyboard():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Назад в FAQ", 
-                callback_data="menu_faq",
+                text="Назад в кампус", 
+                callback_data="student_campus",
                 icon_custom_emoji_id=ICON_BACK_FAQ
             ),
             types.InlineKeyboardButton(

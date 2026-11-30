@@ -5,7 +5,6 @@
 чтобы кэш переживал перезапуск бота.
 """
 
-import json
 import logging
 import sqlite3
 import threading
