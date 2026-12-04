@@ -1,0 +1,84 @@
+"""Клавиатуры бота, разложенные по доменам."""
+
+from services.keyboards.menu import (
+    get_main_menu,
+    get_student_menu,
+    get_docs_menu,
+    get_docs_item_keyboard,
+    get_faq_menu,
+    get_navigation_menu,
+    get_resources_menu,
+    get_resources_item_keyboard,
+    get_tools_menu,
+    get_back_menu,
+    get_back_keyboard,
+)
+
+from services.keyboards.navigation import (
+    get_map_keyboard,
+    get_floor_keyboard,
+    get_auditoriums_keyboard,
+    get_place_keyboard,
+)
+
+from services.keyboards.faq import (
+    get_faq_back_button,
+    get_faq_survive_keyboard,
+    get_faq_expelled_keyboard,
+    get_faq_slang_keyboard,
+    get_faq_prog_slang_keyboard,
+    get_faq_friends_keyboard,
+    get_faq_academic_keyboard,
+    get_faq_study_places_keyboard,
+)
+
+from services.keyboards.wifi import (
+    get_faq_wifi_keyboard,
+    get_wifi_os_keyboard,
+    get_wifi_step_keyboard,
+)
+
+from services.keyboards.tools import (
+    get_bell_keyboard,
+    get_bell_status_keyboard,
+    get_bell_command_keyboard,
+)
+
+from services.keyboards.anon import (
+    get_read_button,
+    get_end_dialog_button,
+)
+
+__all__ = [
+    "get_main_menu",
+    "get_student_menu",
+    "get_docs_menu",
+    "get_docs_item_keyboard",
+    "get_faq_menu",
+    "get_navigation_menu",
+    "get_resources_item_keyboard",
+    "get_resources_menu",
+    "get_tools_menu",
+    "get_back_menu",
+    "get_back_keyboard",
+    "get_map_keyboard",
+    "get_floor_keyboard",
+    "get_auditoriums_keyboard",
+    "get_place_keyboard",
+    "get_faq_back_button",
+    "get_faq_survive_keyboard",
+    "get_faq_expelled_keyboard",
+    "get_faq_slang_keyboard",
+    "get_faq_prog_slang_keyboard",
+    "get_faq_friends_keyboard",
+    "get_faq_academic_keyboard",
+    "get_faq_study_places_keyboard",
+    "get_faq_wifi_keyboard",
+    "get_wifi_os_keyboard",
+    "get_wifi_step_keyboard",
+    "get_bell_keyboard",
+    "get_bell_status_keyboard",
+    "get_bell_command_keyboard",
+    "get_read_button",
+    "get_end_dialog_button",
+]
