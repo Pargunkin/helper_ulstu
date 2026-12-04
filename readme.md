@@ -34,7 +34,7 @@
 
 | Раздел | Что внутри |
 | --- | --- |
-| 🎓 **Студенту** | Четыре категории: учёба, кампус, жизнь, документы и сервисы |
+| 🎓 **Я — первокурсник** | Плоский список: Wi–Fi, ресурсы, секции, сленг, академ. отпуск, смена направления, документы, стипендия — и отдельный **FAQ** |
 | 🧰 **Инструменты** | Звонки, поиск преподавателя, цитата, факт, погода, о боте |
 | 📶 **Wi–Fi** | Пошаговая инструкция подключения к `USTU_CORP` для **Android**, **Windows** и **macOS**: шаги, прогресс, кнопки «Назад» и «Далее», разбор ошибок |
 | 🏫 **Академический отпуск** | Основания, полный перечень документов, сроки рассмотрения, порядок оформления через ЦОС, контакты и адрес |
@@ -65,56 +65,50 @@
 
 ```
 Главное меню
-├── 🎓 Студенту                      menu_student
-│   ├── 📚 Учёба                     student_study
-│   │   ├── Что такое БРС?           faq_brs           ✅
-│   │   ├── Как не отчислиться?      faq_expelled      ✅🔗 Академ. отпуск
-│   │   ├── Я тут выживу?            faq_survive       ✅🔗 Как не отчислиться?
-│   │   ├── Академический отпуск     faq_academic      ✅🔗 Как не отчислиться? + ЦОС
-│   │   ├── Перевод на бюджет        faq_transfer      ❌
-│   │   └── Сленг                    faq_slang         ✅
-│   │       └── Сленг программистов  faq_prog_slang    ✅
-│   ├── 🏫 Кампус                    student_campus
-│   │   ├── 🗺️ Карта                 student_map       ✅
-│   │   │   ├── 🚪 Аудитории 1–5     map_auditoriums   ✅
-│   │   │   ├── 🏢 Корпус 3          map_building_3    ✅
-│   │   │   │   └── 1–4 этаж         map_floor_3_1–4   ✅
-│   │   │   ├── 🏢 Корпус 5          map_building_5    ✅
-│   │   │   │   └── 1–4 этаж         map_floor_5_1–4   ✅
-│   │   │   ├── 🏢 Корпус 6          map_building_6    ✅
-│   │   │   │   └── 1–9 этаж         map_floor_6_1–9   ✅
-│   │   │   ├── 🏋️ «Новый» спортзал  map_place_sport_new ✅
-│   │   │   ├── 🏋️ «Старый» спортзал map_place_sport_old ✅
-│   │   │   └── 🛸 Фойе РЦНТК        map_place_tarelka ✅
-│   │   ├── 🌐 Сайт                  student_site      ❌
-│   │   ├── ☕ Где посидеть?          faq_study_places  ✅🔗 Wi–Fi
-│   │   └── 📶 Wi–Fi                 faq_wifi          ✅🔗 Где посидеть?
-│   │       └── Пошаговая инструкция wifi_guide        ✅
-│   │           ├── Android          wifi_os_android   ✅
-│   │           ├── Windows          wifi_os_windows   ✅
-│   │           └── macOS            wifi_os_macos     ✅
-│   ├── 🎒 Жизнь                     student_life
-│   │   ├── Как найти друзей?        faq_friends       ✅
-│   │   ├── Секции                   student_sport     ❌
-│   │   ├── Стипендия                student_scholarship ❌
-│   │   └── Стесняюсь спросить       faq_ask_admin     ✅🔗 /anon
-│   └── 📑 Документы                 student_services
-│       ├── Справки                  student_docs
-│       │   ├── Воинский учёт        docs_military     ❌
-│       │   ├── Справка для физры    docs_sport        ❌
-│       │   ├── Потеря пропуска      docs_pass         ❌
-│       │   └── Потеря студенческого docs_student_id   ❌
-│       ├── Центр обслуживания       student_center    ❌🔗 Академ. отпуск
-│       ├── Контакты                 student_contacts  ❌🔗 Команда ФИСТа
-│       └── Программное обеспечение  student_software  ❌
-├── 🧰 Инструменты                   menu_tools
-│   ├── 🔔 Звонки                    student_bell      ✅🔗 /bell
-│   ├── 🔎 Поиск преподавателя       tool_teacher      ✅🔗 /teacher
-│   ├── 📅 Цитата дня                tool_quote        ✅🔗 /quote
-│   ├── 🧠 Факт                      tool_fact         ✅🔗 /fact
-│   ├── 🌤 Погода                    tool_weather      ✅🔗 /weather
-│   └── ⚙️ О боте                    tool_about        ✅🔗 /about
-└── 🏆 Лидеры                        menu_leaders      ❌🔗 /leaderboard
+├── 🎓 Я — первокурсник                menu_student
+│   ├── 📶 Хочу Wi–Fi                  faq_wifi          ✅🔗 Где посидеть?
+│   │   └── Пошаговая инструкция       wifi_guide        ✅
+│   │       ├── Android                wifi_os_android   ✅
+│   │       ├── Windows                wifi_os_windows   ✅
+│   │       └── macOS                  wifi_os_macos     ✅
+│   ├── 💬 Ресурсы                     menu_resources
+│   │   ├── Софт                       student_software  ❌
+│   │   └── ЦОС и деканат              student_center    ❌🔗 Академ. отпуск
+│   ├── 🏃 Секции                      student_sport     ❌
+│   ├── 🎭 Сленг                       faq_slang         ✅
+│   │   └── Программистский сленг      faq_prog_slang    ✅
+│   ├── 🏫 Академ. отпуск              faq_academic      ✅🔗 Как не отчислиться? + ЦОС
+│   ├── 🫡 Смена направления           faq_transfer      ❌
+│   ├── 📑 Документы                   menu_docs
+│   │   ├── Воинский учёт              docs_military     ❌
+│   │   ├── Справка для физры          docs_sport        ❌
+│   │   ├── Потеря пропуска            docs_pass         ❌
+│   │   └── Потеря студенческого       docs_student_id   ❌
+│   ├── 💰 Стипендия, матпомощь        student_scholarship ❌
+│   └── ❓ FAQ                         menu_faq
+│       ├── Что такое БРС?             faq_brs           ✅
+│       ├── Как не отчислиться?        faq_expelled      ✅🔗 Академ. отпуск
+│       ├── Я тут выживу?              faq_survive       ✅🔗 Как не отчислиться?
+│       ├── Где посидеть?              faq_study_places  ✅🔗 Wi–Fi
+│       └── Как найти друзей?          faq_friends       ✅🔗 Ресурсы
+├── 🧰 Инструменты                     menu_tools
+│   ├── 🧭 Навигация                   menu_navigation
+│   │   ├── Карта                      student_map       ✅
+│   │   │   ├── Аудитории 1–5          map_auditoriums   ✅
+│   │   │   ├── Корпус 3               map_building_3    ✅ 1–4 этаж
+│   │   │   ├── Корпус 5               map_building_5    ✅ 1–4 этаж
+│   │   │   ├── Корпус 6               map_building_6    ✅ 1–9 этаж
+│   │   │   ├── «Новый» спортзал       map_place_sport_new ✅
+│   │   │   ├── «Старый» спортзал      map_place_sport_old ✅
+│   │   │   └── Фойе РЦНТК «Тарелка»   map_place_tarelka ✅
+│   │   └── Сайт                       student_site      ❌
+│   ├── 🌤 Погода                      tool_weather      ✅🔗 /weather
+│   ├── 🔔 Звонки                      student_bell      ✅🔗 /bell
+│   ├── 🔎 Поиск преподавателя         tool_teacher      ✅🔗 /teacher
+│   ├── 📅 Цитата дня                  tool_quote        ✅🔗 /quote
+│   ├── 🧠 Случайный факт              tool_fact         ✅🔗 /fact
+│   └── ❓ Стесняюсь спросить          faq_ask_admin     💤🔗 /anon
+└── 🏆 Лидеры                          menu_leaders      ❌
 ```
 
 <a name="quickstart"></a>

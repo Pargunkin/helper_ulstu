@@ -9,7 +9,7 @@ from aiogram.filters import Command
 
 from data.bells import status_text
 from data.teachers import MIN_QUERY, people_count, search as search_teachers
-from data.emoji import WEATHER_EMOJIS
+from data.emoji import ICON_TOOLS, WEATHER_EMOJIS
 from data.facts import FACTS
 from data.greetings import (
     GOODBYE,
@@ -26,7 +26,11 @@ from data.greetings import (
 from data.quotes import QUOTES
 from data.weather import WMO_CODES
 from services.media import send_cached_photo
-from services.keyboards import get_back_menu, get_bell_command_keyboard
+from services.keyboards import (
+    get_back_keyboard,
+    get_back_menu,
+    get_bell_command_keyboard,
+)
 from services.utils import delete_previous_bot_message, safe_delete
 from system import config
 from state import storage as bot_state
@@ -62,15 +66,18 @@ async def cmd_quote(message: types.Message):
         ("5377746319601324795", "🎯"),
         ("5379773896352355687", "⭐")
     ]
-    
+
     quote = random.choice(QUOTES)
     random_emoji_id, fallback_emoji = random.choice(emojis)
-    
-    text = f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> <b>Цитата дня:</b>\n\n<blockquote>{quote}</blockquote>"
+
+    text = (
+        f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> "
+        f"<b>Цитата дня:</b>\n\n<blockquote>{quote}</blockquote>"
+    )
     
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
-    sent_message = await message.answer(text=text, reply_markup=get_back_menu())
+    sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS))
     bot_state.last_messages[message.chat.id] = sent_message.message_id
 
 @router.message(Command("fact"), F.chat.type == "private")
@@ -87,18 +94,18 @@ async def cmd_fact(message: types.Message):
         ("5210956306952758910", "✨"),
         ("5377535110289576661", "📚")
     ]
-    
+
     fact = random.choice(facts)
     random_emoji_id, fallback_emoji = random.choice(emojis)
-    
+
     text = (
-        f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> <b>А вы знали, что...</b>\n\n"
-        f"<blockquote>{fact}</blockquote>"
+        f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> "
+        f"<b>А вы знали, что...</b>\n\n<blockquote>{fact}</blockquote>"
     )
     
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
-    sent_message = await message.answer(text=text, reply_markup=get_back_menu())
+    sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS))
     bot_state.last_messages[message.chat.id] = sent_message.message_id
 
 @router.message(Command("teacher"), F.chat.type == "private")
@@ -112,7 +119,7 @@ async def cmd_teacher(message: types.Message):
     if len(query) < MIN_QUERY:
         text = (
             "<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск преподавателя</b>\n\n"
-            "Напиши <b>фамилию</b> или <b>ФИО</b> после команды, например:\n"
+            "Напишите <b>фамилию</b> или <b>ФИО</b> после команды, например:\n"
             "<code>/teacher Иванов</code>\n"
             "<code>/teacher Абомелик</code>\n\n"
             f"<blockquote><tg-emoji emoji-id='5222079954421818267'>🆒</tg-emoji> В базе находится <b>{people_count()}</b> преподавателей!</blockquote>"
@@ -126,7 +133,7 @@ async def cmd_teacher(message: types.Message):
         if not found:
             text = (
                 f"<tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> По запросу «<b>{html.escape(query)}</b>» никого не нашёл!\n\n"
-                "<i>Попробуй только фамилию или проверь написание...</i>"
+                "<i>Попробуйте только фамилию или проверьте написание...</i>"
             )
         else:
             blocks = [f"<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск: «{html.escape(query)}»</b>"]
@@ -149,12 +156,12 @@ async def cmd_teacher(message: types.Message):
                     "<blockquote><tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> Точного совпадения <b>по имени</b> нет — показаны люди с такой фамилией.</blockquote>"
                 )
             if len(found) == 5:
-                blocks.append("<blockquote><tg-emoji emoji-id='5397782960512444700'>📌</tg-emoji> Показаны <b>первые 5</b>. Уточни запрос, если это не то...</blockquote>")
+                blocks.append("<blockquote><tg-emoji emoji-id='5397782960512444700'>📌</tg-emoji> Показаны <b>первые 5</b>. Уточните запрос, если это не то...</blockquote>")
             text = "\n\n".join(blocks)
 
     sent_message = await message.answer(
         text=text,
-        reply_markup=get_back_menu(),
+        reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS),
         disable_web_page_preview=True,
     )
     bot_state.last_messages[message.chat.id] = sent_message.message_id
@@ -248,7 +255,7 @@ async def cmd_weather(message: types.Message):
         )
         
         await wait_msg.delete()
-        sent_message = await message.answer(text=text, reply_markup=get_back_menu())
+        sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS))
         bot_state.last_messages[message.chat.id] = sent_message.message_id
 
     except Exception as e:
@@ -258,7 +265,7 @@ async def cmd_weather(message: types.Message):
             "Не удалось получить погоду!\n"
             "Проверьте название города или попробуйте позже..."
         )
-        sent_message = await message.answer(text=error_text, reply_markup=get_back_menu())
+        sent_message = await message.answer(text=error_text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS))
         bot_state.last_messages[message.chat.id] = sent_message.message_id
         logging.error(f"Ошибка погоды: {e}")
 

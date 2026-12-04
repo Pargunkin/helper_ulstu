@@ -1,10 +1,12 @@
 from aiogram import F, Router, types
 from aiogram.exceptions import TelegramBadRequest
 
+from data.emoji import ICON_STUDENT, ICON_TOOLS
 from data.faq import FAQ_TEXTS
 from data.faq.wifi_guide import WIFI_GUIDES
 from services.wifi_guide import guide_menu_text, step_text
 from services.keyboards import (
+    get_back_keyboard,
     get_faq_academic_keyboard,
     get_faq_back_button,
     get_faq_expelled_keyboard,
@@ -47,6 +49,12 @@ async def process_faq_item(callback: types.CallbackQuery):
         reply_markup = get_faq_wifi_keyboard()
     elif callback.data == "faq_academic":
         reply_markup = get_faq_academic_keyboard()
+    elif callback.data == "faq_transfer":
+        reply_markup = get_back_keyboard(
+            "Назад к первокурснику", "menu_student", ICON_STUDENT
+        )
+    elif callback.data == "faq_ask_admin":
+        reply_markup = get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS)
     else:
         reply_markup = get_faq_back_button()
 

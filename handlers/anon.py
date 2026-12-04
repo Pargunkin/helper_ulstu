@@ -25,8 +25,8 @@ async def cmd_anon(message: types.Message, state: FSMContext) -> None:
 
     text = (
         "<tg-emoji emoji-id='5296369303661067030'>🔒</tg-emoji> <b>Режим анонимности включён</b>\n\n"
-        "Напиши свой вопрос (<i>вообще про что угодно</i>). Я перешлю его нашим <b>разработчикам</b>. Твоё имя <b>НИКТО</b> не увидит!\n\n"
-        "<i>Чтобы отменить, просто нажми на кнопку ниже <tg-emoji emoji-id='5406745015365943482'>🟢</tg-emoji></i>"
+        "Напишите свой вопрос (<i>вообще про что угодно</i>). Я перешлю его нашим <b>разработчикам</b>. Ваше имя <b>НИКТО</b> не увидит!\n\n"
+        "<i>Чтобы отменить, просто нажмите на кнопку ниже <tg-emoji emoji-id='5406745015365943482'>🟢</tg-emoji></i>"
     )
 
     sent_message = await message.answer(text=text, reply_markup=get_back_menu())
@@ -78,8 +78,8 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
     try:
         sent_message = await message.answer(
             "<tg-emoji emoji-id='5206607081334906820'>✅</tg-emoji> "
-            "<b>Твой вопрос отправлен!</b> Ответ придёт сюда же... "
-            "Можешь продолжать пользоваться ботом.",
+            "<b>Ваш вопрос отправлен!</b> Ответ придёт сюда же... "
+            "Можете продолжать пользоваться ботом.",
             reply_markup=get_back_menu(),
         )
         bot_state.last_messages[message.chat.id] = sent_message.message_id
@@ -99,7 +99,7 @@ async def handle_unexpected_anon_input(
 ) -> None:
     try:
         await message.answer(
-            "Пожалуйста, отправь вопрос текстовым сообщением. "
+            "Пожалуйста, отправьте вопрос текстовым сообщением. "
             "Режим анонимности останется включён."
         )
     except Exception:
@@ -135,7 +135,7 @@ async def handle_admin_reply(message: types.Message) -> None:
             chat_id=student_id,
             text=(
                 "<tg-emoji emoji-id='5443038326535759644'>💬</tg-emoji> "
-                "<b>Пришёл ответ на твой вопрос:</b>\n\n"
+                "<b>Пришёл ответ на ваш вопрос:</b>\n\n"
                 f"{reply_text}"
             ),
             reply_markup=get_read_button(),
