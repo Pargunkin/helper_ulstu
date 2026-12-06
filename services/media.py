@@ -114,3 +114,47 @@ async def send_cached_album(
             disable_web_page_preview=True,
         )
         app_state.last_messages[message.chat.id] = sent_message.message_id
+
+
+async def send_cached_video(
+    message: types.Message,
+    filename: str,
+    caption: str,
+    keyboard,
+) -> None:
+    """Отправляет видео с подписью, кэшируя file_id."""
+    await delete_previous_bot_message(message.bot, message.chat.id)
+
+    try:
+        sent_message = None
+
+        if filename in MEDIA_CACHE:
+            try:
+                sent_message = await message.answer_video(
+                    video=MEDIA_CACHE[filename],
+                    caption=caption,
+                    reply_markup=keyboard,
+                )
+                logging.info("[CACHE] Видео '%s' отправлено из кэша.", filename)
+            except Exception:
+                logging.warning(
+                    "[CACHE] file_id для '%s' устарел, перезагружаю видео.", filename
+                )
+                MEDIA_CACHE.pop(filename, None)
+
+        if sent_message is None:
+            video = FSInputFile(filename)
+            sent_message = await message.answer_video(
+                video=video,
+                caption=caption,
+                reply_markup=keyboard,
+            )
+            MEDIA_CACHE[filename] = sent_message.video.file_id
+            logging.info("[CACHE] Видео '%s' загружено.", filename)
+
+        app_state.last_messages[message.chat.id] = sent_message.message_id
+    except Exception:
+        logging.exception("Ошибка при отправке видео '%s'.", filename)
+        MEDIA_CACHE.pop(filename, None)
+        sent_message = await message.answer(text=caption, reply_markup=keyboard)
+        app_state.last_messages[message.chat.id] = sent_message.message_id

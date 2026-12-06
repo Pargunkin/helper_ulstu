@@ -13,7 +13,7 @@ async def send_text_menu(
     message: types.Message,
     text: str,
     keyboard,
-    disable_web_page_preview: bool = False,
+    disable_web_page_preview: bool = True,
 ) -> None:
     await delete_previous_bot_message(message.bot, message.chat.id)
     sent_message = await message.answer(

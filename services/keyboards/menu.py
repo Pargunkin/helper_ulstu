@@ -3,10 +3,13 @@
 from aiogram import types
 
 from data.emoji import (
+    ICON_APP,
+    ICON_ATM,
     ICON_BACK,
     ICON_BELL,
     ICON_BOOK,
     ICON_CHAT,
+    ICON_DEVELOPERS,
     ICON_DOCS,
     ICON_DORM,
     ICON_MILITARY,
@@ -284,6 +287,101 @@ def get_docs_item_keyboard():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 
+def get_docs_pass_keyboard():
+    """Потеря пропуска: две ветки + возвраты."""
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Приложение",
+                callback_data="docs_pass_app",
+                icon_custom_emoji_id=ICON_APP
+            ),
+            types.InlineKeyboardButton(
+                text="Банкомат",
+                callback_data="docs_pass_atm",
+                icon_custom_emoji_id=ICON_ATM
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад в документы",
+                callback_data="menu_docs",
+                icon_custom_emoji_id=ICON_DOCS
+            ),
+            types.InlineKeyboardButton(
+                text="Назад к первокурснику",
+                callback_data="menu_student",
+                icon_custom_emoji_id=ICON_STUDENT
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_docs_pass_branch_keyboard():
+    """Ветка внутри «Потери пропуска»: назад в пропуск и к первокурснику."""
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в потерю",
+                callback_data="docs_pass",
+                icon_custom_emoji_id=ICON_PASS
+            ),
+            types.InlineKeyboardButton(
+                text="Назад к первокурснику",
+                callback_data="menu_student",
+                icon_custom_emoji_id=ICON_STUDENT
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_docs_sport_keyboard():
+    """Справка для физры: ссылка на секции + два возврата."""
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Секции",
+                callback_data="student_sport",
+                icon_custom_emoji_id=ICON_SPORT
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад в документы",
+                callback_data="menu_docs",
+                icon_custom_emoji_id=ICON_DOCS
+            ),
+            types.InlineKeyboardButton(
+                text="Назад к первокурснику",
+                callback_data="menu_student",
+                icon_custom_emoji_id=ICON_STUDENT
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_sport_keyboard():
+    """Секции: возврат и ссылка на справку."""
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад к первокурснику",
+                callback_data="menu_student",
+                icon_custom_emoji_id=ICON_STUDENT
+            ),
+            types.InlineKeyboardButton(
+                text="Справка для физры",
+                callback_data="docs_sport",
+                icon_custom_emoji_id=ICON_PE_CERT
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
 def get_resources_item_keyboard():
     """Карточка ресурса: второй уровень вложенности."""
     kb = [
@@ -351,6 +449,60 @@ def get_tools_menu():
                 text="Стесняюсь спросить",
                 callback_data="faq_ask_admin",
                 icon_custom_emoji_id=ICON_FAQ
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_about_keyboard():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK
+            ),
+            types.InlineKeyboardButton(
+                text="Разработчики",
+                callback_data="about_developers",
+                icon_custom_emoji_id=ICON_DEVELOPERS
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_developers_about_keyboard():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в описание",
+                callback_data="tool_about",
+                icon_custom_emoji_id="5422439311196834318"
+            ),
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_developers_anon_keyboard():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в аноним",
+                callback_data="faq_ask_admin",
+                icon_custom_emoji_id=ICON_FAQ
+            ),
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK
             )
         ]
     ]

@@ -9,7 +9,9 @@ from aiogram.filters import Command
 
 from data.bells import status_text
 from data.teachers import MIN_QUERY, people_count, search as search_teachers
-from data.emoji import ICON_TOOLS, WEATHER_EMOJIS
+from data.emoji import ICON_TOOLS
+from data.developers import DEVELOPERS_TEXT
+from data.stubs import STUB_TEXTS
 from data.facts import FACTS
 from data.greetings import (
     GOODBYE,
@@ -24,24 +26,23 @@ from data.greetings import (
     WHO_REPLY,
 )
 from data.quotes import QUOTES
-from data.weather import WMO_CODES
+from data.weather import WMO_CODES, texts as weather_texts
 from services.media import send_cached_photo
 from services.keyboards import (
+    get_about_keyboard,
+    get_developers_about_keyboard,
+    get_developers_anon_keyboard,
     get_back_keyboard,
+    get_weather_command_keyboard,
+    get_weather_result_keyboard,
     get_back_menu,
     get_bell_command_keyboard,
 )
-from services.utils import delete_previous_bot_message, safe_delete
+from services.utils import delete_previous_bot_message, safe_answer, safe_delete
 from system import config
 from state import storage as bot_state
 
 router = Router()
-
-
-def _weather_emoji(key: str, fallback: str) -> str:
-    return (
-        f"<tg-emoji emoji-id='{WEATHER_EMOJIS[key]}'>{fallback}</tg-emoji>"
-    )
 
 
 @router.message(Command("about"), F.chat.type == "private")
@@ -53,7 +54,47 @@ async def cmd_about(message: types.Message):
         "<tg-emoji emoji-id='5341715473882955310'>⚙️</tg-emoji> <b>Версия:</b> 0.8.5, бета–тест"
     )
     await safe_delete(message)
-    await send_cached_photo(message, config.IMG_ABOUT, text, get_back_menu())
+    await send_cached_photo(message, config.IMG_ABOUT, text, get_about_keyboard())
+
+@router.message(Command("developers"), F.chat.type == "private")
+async def cmd_developers(message: types.Message):
+    await safe_delete(message)
+    await delete_previous_bot_message(message.bot, message.chat.id)
+    await send_cached_photo(
+        message, config.IMG_DEVELOPERS, DEVELOPERS_TEXT, get_back_menu()
+    )
+
+
+@router.callback_query(
+    F.data.in_({"about_developers", "faq_developers"}),
+    F.message.chat.type == "private",
+)
+async def process_developers_screen(callback: types.CallbackQuery):
+    await delete_previous_bot_message(callback.bot, callback.message.chat.id)
+
+    keyboard = (
+        get_developers_about_keyboard()
+        if callback.data == "about_developers"
+        else get_developers_anon_keyboard()
+    )
+
+    await send_cached_photo(
+        callback.message, config.IMG_DEVELOPERS, DEVELOPERS_TEXT, keyboard
+    )
+    await safe_answer(callback)
+
+
+@router.message(Command("leaderboard"), F.chat.type == "private")
+async def cmd_leaderboard(message: types.Message):
+    await safe_delete(message)
+    await delete_previous_bot_message(message.bot, message.chat.id)
+    sent_message = await message.answer(
+        text=STUB_TEXTS["menu_leaders"],
+        reply_markup=get_back_menu(),
+        disable_web_page_preview=True,
+    )
+    bot_state.last_messages[message.chat.id] = sent_message.message_id
+
 
 @router.message(Command("quote"), F.chat.type == "private")
 async def cmd_quote(message: types.Message):
@@ -77,7 +118,7 @@ async def cmd_quote(message: types.Message):
     
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
-    sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS))
+    sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS), disable_web_page_preview=True)
     bot_state.last_messages[message.chat.id] = sent_message.message_id
 
 @router.message(Command("fact"), F.chat.type == "private")
@@ -105,7 +146,7 @@ async def cmd_fact(message: types.Message):
     
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
-    sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS))
+    sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS), disable_web_page_preview=True)
     bot_state.last_messages[message.chat.id] = sent_message.message_id
 
 @router.message(Command("teacher"), F.chat.type == "private")
@@ -175,40 +216,55 @@ async def cmd_bell(message: types.Message):
     sent_message = await message.answer(
         text=status_text(),
         reply_markup=get_bell_command_keyboard(),
-    )
+            disable_web_page_preview=True,
+        )
     bot_state.last_messages[message.chat.id] = sent_message.message_id
 
 
 @router.message(Command("weather"), F.chat.type == "private")
 async def cmd_weather(message: types.Message):
     args = message.text.split(maxsplit=1)
-    
-    if len(args) > 1:
-        city = args[1].strip()
-        is_default = False
-    else:
-        city = "УлГТУ"
-        is_default = True
-        
+    city = args[1].strip() if len(args) > 1 else None
+
     await safe_delete(message)
+    await _weather_flow(message, city, from_command=True)
+
+
+@router.callback_query(F.data == "tool_weather_near", F.message.chat.type == "private")
+async def process_weather_near(callback: types.CallbackQuery):
+    await _weather_flow(callback.message, None, from_command=False)
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "weather_now_command", F.message.chat.type == "private")
+async def process_weather_now_command(callback: types.CallbackQuery):
+    await _weather_flow(callback.message, None, from_command=True)
+    await safe_answer(callback)
+
+
+async def _weather_flow(
+    message: types.Message, city: str | None, *, from_command: bool
+) -> None:
+    """Погода: city=None — около УлГТУ, иначе — по названию города."""
+    is_default = city is None
+
     await delete_previous_bot_message(message.bot, message.chat.id)
-    
+
     if is_default:
         wait_msg = await message.answer(
-            f"<i>{_weather_emoji('wait', '⌛️')} "
-            "Запрашиваю погоду около УлГТУ...</i>"
+            weather_texts.WAIT_DEFAULT, disable_web_page_preview=True
         )
     else:
         wait_msg = await message.answer(
-            f"<i>{_weather_emoji('wait', '⌛️')} "
-            f"Запрашиваю погоду для «{city}»...</i>"
+            weather_texts.WAIT_CITY.format(city=city),
+            disable_web_page_preview=True,
         )
-    
+
     try:
         async with aiohttp.ClientSession() as session:
             if is_default:
                 lat, lon = 54.3190, 48.3914
-                resolved_name = "УлГТУ (<i>Северный Венец</i>)"
+                resolved_name = weather_texts.DEFAULT_LOCATION_NAME
             else:
                 geo_url = (
                     f"https://geocoding-api.open-meteo.com/v1/search"
@@ -217,7 +273,7 @@ async def cmd_weather(message: types.Message):
                 async with session.get(geo_url, timeout=10) as geo_response:
                     geo_data = await geo_response.json()
                     if not geo_data.get('results'):
-                        raise Exception(f"Город «{city}» не найден")
+                        raise Exception(weather_texts.CITY_NOT_FOUND.format(city=city))
                     location = geo_data['results'][0]
                     lat, lon = location['latitude'], location['longitude']
                     resolved_name = location['name']
@@ -230,44 +286,50 @@ async def cmd_weather(message: types.Message):
             )
             async with session.get(weather_url, timeout=10) as weather_response:
                 if weather_response.status != 200:
-                    raise Exception("Сервис погоды временно недоступен")
+                    raise Exception(weather_texts.SERVICE_UNAVAILABLE)
                 data = await weather_response.json()
 
         current = data['current']
         weather_code = current['weather_code']
-        description = WMO_CODES.get(weather_code, "Неизвестно")
-        
+        description = WMO_CODES.get(weather_code, weather_texts.UNKNOWN_DESCRIPTION)
+
         wind_kmh = current['wind_speed_10m']
         wind_ms = float(wind_kmh) / 3.6
-        
-        text = (
-            f"{_weather_emoji('location', '📍')} "
-            f"<b>Погода: {resolved_name}</b>\n\n"
-            f"<blockquote>{description}</blockquote>\n"
-            f"{_weather_emoji('thermometer', '🌡')} "
-            f"<b>Температура:</b> {current['temperature_2m']}°C "
-            f"(<i>ощущается как {current['apparent_temperature']}°C</i>)\n"
-            f"{_weather_emoji('humidity', '💧')} "
-            f"<b>Влажность:</b> {current['relative_humidity_2m']}%\n"
-            f"{_weather_emoji('wind', '💨')} "
-            f"<b>Ветер:</b> {wind_ms:.1f} м/с "
-            f"(<i>{wind_kmh} км/ч</i>)"
+
+        text = weather_texts.RESULT.format(
+            name=resolved_name,
+            description=description,
+            temp=current["temperature_2m"],
+            feels=current["apparent_temperature"],
+            humidity=current["relative_humidity_2m"],
+            wind_ms=wind_ms,
+            wind_kmh=wind_kmh,
         )
-        
+
         await wait_msg.delete()
-        sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS))
+        sent_message = await message.answer(
+            text=text,
+            reply_markup=(
+                get_weather_command_keyboard() if from_command
+                else get_weather_result_keyboard()
+            ),
+            disable_web_page_preview=True,
+        )
         bot_state.last_messages[message.chat.id] = sent_message.message_id
 
     except Exception as e:
         await wait_msg.delete()
-        error_text = (
-            f"{_weather_emoji('error', '🤕')} "
-            "Не удалось получить погоду!\n"
-            "Проверьте название города или попробуйте позже..."
+        sent_message = await message.answer(
+            text=weather_texts.ERROR_TEXT,
+            reply_markup=(
+                get_weather_command_keyboard() if from_command
+                else get_weather_result_keyboard()
+            ),
+            disable_web_page_preview=True,
         )
-        sent_message = await message.answer(text=error_text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS))
         bot_state.last_messages[message.chat.id] = sent_message.message_id
         logging.error(f"Ошибка погоды: {e}")
+
 
 def _normalize(text: str) -> str:
     return re.sub(r"[^\w\s]", " ", text.lower())
@@ -294,7 +356,8 @@ async def _reply(message: types.Message, reply: str) -> None:
     sent_message = await message.answer(
         reply,
         reply_markup=get_back_menu(),
-    )
+            disable_web_page_preview=True,
+        )
     bot_state.last_messages[message.chat.id] = sent_message.message_id
 
 

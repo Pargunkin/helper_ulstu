@@ -4,7 +4,8 @@ from aiogram import F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 
-from data.emoji import ICON_NAV, ICON_STUDENT, ICON_TOOLS
+from data.emoji import ICON_STUDENT, ICON_TOOLS
+from data.weather.texts import TOOL_WEATHER_TEXT
 from data.menu import (
     DOCS_MENU_TEXT,
     FAQ_MENU_TEXT,
@@ -16,9 +17,18 @@ from data.menu import (
 )
 from data.stubs import STUB_TEXTS
 from handlers.logic.common import send_main_menu, send_text_menu
+from services.media import send_cached_photo, send_cached_video
+from system import config
 from services.keyboards import (
     get_back_keyboard,
+    get_docs_pass_keyboard,
+    get_docs_pass_branch_keyboard,
+    get_site_keyboard,
+    get_site_branch_keyboard,
+    get_weather_keyboard,
     get_docs_item_keyboard,
+    get_docs_sport_keyboard,
+    get_sport_keyboard,
     get_resources_item_keyboard,
     get_back_menu,
     get_docs_menu,
@@ -125,10 +135,9 @@ async def process_tool_about(callback: types.CallbackQuery) -> None:
 async def process_tool_weather(callback: types.CallbackQuery) -> None:
     await send_text_menu(
         callback.message,
-        "<tg-emoji emoji-id='5399913388845322366'>🌤</tg-emoji> <b>Погода</b>\n\n"
-        "Данная функция <b>определяет погоду</b> по запросу, используя бесплатный сервис «<a href='https://open-meteo.com'>Open–Meteo</a>».\n\n"
-        "Чтобы воспользоваться ею, введите /weather, чтобы узнать погоду <u>около УлГТУ</u>, или <code>/weather &lt;город&gt;</code> — для <u>другого места</u>.",
-        get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS),
+        TOOL_WEATHER_TEXT,
+        get_weather_keyboard(),
+        disable_web_page_preview=True,
     )
     await safe_answer(callback)
 
@@ -164,11 +173,19 @@ async def process_stubs(callback: types.CallbackQuery) -> None:
     if callback.data == "menu_leaders":
         keyboard = get_back_menu()
     elif callback.data == "student_site":
-        keyboard = get_back_keyboard(
-            "Назад в навигацию", "menu_navigation", ICON_NAV
-        )
+        keyboard = get_site_keyboard()
+    elif callback.data in {"site_schedule", "site_labs"}:
+        keyboard = get_site_branch_keyboard()
     elif callback.data in {"student_software", "student_center"}:
         keyboard = get_resources_item_keyboard()
+    elif callback.data == "docs_pass":
+        keyboard = get_docs_pass_keyboard()
+    elif callback.data in {"docs_pass_app", "docs_pass_atm"}:
+        keyboard = get_docs_pass_branch_keyboard()
+    elif callback.data == "docs_sport":
+        keyboard = get_docs_sport_keyboard()
+    elif callback.data == "student_sport":
+        keyboard = get_sport_keyboard()
     elif callback.data.startswith("docs_"):
         keyboard = get_docs_item_keyboard()
     else:
@@ -176,11 +193,29 @@ async def process_stubs(callback: types.CallbackQuery) -> None:
             "Назад к первокурснику", "menu_student", ICON_STUDENT
         )
 
-    await send_text_menu(
-        callback.message,
-        STUB_TEXTS.get(callback.data, "Этот раздел в разработке."),
-        keyboard,
-    )
+    text = STUB_TEXTS.get(callback.data, "Этот раздел в разработке.")
+
+    if callback.data == "docs_military":
+        await send_cached_photo(callback.message, config.IMG_DOCS_MILITARY, text, keyboard)
+    elif callback.data == "docs_pass_app":
+        await send_cached_video(
+            callback.message, config.MEDIA_PASS_TUTORIAL, text, keyboard
+        )
+    elif callback.data == "site_schedule":
+        await send_cached_video(
+            callback.message, config.MEDIA_SITE_SCHEDULE, text, keyboard
+        )
+    elif callback.data == "site_labs":
+        await send_cached_video(
+            callback.message, config.MEDIA_SITE_LABS, text, keyboard
+        )
+    else:
+        await send_text_menu(
+            callback.message,
+            text,
+            keyboard,
+            disable_web_page_preview=True,
+        )
     await safe_answer(callback)
 
 

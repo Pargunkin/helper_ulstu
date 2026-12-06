@@ -29,7 +29,7 @@ async def cmd_anon(message: types.Message, state: FSMContext) -> None:
         "<i>Чтобы отменить, просто нажмите на кнопку ниже <tg-emoji emoji-id='5406745015365943482'>🟢</tg-emoji></i>"
     )
 
-    sent_message = await message.answer(text=text, reply_markup=get_back_menu())
+    sent_message = await message.answer(text=text, reply_markup=get_back_menu(), disable_web_page_preview=True)
     bot_state.last_messages[message.chat.id] = sent_message.message_id
     await state.set_state(AnonState.waiting_for_question)
 
@@ -61,8 +61,9 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
         try:
             await message.answer(
                 "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> "
-                "Произошла ошибка на стороне сервера. Попробуйте позже..."
-            )
+                "Произошла ошибка на стороне сервера. Попробуйте позже...",
+            disable_web_page_preview=True,
+        )
         except Exception:
             logging.exception("Не удалось сообщить пользователю об ошибке отправки вопроса.")
 
@@ -81,6 +82,7 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
             "<b>Ваш вопрос отправлен!</b> Ответ придёт сюда же... "
             "Можете продолжать пользоваться ботом.",
             reply_markup=get_back_menu(),
+            disable_web_page_preview=True,
         )
         bot_state.last_messages[message.chat.id] = sent_message.message_id
     except Exception:
@@ -100,7 +102,8 @@ async def handle_unexpected_anon_input(
     try:
         await message.answer(
             "Пожалуйста, отправьте вопрос текстовым сообщением. "
-            "Режим анонимности останется включён."
+            "Режим анонимности останется включён.",
+            disable_web_page_preview=True,
         )
     except Exception:
         logging.exception(
@@ -145,8 +148,9 @@ async def handle_admin_reply(message: types.Message) -> None:
         logging.exception("Не удалось отправить ответ разработчика пользователю.")
         try:
             await message.reply(
-                "⚠️ <b>Ошибка:</b> возможно, пользователь заблокировал бота."
-            )
+                "⚠️ <b>Ошибка:</b> возможно, пользователь заблокировал бота.",
+            disable_web_page_preview=True,
+        )
         except Exception:
             logging.exception("Не удалось сообщить разработчику об ошибке доставки ответа.")
 

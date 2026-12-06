@@ -4,6 +4,9 @@ from aiogram import types
 
 from data.emoji import (
     ICON_BACK,
+    ICON_REFRESH,
+    ICON_WEATHER,
+    ICON_WEATHER_NEAR,
     ICON_BELL,
     ICON_REFRESH,
     ICON_TOOLS,
@@ -79,6 +82,62 @@ def get_bell_command_keyboard():
                 text="Назад в меню",
                 callback_data="menu_main",
                 icon_custom_emoji_id=ICON_BACK
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_weather_keyboard():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в инструменты",
+                callback_data="menu_tools",
+                icon_custom_emoji_id=ICON_TOOLS
+            ),
+            types.InlineKeyboardButton(
+                text="Около УлГТУ",
+                callback_data="tool_weather_near",
+                icon_custom_emoji_id=ICON_WEATHER_NEAR
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_weather_result_keyboard():
+    """Результат погоды, открытый из раздела «Погода»."""
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в погоду",
+                callback_data="tool_weather",
+                icon_custom_emoji_id=ICON_WEATHER
+            ),
+            types.InlineKeyboardButton(
+                text="Обновить статус",
+                callback_data="tool_weather_near",
+                icon_custom_emoji_id=ICON_REFRESH
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_weather_command_keyboard():
+    """Результат погоды по команде /weather: панель не меняется."""
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK
+            ),
+            types.InlineKeyboardButton(
+                text="Обновить статус",
+                callback_data="weather_now_command",
+                icon_custom_emoji_id=ICON_REFRESH
             )
         ]
     ]

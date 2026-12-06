@@ -22,6 +22,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="data\bells.py" />
+    <Compile Include="data\developers.py" />
     <Compile Include="data\emoji.py" />
     <Compile Include="data\facts.py" />
     <Compile Include="data\greetings.py" />
@@ -30,7 +31,9 @@
     <Compile Include="data\quotes.py" />
     <Compile Include="data\stubs.py" />
     <Compile Include="data\teachers.py" />
-    <Compile Include="data\weather.py" />
+    <Compile Include="data\weather\__init__.py" />
+    <Compile Include="data\weather\codes.py" />
+    <Compile Include="data\weather\texts.py" />
     <Compile Include="data\__init__.py" />
     <Compile Include="data\faq\academic.py" />
     <Compile Include="data\faq\slang.py" />
@@ -70,6 +73,7 @@
     <Folder Include="handlers\" />
     <Folder Include="data\" />
     <Folder Include="data\faq\" />
+    <Folder Include="data\weather\" />
     <Folder Include="handlers\logic\" />
     <Folder Include="services\keyboards\" />
     <Folder Include="state\" />

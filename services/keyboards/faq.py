@@ -4,6 +4,7 @@ from aiogram import types
 
 from data.emoji import (
     ICON_BACK_FAQ,
+    ICON_DEVELOPERS,
     ICON_EXPELLED,
     ICON_HELP,
     ICON_PROGRAMMING,
@@ -11,6 +12,7 @@ from data.emoji import (
     ICON_RESOURCES,
     ICON_STUDENT,
     ICON_STUDENT_CENTER,
+    ICON_TOOLS,
     ICON_TRANSLATE,
     ICON_WIFI,
 )
@@ -121,6 +123,42 @@ def get_faq_friends_keyboard():
                 text="Ресурсы", 
                 callback_data="menu_resources", 
                 icon_custom_emoji_id=ICON_RESOURCES
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_faq_ask_admin_keyboard():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в инструменты",
+                callback_data="menu_tools",
+                icon_custom_emoji_id=ICON_TOOLS
+            ),
+            types.InlineKeyboardButton(
+                text="Разработчики",
+                callback_data="faq_developers",
+                icon_custom_emoji_id=ICON_DEVELOPERS
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_faq_transfer_keyboard():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад к первокурснику",
+                callback_data="menu_student",
+                icon_custom_emoji_id=ICON_STUDENT
+            ),
+            types.InlineKeyboardButton(
+                text="ЦОС и деканат",
+                callback_data="student_center",
+                icon_custom_emoji_id=ICON_STUDENT_CENTER
             )
         ]
     ]

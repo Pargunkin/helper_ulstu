@@ -16,9 +16,8 @@ STUDENT_MENU_TEXT = (
 )
 
 FAQ_MENU_TEXT = (
-    "<tg-emoji emoji-id='5436113877181941026'>❓</tg-emoji> <b>FAQ (<i>Часто задаваемые вопросы</i>)</b>\n\n"
-    "Выберите <b>вопрос</b>, ответ на который вас интересует, "
-    "нажав на кнопку из предложенных ниже..."
+    "<tg-emoji emoji-id='5436113877181941026'>❓</tg-emoji> <b>FAQ (<i>часто задаваемые вопросы</i>)</b>\n\n"
+    "Выберите <b>вопрос</b>, ответ на который вас интересует, нажав на кнопку из предложенных ниже..."
 )
 
 # ЗАГЛУШКА: текст придумать/заменить
@@ -29,16 +28,16 @@ NAVIGATION_MENU_TEXT = (
 
 RESOURCES_MENU_TEXT = """<tg-emoji emoji-id='5447410659077661506'>💬</tg-emoji> <b>Ресурсы</b>
 
-Специально собрали всевозможные ссылки, которые могут пригодится на протяжении всего обучения: команда, программное обеспечение, места для поиска знакомств и прочее.
+Специально собрали всевозможные ссылки, которые могут пригодится на протяжении всего обучения: <b>команда</b>, <b>программное обеспечение</b>, <b>места для поиска знакомств</b> и прочее.
 
 <tg-emoji emoji-id='5366155259431395300'>🔔</tg-emoji> <b>Группы направлений ФИСТ</b>
-<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ИВТ — https://t.me/+w4ecWFU4bw8xZTcy
-<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ПИ — https://t.me/+pfOpU5eaKdc4ZDQy
-<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ИСЭ — https://t.me/+wx_IJKD39XRjNzVi
-<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ИСТ — https://t.me/+MbMBZHEbhcljYjEy
-<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ПМ — https://t.me/+r47PHuUesec3ODhi
-<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ПС — https://t.me/+yGsEeSn6gjZlNmUy
-<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> МОАИС — https://t.me/+lAeJnJV9S7dmOTMy
+<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ИВТ — t.me/+w4ecWFU4bw8xZTcy
+<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ПИ — t.me/+pfOpU5eaKdc4ZDQy
+<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ИСЭ — t.me/+wx_IJKD39XRjNzVi
+<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ИСТ — t.me/+MbMBZHEbhcljYjEy
+<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ПМ — t.me/+r47PHuUesec3ODhi
+<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> ПС — t.me/+yGsEeSn6gjZlNmUy
+<tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> МОАИС — t.me/+lAeJnJV9S7dmOTMy
 
 <tg-emoji emoji-id='5366151724673310183'>⚡️</tg-emoji> <b>Команда ФИСТ</b>
 <tg-emoji emoji-id='5368367949272884903'>🔘</tg-emoji> Куратор — <a href='https://t.me/merika_a'>Макарова Лена</a>
@@ -49,10 +48,22 @@ RESOURCES_MENU_TEXT = """<tg-emoji emoji-id='5447410659077661506'>💬</tg-emoji
 <tg-emoji emoji-id='5366065339996087090'>🫧</tg-emoji> Руководитель Культурно–массового подразделения — <a href='https://t.me/Sava_vik'>Лаврентьева Валерия</a>
 <tg-emoji emoji-id='5366065339996087090'>🫧</tg-emoji> Руководитель Медиа — <a href='https://t.me/tiweyn'>Емелина Ксения</a> (<i>если вы — дизайнер, <a href='https://t.me/+JZ5323OTw9E4MzMy'>вступайте в команду</a></i>)
 
-<tg-emoji emoji-id='5366205128296671857'>➰</tg-emoji> Увы, команда тьюторов часто меняется… На данный момент с актуальным списком можете ознакомиться в двух постах: t.me/fist_ulstu_stud/495 и t.me/fist_ulstu_stud/501.
+<tg-emoji emoji-id='5366205128296671857'>➰</tg-emoji> Увы, команда тьюторов часто меняется… На данный момент с актуальным списком можете ознакомиться в двух постах: t.me/fist_ulstu_stud/495 и t.me/fist_ulstu_stud/501
+
+<tg-emoji emoji-id='5408825364380135639'>🎶</tg-emoji> <b>Объединённый совет обучающихся</b>
+<tg-emoji emoji-id='5409249913307408448'>🤖</tg-emoji> Развлекаловки — t.me/ulstu_event
+<tg-emoji emoji-id='5472074079278216214'>🤖</tg-emoji> Международный клуб — t.me/international_club_ulstu
+<tg-emoji emoji-id='5409262403072306944'>🤖</tg-emoji> Добровольческий центр — t.me/dculstu
+<tg-emoji emoji-id='5210928277996187830'>🤖</tg-emoji> РСМ — t.me/rsmulstuu
+<tg-emoji emoji-id='5280993286381647139'>🤖</tg-emoji> Творчество — t.me/artprojectulstu
+<tg-emoji emoji-id='5287684458881756303'>🤖</tg-emoji> Кибертех — t.me/cybertehulstu
+<tg-emoji emoji-id='5217504976732961241'>🤖</tg-emoji> ENERGO — t.me/energo4444
+<tg-emoji emoji-id='5377575719205353824'>🤖</tg-emoji> Гуманитарный факультет — t.me/gum_ulstu
+
+Если вам требуются ссылки на <b>программное обеспечение</b>, необходимое каждому программисту, либо <b>контакты деканата</b> или <b>центра обслуживания студентов</b>, можете обратиться к соответствующим кнопкам ниже...
 """
 
-DOCS_MENU_TEXT = "<tg-emoji emoji-id='5444856076954520455'>📑</tg-emoji> <b>Справки и документы</b>\n\nЧто нужно оформить или восстановить?"
+DOCS_MENU_TEXT = "<tg-emoji emoji-id='5444856076954520455'>📑</tg-emoji> <b>Справки и документы</b>\n\nВыберите <b>категорию</b>, с которой вам необходимо разобраться, нажав на кнопку из предложенных ниже..."
 
 TOOLS_MENU_TEXT = (
     "<tg-emoji emoji-id='5247250550130486334'>🧰</tg-emoji> <b>Инструменты</b>\n\n"
