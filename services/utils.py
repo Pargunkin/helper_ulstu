@@ -1,4 +1,5 @@
 import logging
+import time
 
 from aiogram import Bot, types
 
@@ -56,3 +57,17 @@ async def delete_previous_bot_message(bot: Bot, chat_id: int) -> None:
             )
 
     bot_state.last_messages.pop(chat_id, None)
+
+
+_cooldowns: dict[tuple[int, str], float] = {}
+
+
+def cooldown_left(key_id: int, name: str, seconds: float) -> int:
+    """Возвращает остаток кулдауна в секундах; 0 — действие разрешено."""
+    now = time.monotonic()
+    last = _cooldowns.get((key_id, name), 0.0)
+    left = seconds - (now - last)
+    if left > 0:
+        return int(left) + 1
+    _cooldowns[(key_id, name)] = now
+    return 0

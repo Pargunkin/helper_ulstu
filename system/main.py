@@ -9,6 +9,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import Update
 
 from services import reputation
+from services.utils import cooldown_left
 from state.storage import close_db as close_bot_storage
 from system import config
 from handlers.anon import router as anon_router
@@ -55,6 +56,34 @@ class IgnoreGroupSpamMiddleware(BaseMiddleware):
             return None
 
         return await handler(event, data)
+
+
+class ErrorAlertMiddleware(BaseMiddleware):
+    """Логирует необработанные ошибки и шлёт один алерт в минуту."""
+
+    def __init__(self, bot: Bot, admin_group_id: int) -> None:
+        self.bot = bot
+        self.admin_group_id = admin_group_id
+
+    async def __call__(self, handler, event, data):
+        try:
+            return await handler(event, data)
+        except Exception as exception:
+            logging.error("Необработанная ошибка", exc_info=exception)
+            if not cooldown_left(0, "error_alert", 60):
+                try:
+                    await self.bot.send_message(
+                        chat_id=self.admin_group_id,
+                        text=(
+                            "⚠️ <b>Ошибка в боте</b>\n"
+                            f"<code>{type(exception).__name__}</code>"
+                        ),
+                    )
+                except Exception:
+                    logging.debug(
+                        "Не удалось отправить алерт об ошибке.", exc_info=True
+                    )
+            raise
 
 
 class ReputationMiddleware(BaseMiddleware):
@@ -112,6 +141,7 @@ async def main() -> None:
         IgnoreGroupSpamMiddleware(settings.admin_group_id)
     )
 
+    dispatcher.update.outer_middleware(ErrorAlertMiddleware(bot, settings.admin_group_id))
     dispatcher.update.outer_middleware(ReputationMiddleware())
     dispatcher.message.outer_middleware(ExitAnonOnCommandMiddleware())
 

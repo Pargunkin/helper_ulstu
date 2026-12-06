@@ -38,7 +38,12 @@ from services.keyboards import (
     get_back_menu,
     get_bell_command_keyboard,
 )
-from services.utils import delete_previous_bot_message, safe_answer, safe_delete
+from services.utils import (
+    cooldown_left,
+    delete_previous_bot_message,
+    safe_answer,
+    safe_delete,
+)
 from system import config
 from state import storage as bot_state
 
@@ -230,6 +235,16 @@ async def _weather_flow(
 ) -> None:
     """Погода: city=None — около УлГТУ, иначе — по названию города."""
     is_default = city is None
+
+    user = message.from_user
+    if user is not None:
+        left = cooldown_left(user.id, "weather", 30)
+        if left:
+            await message.answer(
+                weather_texts.WEATHER_COOLDOWN.format(seconds=left),
+                disable_web_page_preview=True,
+            )
+            return
 
     await delete_previous_bot_message(message.bot, message.chat.id)
 

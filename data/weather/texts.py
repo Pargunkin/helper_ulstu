@@ -44,3 +44,8 @@ ERROR_TEXT = (
 CITY_NOT_FOUND = "Город «{city}» не найден"
 SERVICE_UNAVAILABLE = "Сервис погоды временно недоступен"
 UNKNOWN_DESCRIPTION = "Неизвестно"
+
+WEATHER_COOLDOWN = (
+    "Погоду можно запрашивать не чаще раза в 30 секунд. "
+    "Подождите ещё {seconds} с."
+)

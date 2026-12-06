@@ -96,6 +96,7 @@
     <Compile Include="handlers\logic\common.py" />
     <Compile Include="handlers\logic\menu.py" />
     <Compile Include="handlers\logic\leaders.py" />
+    <Compile Include="handlers\logic\fallback.py" />
     <Compile Include="handlers\logic\navigation.py" />
     <Compile Include="handlers\logic\stubs.py" />
     <Compile Include="system\main.py" />
