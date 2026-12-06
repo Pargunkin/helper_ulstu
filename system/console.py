@@ -363,7 +363,7 @@ def _static_logo() -> str:
 
 
 PANEL_WIDTH = LOGO_WIDTH + 7
-BOT_VERSION = "0.9.4 (бета–тест)"
+BOT_VERSION = "0.9.9 (бета–тест)"
 STATUS_BAR_ENABLED = True
 
 LABEL_COLOR = "\033[38;2;130;140;170m"
