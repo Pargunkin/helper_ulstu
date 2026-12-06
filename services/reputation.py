@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS actions (
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_points ON users(points DESC);
+CREATE INDEX IF NOT EXISTS idx_users_top ON users(points DESC, user_id);
 """
 
 
@@ -44,14 +45,17 @@ def _conn() -> sqlite3.Connection:
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         conn.executescript(SCHEMA)
+        existing = {
+            row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()
+        }
         for column, definition in (
             ("consent_decided", "INTEGER NOT NULL DEFAULT 0"),
             ("name_custom", "INTEGER NOT NULL DEFAULT 0"),
         ):
-            try:
-                conn.execute(f"ALTER TABLE users ADD COLUMN {column} {definition}")
-            except sqlite3.OperationalError:
-                pass
+            if column not in existing:
+                conn.execute(
+                    f"ALTER TABLE users ADD COLUMN {column} {definition}"
+                )
         conn.commit()
         _local.conn = conn
     return conn
@@ -169,6 +173,18 @@ def consume(
     return True
 
 
+def refund(user_id: int, action: str, day: str | None = None) -> None:
+    """Возвращает списанную попытку действия (при сбое отправки)."""
+    day = day or today()
+    conn = _conn()
+    conn.execute(
+        "UPDATE actions SET count = MAX(count - 1, 0) "
+        "WHERE user_id = ? AND day = ? AND action = ?",
+        (user_id, day, action),
+    )
+    conn.commit()
+
+
 def add_points(user_id: int, points: int) -> None:
     conn = _conn()
     _bump_points(conn, user_id, points)
@@ -199,6 +215,9 @@ def register_day(user_id: int, day: str | None = None) -> tuple[int, int]:
     delta = 5 + bonus
 
     conn.execute(
+        "DELETE FROM actions WHERE day < date(?, '-14 day')", (day,)
+    )
+    conn.execute(
         "INSERT INTO users (user_id, streak, last_day, points) VALUES (?, ?, ?, ?) "
         "ON CONFLICT(user_id) DO UPDATE SET "
         "streak = excluded.streak, "
@@ -214,12 +233,15 @@ def rank(user_id: int) -> int | None:
     """Место пользователя среди всех по очкам (1 — лучший)."""
     conn = _conn()
     row = conn.execute(
-        "SELECT points FROM users WHERE user_id = ?", (user_id,)
+        "SELECT points, user_id FROM users WHERE user_id = ?", (user_id,)
     ).fetchone()
     if row is None:
         return None
+    points, uid = row[0], row[1]
     ahead = conn.execute(
-        "SELECT COUNT(*) FROM users WHERE points > ?", (row[0],)
+        "SELECT COUNT(*) FROM users "
+        "WHERE points > ? OR (points = ? AND user_id < ?)",
+        (points, points, uid),
     ).fetchone()[0]
     return ahead + 1
 

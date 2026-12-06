@@ -5,7 +5,8 @@ import re
 
 import aiohttp
 from aiogram import F, Router, types
-from aiogram.filters import Command
+from aiogram.filters import Command, StateFilter
+from aiogram.fsm.state import default_state
 
 from data.about.texts import ABOUT_TEXT
 from data.bells import status_text
@@ -360,6 +361,7 @@ async def _reply(message: types.Message, reply: str) -> None:
 
 
 @router.message(
+    StateFilter(default_state),
     lambda message: message.text and _matches(message.text, HOW_ARE_YOU),
     F.chat.type == "private",
 )
@@ -368,6 +370,7 @@ async def text_how_are_you(message: types.Message):
 
 
 @router.message(
+    StateFilter(default_state),
     lambda message: message.text and _matches(message.text, WHO_ARE_YOU),
     F.chat.type == "private",
 )
@@ -376,6 +379,7 @@ async def text_who_are_you(message: types.Message):
 
 
 @router.message(
+    StateFilter(default_state),
     lambda message: message.text and _matches(message.text, THANKS),
     F.chat.type == "private",
 )
@@ -384,6 +388,7 @@ async def text_thanks(message: types.Message):
 
 
 @router.message(
+    StateFilter(default_state),
     lambda message: message.text and _matches(message.text, GOODBYE),
     F.chat.type == "private",
 )
@@ -392,6 +397,7 @@ async def text_goodbye(message: types.Message):
 
 
 @router.message(
+    StateFilter(default_state),
     lambda message: message.text and _matches(message.text, GREETINGS),
     F.chat.type == "private",
 )

@@ -20,18 +20,25 @@ def normalize(text: str) -> str:
 
 
 @lru_cache(maxsize=1)
-def _load() -> tuple[dict, ...]:
-    if not DATA_PATH.is_file():
-        return ()
-    try:
-        raw = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return ()
+def _load_cached(mtime: float) -> tuple[dict, ...]:
+    """Кэш привязан к дате изменения файла, а не к процессу."""
+    raw = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     return tuple(
         person
         for person in raw
         if isinstance(person, dict) and person.get("name")
     )
+
+
+def _load() -> tuple[dict, ...]:
+    try:
+        mtime = DATA_PATH.stat().st_mtime
+    except OSError:
+        return ()
+    try:
+        return _load_cached(mtime)
+    except (OSError, json.JSONDecodeError):
+        return ()
 
 
 def people_count() -> int:

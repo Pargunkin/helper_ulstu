@@ -1,5 +1,8 @@
 """Экран «Лидеры»: согласие на публичность и страницы топа."""
 
+import html
+import re
+
 from aiogram import F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
@@ -38,6 +41,7 @@ class RenameState(StatesGroup):
 
 PER_PAGE = 10
 MAX_NAME = 14
+NAME_RE = re.compile(r"^[\w \-]{2,14}$")
 
 
 def _streak_badge(streak: int) -> str:
@@ -54,27 +58,30 @@ def _short(text: str, limit: int = MAX_NAME) -> str:
 
 
 def _legend_name(row: dict) -> str:
-    """Имя для блока «Лучшая серия» — без обрезки и без проверки длины."""
+    """Имя для блока «Лучшая серия» — без обрезки, но с экранированием."""
     username = row["username"]
     if row["is_public"] and username:
-        return f"<a href='https://t.me/{username}'>@{username}</a>"
+        return (
+            f"<a href='https://t.me/{html.escape(username)}'>"
+            f"@{html.escape(username)}</a>"
+        )
+    if not row.get("name_custom"):
+        return "Аноним"
     name = (row["display_name"] or "").strip()
-    return name or "Аноним"
+    return html.escape(name) if name else "Аноним"
 
 
 def _name_of(row: dict) -> str:
     username = row["username"]
     if row["is_public"] and username:
         return (
-            f"<a href='https://t.me/{username}'>"
-            f"{_short('@' + username)}</a>"
+            f"<a href='https://t.me/{html.escape(username)}'>"
+            f"{html.escape(_short('@' + username))}</a>"
         )
+    if not row.get("name_custom"):
+        return "Аноним"
     name = (row["display_name"] or "").strip()
-    if not name:
-        return "Аноним"
-    if not row.get("name_custom") and len(name) > MAX_NAME:
-        return "Аноним"
-    return _short(name)
+    return html.escape(_short(name)) if name else "Аноним"
 
 
 def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
@@ -166,7 +173,7 @@ async def process_leaders_menu(callback: types.CallbackQuery, state: FSMContext)
 @router.callback_query(F.data.startswith("leaders_page_"), F.message.chat.type == "private")
 async def process_leaders_page(callback: types.CallbackQuery) -> None:
     raw = callback.data.removeprefix("leaders_page_")
-    page = int(raw) if raw.isdigit() else 0
+    page = int(raw) if raw.isascii() and raw.isdecimal() else 0
     await _show(callback.message, callback.from_user.id, page)
     await safe_answer(callback)
 
@@ -181,7 +188,7 @@ async def process_rename_request(callback: types.CallbackQuery, state: FSMContex
 @router.message(RenameState.waiting_for_name, F.chat.type == "private", F.text)
 async def process_rename_save(message: types.Message, state: FSMContext) -> None:
     name = (message.text or "").strip()
-    if not 2 <= len(name) <= MAX_NAME:
+    if not NAME_RE.fullmatch(name):
         await message.answer(NICKNAME_INVALID, disable_web_page_preview=True)
         return
 

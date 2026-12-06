@@ -32,7 +32,6 @@ from services.keyboards import (
     get_docs_sport_keyboard,
     get_sport_keyboard,
     get_resources_item_keyboard,
-    get_back_menu,
     get_docs_menu,
     get_faq_menu,
     get_navigation_menu,
@@ -168,9 +167,7 @@ async def process_back(callback: types.CallbackQuery, state: FSMContext) -> None
     F.message.chat.type == "private",
 )
 async def process_stubs(callback: types.CallbackQuery) -> None:
-    if callback.data == "menu_leaders":
-        keyboard = get_back_menu()
-    elif callback.data == "student_site":
+    if callback.data == "student_site":
         keyboard = get_site_keyboard()
     elif callback.data in {"site_schedule", "site_labs"}:
         keyboard = get_site_branch_keyboard()

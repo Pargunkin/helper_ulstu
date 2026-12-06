@@ -76,6 +76,8 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
         )
     except Exception:
         logging.exception("Не удалось отправить анонимный вопрос в группу разработчиков.")
+        reputation.refund(user_id, hour_key)
+        reputation.refund(user_id, "anon_day")
 
         try:
             await message.answer(
@@ -181,7 +183,10 @@ async def handle_admin_reply(message: types.Message) -> None:
             logging.debug("Не удалось поставить стандартную реакцию.", exc_info=True)
 
 
-@router.callback_query(F.data == "anon_read")
+@router.callback_query(
+    F.data == "anon_read",
+    F.message.chat.type == "private",
+)
 async def process_anon_read(callback: types.CallbackQuery) -> None:
     await safe_delete(callback.message)
     bot_state.last_messages.pop(callback.from_user.id, None)
@@ -192,7 +197,10 @@ async def process_anon_read(callback: types.CallbackQuery) -> None:
         logging.debug("Не удалось ответить на callback anon_read.", exc_info=True)
 
 
-@router.callback_query(F.data == "end_dialog")
+@router.callback_query(
+    F.data == "end_dialog",
+    F.message.chat.id == config.ADMIN_GROUP_ID,
+)
 async def process_end_dialog(callback: types.CallbackQuery) -> None:
     group_msg_id = callback.message.message_id
 

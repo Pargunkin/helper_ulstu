@@ -86,6 +86,18 @@ class ErrorAlertMiddleware(BaseMiddleware):
             raise
 
 
+class ClearStaleStateMiddleware(BaseMiddleware):
+    """Сбрасывает ввод (никнейм и т.п.), если ушли по другой кнопке."""
+
+    async def __call__(self, handler, event, data):
+        state = data.get("state")
+        callback_data = getattr(event, "data", "") or ""
+        if state is not None and not callback_data.startswith("leaders_"):
+            await state.clear()
+            data["raw_state"] = None
+        return await handler(event, data)
+
+
 class ReputationMiddleware(BaseMiddleware):
     """Начисляет очки за ежедневный вход и посещение разделов."""
 
@@ -97,11 +109,14 @@ class ReputationMiddleware(BaseMiddleware):
                 message = getattr(event, "message", None)
                 chat = getattr(message, "chat", None)
             if chat is not None and chat.type == "private":
-                reputation.touch(user.id, user.username, user.full_name)
-                reputation.register_day(user.id)
-                section = reputation.section_for(getattr(event, "data", None))
-                if section:
-                    reputation.award_section(user.id, section)
+                try:
+                    reputation.touch(user.id, user.username, user.full_name)
+                    reputation.register_day(user.id)
+                    section = reputation.section_for(getattr(event, "data", None))
+                    if section:
+                        reputation.award_section(user.id, section)
+                except Exception:
+                    logging.exception("Не удалось начислить очки")
         return await handler(event, data)
 
 
@@ -143,6 +158,7 @@ async def main() -> None:
 
     dispatcher.update.outer_middleware(ErrorAlertMiddleware(bot, settings.admin_group_id))
     dispatcher.message.outer_middleware(ReputationMiddleware())
+    dispatcher.callback_query.outer_middleware(ClearStaleStateMiddleware())
     dispatcher.callback_query.outer_middleware(ReputationMiddleware())
     dispatcher.message.outer_middleware(ExitAnonOnCommandMiddleware())
 
@@ -169,7 +185,7 @@ async def main() -> None:
         )
         status_bar.start(printed_lines)
 
-        await bot.delete_webhook(drop_pending_updates=True)
+        await bot.delete_webhook(drop_pending_updates=False)
         await dispatcher.start_polling(bot)
     finally:
         try:
