@@ -19,7 +19,7 @@ LEADERS_SELF = (
 
 LEADERS_SELF_HIDDEN = (
     "\n<blockquote>Вы: <b>{place}</b> место · <b>{points}</b> очков · "
-    "серия {streak} · <i>скрыты из топа</i></blockquote>"
+    "серия {streak} · <i>без ссылки на профиль</i></blockquote>"
 )
 
 LEADERS_NO_PLACE = (
@@ -31,8 +31,8 @@ LEADERS_PAGE = "Страница {page} из {total}"
 CONSENT_TEXT = (
     "<tg-emoji emoji-id='5217822164362739968'>🏆</tg-emoji> "
     "<b>Рейтинг первокурсников</b>\n\n"
-    "Показывать ваш <b>@username</b> в топе? Если откажетесь, вы останетесь "
-    "в рейтинге, но в списке будете скрыты."
+    "Показывать ссылку на ваш профиль (<b>@username</b>) в топе? Если откажетесь, "
+    "вы останетесь в рейтинге, но без ссылки на профиль."
 )
 
 LEADERS_RULES_TEXT = (

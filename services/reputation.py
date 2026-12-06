@@ -206,8 +206,7 @@ def rank(user_id: int) -> int | None:
     if row is None:
         return None
     ahead = conn.execute(
-        "SELECT COUNT(*) FROM users WHERE points > ? AND is_public = 1",
-        (row[0],),
+        "SELECT COUNT(*) FROM users WHERE points > ?", (row[0],)
     ).fetchone()[0]
     return ahead + 1
 
@@ -215,8 +214,8 @@ def rank(user_id: int) -> int | None:
 def top(limit: int, offset: int = 0) -> list[dict]:
     """Топ публичных пользователей по очкам."""
     rows = _conn().execute(
-        "SELECT user_id, username, display_name, points, streak "
-        "FROM users WHERE is_public = 1 AND points > 0 "
+        "SELECT user_id, username, display_name, points, streak, is_public "
+        "FROM users WHERE points > 0 "
         "ORDER BY points DESC, user_id ASC LIMIT ? OFFSET ?",
         (limit, offset),
     ).fetchall()
@@ -227,14 +226,16 @@ def top(limit: int, offset: int = 0) -> list[dict]:
             "display_name": r[2],
             "points": r[3],
             "streak": r[4],
+            "is_public": bool(r[5]),
         }
         for r in rows
     ]
 
 
-def public_count() -> int:
+def ranked_count() -> int:
+    """Сколько пользователей вообще попадают в рейтинг."""
     return _conn().execute(
-        "SELECT COUNT(*) FROM users WHERE is_public = 1 AND points > 0"
+        "SELECT COUNT(*) FROM users WHERE points > 0"
     ).fetchone()[0]
 
 

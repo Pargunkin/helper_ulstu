@@ -29,13 +29,13 @@ PER_PAGE = 10
 
 
 def _name_of(row: dict) -> str:
-    if row["username"]:
+    if row["is_public"] and row["username"]:
         return f"@{row['username']}"
     return row["display_name"] or "Аноним"
 
 
 def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
-    total = reputation.public_count()
+    total = reputation.ranked_count()
     total_pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
     page = max(0, min(page, total_pages - 1))
 
