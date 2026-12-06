@@ -70,6 +70,8 @@ from services.keyboards.tools import (
     get_weather_keyboard,
     get_weather_result_keyboard,
     get_weather_command_keyboard,
+    get_weather_error_keyboard,
+    get_weather_error_command_keyboard,
 )
 
 from services.keyboards.anon import get_read_button, get_end_dialog_button
@@ -123,6 +125,8 @@ __all__ = [
     "get_weather_keyboard",
     "get_weather_result_keyboard",
     "get_weather_command_keyboard",
+    "get_weather_error_keyboard",
+    "get_weather_error_command_keyboard",
     "get_read_button",
     "get_end_dialog_button",
 ]

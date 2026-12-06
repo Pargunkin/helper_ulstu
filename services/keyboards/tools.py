@@ -201,3 +201,36 @@ def get_tools_menu():
         ]
     ]
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_weather_error_keyboard():
+    """Ошибка погоды, открытой из раздела «Инструменты»."""
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в погоду",
+                callback_data="tool_weather",
+                icon_custom_emoji_id=ICON_WEATHER
+            ),
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_weather_error_command_keyboard():
+    """Ошибка погоды по команде /weather."""
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)

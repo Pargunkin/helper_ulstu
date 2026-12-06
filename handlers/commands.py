@@ -35,6 +35,8 @@ from services.keyboards import (
     get_developers_anon_keyboard,
     get_back_keyboard,
     get_weather_command_keyboard,
+    get_weather_error_command_keyboard,
+    get_weather_error_keyboard,
     get_weather_result_keyboard,
     get_back_menu,
     get_bell_command_keyboard,
@@ -321,12 +323,17 @@ async def _weather_flow(
         bot_state.last_messages[message.chat.id] = sent_message.message_id
 
     except Exception as e:
-        await wait_msg.delete()
+        try:
+            await wait_msg.delete()
+        except Exception:
+            logging.debug("Не удалось удалить сообщение ожидания погоды.")
+
+        await delete_previous_bot_message(message.bot, message.chat.id)
         sent_message = await message.answer(
             text=weather_texts.ERROR_TEXT,
             reply_markup=(
-                get_weather_command_keyboard() if from_command
-                else get_weather_result_keyboard()
+                get_weather_error_command_keyboard() if from_command
+                else get_weather_error_keyboard()
             ),
             disable_web_page_preview=True,
         )
