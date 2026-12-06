@@ -78,13 +78,14 @@ def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
         if page == 0:
             best = reputation.top_by_streak()
             if best is not None and best["streak"] >= 14:
-                lines.append(
-                    LEADERS_LEGEND.format(
-                        streak=best["streak"],
-                        name=_name_of(best),
-                        points=best["points"],
-                    )
+                legend = LEADERS_LEGEND.format(
+                    streak=best["streak"],
+                    name=_name_of(best),
+                    points=best["points"],
                 )
+                if best["streak"] > 14:
+                    legend = legend.replace(" · ", " • ")
+                lines.append(legend)
         for number, row in enumerate(rows, start=page * PER_PAGE + 1):
             name = _name_of(row) + _streak_badge(row["streak"])
             line = LEADERS_ROW.format(
@@ -93,6 +94,8 @@ def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
                 points=row["points"],
                 streak=row["streak"],
             )
+            if row["user_id"] == user_id or row["streak"] > 14:
+                line = line.replace(" · ", " • ")
             if row["streak"] >= 14:
                 plain = line.replace("<b>", "").replace("</b>", "")
                 line = f"<b>{plain}</b>"

@@ -1,7 +1,7 @@
 """Тексты раздела «Лидеры»."""
 
 LEADERS_HEADER = (
-    "<tg-emoji emoji-id='5217822164362739968'>🏆</tg-emoji> <b>Лидеры</b>"
+    "<tg-emoji emoji-id='5217822164362739968'>🏆</tg-emoji> <b>Лидеры</b>\n"
 )
 
 LEADERS_EMPTY = (
@@ -19,7 +19,7 @@ LEADERS_SELF = (
 
 LEADERS_SELF_HIDDEN = (
     "\n<blockquote>Вы: <b>{place}</b> место · <b>{points}</b> очков · "
-    "серия {streak} · <i>аноним</i></blockquote>"
+    "серия {streak} • <i>аноним</i></blockquote>"
 )
 
 LEADERS_NO_PLACE = (
