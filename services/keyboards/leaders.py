@@ -5,7 +5,12 @@ from aiogram import types
 from data.emoji import ICON_BACK, ICON_LEADERS, ICON_NEXT, ICON_PREV
 
 
-def get_leaders_keyboard(page: int, total_pages: int, can_rename: bool = False):
+def get_leaders_keyboard(
+    page: int,
+    total_pages: int,
+    can_rename: bool = False,
+    can_hide: bool = False,
+):
     kb = []
     nav = []
     if page > 0:
@@ -39,6 +44,13 @@ def get_leaders_keyboard(page: int, total_pages: int, can_rename: bool = False):
                 text="Изменить имя",
                 callback_data="leaders_rename",
                 icon_custom_emoji_id=ICON_LEADERS,
+            )
+        )
+    if can_hide:
+        info_row.append(
+            types.InlineKeyboardButton(
+                text="Скрыть профиль",
+                callback_data="leaders_hide",
             )
         )
     kb.append(info_row)

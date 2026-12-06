@@ -36,7 +36,7 @@ class RenameState(StatesGroup):
     waiting_for_name = State()
 
 PER_PAGE = 10
-MAX_NAME = 12
+MAX_NAME = 14
 
 
 def _streak_badge(streak: int) -> str:
@@ -121,8 +121,10 @@ def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
     elif not on_page:
         text += LEADERS_NO_PLACE
 
-    can_rename = bool(me is None or not me["is_public"])
-    return text, get_leaders_keyboard(page, total_pages, can_rename), page
+    is_public = bool(me and me["is_public"])
+    return text, get_leaders_keyboard(
+        page, total_pages, can_rename=not is_public, can_hide=is_public
+    ), page
 
 
 async def _show(message: types.Message, user_id: int, page: int = 0) -> None:
@@ -181,6 +183,13 @@ async def process_rename_save(message: types.Message, state: FSMContext) -> None
 @router.callback_query(F.data == "leaders_rules", F.message.chat.type == "private")
 async def process_leaders_rules(callback: types.CallbackQuery) -> None:
     await send_text_menu(callback.message, LEADERS_RULES_TEXT, get_rules_keyboard())
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "leaders_hide", F.message.chat.type == "private")
+async def process_hide_profile(callback: types.CallbackQuery) -> None:
+    reputation.set_public(callback.from_user.id, False)
+    await _show(callback.message, callback.from_user.id)
     await safe_answer(callback)
 
 
