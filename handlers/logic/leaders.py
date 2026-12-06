@@ -52,6 +52,15 @@ def _short(text: str, limit: int = MAX_NAME) -> str:
     return text[: limit - 1] + "…"
 
 
+def _legend_name(row: dict) -> str:
+    """Имя для блока «Лучшая серия» — без обрезки и без проверки длины."""
+    username = row["username"]
+    if row["is_public"] and username:
+        return f"<a href='https://t.me/{username}'>@{username}</a>"
+    name = (row["display_name"] or "").strip()
+    return name or "Аноним"
+
+
 def _name_of(row: dict) -> str:
     username = row["username"]
     if row["is_public"] and username:
@@ -80,7 +89,7 @@ def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
             if best is not None and best["streak"] >= 14:
                 legend = LEADERS_LEGEND.format(
                     streak=best["streak"],
-                    name=_name_of(best),
+                    name=_legend_name(best),
                     points=best["points"],
                 )
                 if best["streak"] > 14:
