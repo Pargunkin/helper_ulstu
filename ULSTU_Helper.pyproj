@@ -83,6 +83,7 @@
     <Compile Include="services\keyboards\student.py" />
     <Compile Include="services\keyboards\main.py" />
     <Compile Include="services\keyboards\anon.py" />
+    <Compile Include="services\keyboards\leaders.py" />
     <Compile Include="services\keyboards\faq.py" />
     <Compile Include="services\keyboards\navigation.py" />
     <Compile Include="services\keyboards\tools.py" />
@@ -94,6 +95,7 @@
     <Compile Include="handlers\logic\bells.py" />
     <Compile Include="handlers\logic\common.py" />
     <Compile Include="handlers\logic\menu.py" />
+    <Compile Include="handlers\logic\leaders.py" />
     <Compile Include="handlers\logic\navigation.py" />
     <Compile Include="handlers\logic\stubs.py" />
     <Compile Include="system\main.py" />

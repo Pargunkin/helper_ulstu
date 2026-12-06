@@ -44,6 +44,12 @@ def _conn() -> sqlite3.Connection:
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         conn.executescript(SCHEMA)
+        try:
+            conn.execute(
+                "ALTER TABLE users ADD COLUMN consent_decided INTEGER NOT NULL DEFAULT 0"
+            )
+        except sqlite3.OperationalError:
+            pass
         conn.commit()
         _local.conn = conn
     return conn
@@ -88,11 +94,19 @@ def get(user_id: int) -> dict | None:
 def set_public(user_id: int, is_public: bool) -> None:
     conn = _conn()
     conn.execute(
-        "INSERT INTO users (user_id, is_public) VALUES (?, ?) "
-        "ON CONFLICT(user_id) DO UPDATE SET is_public = excluded.is_public",
+        "INSERT INTO users (user_id, is_public, consent_decided) VALUES (?, ?, 1) "
+        "ON CONFLICT(user_id) DO UPDATE SET "
+        "is_public = excluded.is_public, consent_decided = 1",
         (user_id, int(is_public)),
     )
     conn.commit()
+
+
+def consent_decided(user_id: int) -> bool:
+    row = _conn().execute(
+        "SELECT consent_decided FROM users WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    return bool(row[0]) if row else False
 
 
 def _bump_points(conn: sqlite3.Connection, user_id: int, delta: int) -> None:

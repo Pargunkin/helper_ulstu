@@ -12,7 +12,6 @@ from data.bells import status_text
 from data.teachers import MIN_QUERY, people_count, search as search_teachers
 from data.emoji import ICON_TOOLS
 from data.developers import DEVELOPERS_TEXT
-from handlers.logic.stubs import STUB_TEXTS
 from data.facts import FACT_TEMPLATE, FACTS
 from data.greetings import (
     GOODBYE,
@@ -78,18 +77,6 @@ async def process_developers_screen(callback: types.CallbackQuery):
         callback.message, config.IMG_DEVELOPERS, DEVELOPERS_TEXT, keyboard
     )
     await safe_answer(callback)
-
-
-@router.message(Command("leaderboard"), F.chat.type == "private")
-async def cmd_leaderboard(message: types.Message):
-    await safe_delete(message)
-    await delete_previous_bot_message(message.bot, message.chat.id)
-    sent_message = await message.answer(
-        text=STUB_TEXTS["menu_leaders"],
-        reply_markup=get_back_menu(),
-        disable_web_page_preview=True,
-    )
-    bot_state.last_messages[message.chat.id] = sent_message.message_id
 
 
 @router.message(Command("quote"), F.chat.type == "private")
