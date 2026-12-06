@@ -32,6 +32,7 @@ DEMO_USERS = [
     (8, None, "Без ника", True, 45, 3),
     (9, "kirill_demo", "Кирилл", True, 75, 4),
     (10, "nastya_demo", "Настя", False, 55, 2),
+    (11, "legend_demo", "Легенда", True, 260, 15),
 ]
 
 GENERATED = 14  # столько «фоновых» пользователей, чтобы было 3 страницы
@@ -84,8 +85,8 @@ def seed() -> None:
     conn.commit()
 
     print(f"добавлено демо-пользователей: {len(rows)}")
-    print(f"публичных: {sum(1 for r in rows if r[3])}")
-    print(f"страниц в топе: {(sum(1 for r in rows if r[3]) + 9) // 10}")
+    print(f"в рейтинге: {len(rows)}")
+    print(f"страниц в топе: {(len(rows) + 9) // 10}")
     print("теперь откройте «Лидеры» в боте")
 
 

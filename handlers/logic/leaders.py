@@ -67,7 +67,10 @@ def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
                 streak=row["streak"],
             )
             if row["streak"] >= 14:
-                line = f"<b>{line}</b>"
+                plain = line.replace("<b>", "").replace("</b>", "")
+                line = f"<b>{plain}</b>"
+            if row["user_id"] == user_id:
+                line = f"<blockquote>{line}</blockquote>"
             lines.append(line)
         text = "\n".join(lines)
         if total_pages > 1:
