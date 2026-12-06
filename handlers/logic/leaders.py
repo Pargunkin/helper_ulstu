@@ -17,6 +17,7 @@ from data.leaders.texts import (
     LEADERS_SELF_HIDDEN,
     NICKNAME_INVALID,
     NICKNAME_PROMPT,
+    STREAK_TIERS,
 )
 from handlers.logic.common import send_text_menu
 from services import reputation
@@ -36,6 +37,13 @@ class RenameState(StatesGroup):
 PER_PAGE = 10
 
 
+def _streak_badge(streak: int) -> str:
+    for threshold, emoji_id, fallback in STREAK_TIERS:
+        if streak >= threshold:
+            return f" <tg-emoji emoji-id='{emoji_id}'>{fallback}</tg-emoji>"
+    return ""
+
+
 def _name_of(row: dict) -> str:
     if row["is_public"] and row["username"]:
         return f"@{row['username']}"
@@ -51,14 +59,16 @@ def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
     if rows:
         lines = [LEADERS_HEADER]
         for number, row in enumerate(rows, start=page * PER_PAGE + 1):
-            lines.append(
-                LEADERS_ROW.format(
-                    place=number,
-                    name=_name_of(row),
-                    points=row["points"],
-                    streak=row["streak"],
-                )
+            name = _name_of(row) + _streak_badge(row["streak"])
+            line = LEADERS_ROW.format(
+                place=number,
+                name=name,
+                points=row["points"],
+                streak=row["streak"],
             )
+            if row["streak"] >= 14:
+                line = f"<b>{line}</b>"
+            lines.append(line)
         text = "\n".join(lines)
         if total_pages > 1:
             text += "\n\n" + LEADERS_PAGE.format(page=page + 1, total=total_pages)

@@ -2,7 +2,7 @@
 
 from aiogram import types
 
-from data.emoji import ICON_BACK, ICON_LEADERS
+from data.emoji import ICON_BACK, ICON_LEADERS, ICON_NEXT, ICON_PREV
 
 
 def get_leaders_keyboard(page: int, total_pages: int, can_rename: bool = False):
@@ -10,33 +10,38 @@ def get_leaders_keyboard(page: int, total_pages: int, can_rename: bool = False):
     nav = []
     if page > 0:
         nav.append(
-            types.InlineKeyboardButton(text="◀", callback_data=f"leaders_page_{page - 1}")
+            types.InlineKeyboardButton(
+                text="Назад",
+                callback_data=f"leaders_page_{page - 1}",
+                icon_custom_emoji_id=ICON_PREV,
+            )
         )
     if page + 1 < total_pages:
         nav.append(
-            types.InlineKeyboardButton(text="▶", callback_data=f"leaders_page_{page + 1}")
+            types.InlineKeyboardButton(
+                text="Далее",
+                callback_data=f"leaders_page_{page + 1}",
+                icon_custom_emoji_id=ICON_NEXT,
+            )
         )
     if nav:
         kb.append(nav)
-    if can_rename:
-        kb.append(
-            [
-                types.InlineKeyboardButton(
-                    text="Изменить имя",
-                    callback_data="leaders_rename",
-                    icon_custom_emoji_id=ICON_LEADERS,
-                )
-            ]
+    info_row = [
+        types.InlineKeyboardButton(
+            text="За что дают очки?",
+            callback_data="leaders_rules",
+            icon_custom_emoji_id=ICON_LEADERS,
         )
-    kb.append(
-        [
+    ]
+    if can_rename:
+        info_row.append(
             types.InlineKeyboardButton(
-                text="За что дают очки?",
-                callback_data="leaders_rules",
+                text="Изменить имя",
+                callback_data="leaders_rename",
                 icon_custom_emoji_id=ICON_LEADERS,
             )
-        ]
-    )
+        )
+    kb.append(info_row)
     kb.append(
         [
             types.InlineKeyboardButton(

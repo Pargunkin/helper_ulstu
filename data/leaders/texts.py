@@ -1,7 +1,7 @@
 """Тексты раздела «Лидеры»."""
 
 LEADERS_HEADER = (
-    "<tg-emoji emoji-id='5217822164362739968'>🏆</tg-emoji> <b>Лидеры</b>\n\n"
+    "<tg-emoji emoji-id='5217822164362739968'>🏆</tg-emoji> <b>Лидеры</b>"
 )
 
 LEADERS_EMPTY = (
@@ -10,16 +10,16 @@ LEADERS_EMPTY = (
     "и серию дней подряд."
 )
 
-LEADERS_ROW = "{place}. {name} — <b>{points}</b> очков · серия {streak}"
+LEADERS_ROW = "{place}. {name} — <b>{points}</b> очков • серия {streak}"
 
 LEADERS_SELF = (
-    "\n<blockquote>Вы: <b>{place}</b> место · <b>{points}</b> очков · "
+    "\n<blockquote>Вы: <b>{place}</b> место • <b>{points}</b> очков • "
     "серия {streak}</blockquote>"
 )
 
 LEADERS_SELF_HIDDEN = (
-    "\n<blockquote>Вы: <b>{place}</b> место · <b>{points}</b> очков · "
-    "серия {streak} · <i>без ссылки на профиль</i></blockquote>"
+    "\n<blockquote>Вы: <b>{place}</b> место • <b>{points}</b> очков • "
+    "серия {streak} • <i>аноним</i></blockquote>"
 )
 
 LEADERS_NO_PLACE = (
@@ -61,4 +61,12 @@ NICKNAME_SAVED = "Готово! В топе вы будете как <b>{name}</
 NICKNAME_INVALID = (
     "Имя должно быть от 2 до 24 символов: буквы, цифры, пробел, "
     "дефис или подчёркивание."
+)
+
+# (порог серии, ID эмодзи, запасной символ)
+STREAK_TIERS = (
+    (14, "5255975857796695002", "👑"),
+    (7, "5285057686948303118", "💎"),
+    (5, "5287710172850966704", "🌟"),
+    (3, "5285156501260882584", "⭐"),
 )

@@ -21,6 +21,7 @@ from data.anon.texts import (
     ANON_WELCOME,
 )
 from services import reputation
+from handlers.logic.common import send_text_menu
 from services.keyboards import get_back_menu, get_end_dialog_button, get_read_button
 from services.utils import delete_previous_bot_message, safe_delete
 from state import storage as bot_state
@@ -61,7 +62,8 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
     if not reputation.consume(user_id, hour_key, 1) or not reputation.consume(
         user_id, "anon_day", 3
     ):
-        await message.answer(ANON_LIMIT_REACHED, disable_web_page_preview=True)
+        await safe_delete(message)
+        await send_text_menu(message, ANON_LIMIT_REACHED, get_back_menu())
         return
 
     user_question = html.escape((message.text or "")[:1000])
