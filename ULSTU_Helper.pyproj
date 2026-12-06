@@ -35,6 +35,8 @@
     <Compile Include="data\teachers\texts.py" />
     <Compile Include="data\about\__init__.py" />
     <Compile Include="data\about\texts.py" />
+    <Compile Include="data\anon\__init__.py" />
+    <Compile Include="data\anon\texts.py" />
     <Compile Include="data\weather\__init__.py" />
     <Compile Include="data\weather\codes.py" />
     <Compile Include="data\weather\texts.py" />
@@ -90,6 +92,7 @@
     <Folder Include="data\weather\" />
     <Folder Include="data\teachers\" />
     <Folder Include="data\about\" />
+    <Folder Include="data\anon\" />
     <Folder Include="data\docs\" />
     <Folder Include="data\leaders\" />
     <Folder Include="data\resources\" />

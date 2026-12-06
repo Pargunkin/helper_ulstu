@@ -5,6 +5,19 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
+from data.anon.texts import (
+    ANON_DELIVERY_ERROR,
+    ANON_END_DELETE_ERROR,
+    ANON_END_DONE,
+    ANON_GROUP_MESSAGE,
+    ANON_READ_DONE,
+    ANON_REPLY,
+    ANON_REPLY_MEDIA,
+    ANON_SENT,
+    ANON_SERVER_ERROR,
+    ANON_TEXT_ONLY,
+    ANON_WELCOME,
+)
 from services.keyboards import get_back_menu, get_end_dialog_button, get_read_button
 from services.utils import delete_previous_bot_message, safe_delete
 from state import storage as bot_state
@@ -23,13 +36,11 @@ async def cmd_anon(message: types.Message, state: FSMContext) -> None:
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
 
-    text = (
-        "<tg-emoji emoji-id='5296369303661067030'>🔒</tg-emoji> <b>Режим анонимности включён</b>\n\n"
-        "Напишите свой вопрос (<i>вообще про что угодно</i>). Я перешлю его нашим <b>разработчикам</b>. Ваше имя <b>НИКТО</b> не увидит!\n\n"
-        "<i>Чтобы отменить, просто нажмите на кнопку ниже <tg-emoji emoji-id='5406745015365943482'>🟢</tg-emoji></i>"
+    sent_message = await message.answer(
+        text=ANON_WELCOME,
+        reply_markup=get_back_menu(),
+        disable_web_page_preview=True,
     )
-
-    sent_message = await message.answer(text=text, reply_markup=get_back_menu(), disable_web_page_preview=True)
     bot_state.last_messages[message.chat.id] = sent_message.message_id
     await state.set_state(AnonState.waiting_for_question)
 
@@ -47,12 +58,7 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
     try:
         group_msg = await message.bot.send_message(
             chat_id=config.ADMIN_GROUP_ID,
-            text=(
-                f"<tg-emoji emoji-id='5253742260054409879'>📩</tg-emoji> "
-                f"<b>Новый анонимный вопрос:</b>\n\n"
-                f"{user_question}\n\n"
-                f"(<i>Ответьте на это сообщение, чтобы написать автору</i>)"
-            ),
+            text=ANON_GROUP_MESSAGE.format(question=user_question),
             reply_markup=get_end_dialog_button(),
         )
     except Exception:
@@ -60,10 +66,9 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
 
         try:
             await message.answer(
-                "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> "
-                "Произошла ошибка на стороне сервера. Попробуйте позже...",
-            disable_web_page_preview=True,
-        )
+                ANON_SERVER_ERROR,
+                disable_web_page_preview=True,
+            )
         except Exception:
             logging.exception("Не удалось сообщить пользователю об ошибке отправки вопроса.")
 
@@ -78,9 +83,7 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
 
     try:
         sent_message = await message.answer(
-            "<tg-emoji emoji-id='5206607081334906820'>✅</tg-emoji> "
-            "<b>Ваш вопрос отправлен!</b> Ответ придёт сюда же... "
-            "Можете продолжать пользоваться ботом.",
+            ANON_SENT,
             reply_markup=get_back_menu(),
             disable_web_page_preview=True,
         )
@@ -101,8 +104,7 @@ async def handle_unexpected_anon_input(
 ) -> None:
     try:
         await message.answer(
-            "Пожалуйста, отправьте вопрос текстовым сообщением. "
-            "Режим анонимности останется включён.",
+            ANON_TEXT_ONLY,
             disable_web_page_preview=True,
         )
     except Exception:
@@ -128,19 +130,12 @@ async def handle_admin_reply(message: types.Message) -> None:
     if message.text:
         reply_text = message.html_text
     else:
-        reply_text = (
-            "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> "
-            "(<i>Разработчик отправил не текст, а медиафайл</i>)"
-        )
+        reply_text = ANON_REPLY_MEDIA
 
     try:
         sent_reply = await message.bot.send_message(
             chat_id=student_id,
-            text=(
-                "<tg-emoji emoji-id='5443038326535759644'>💬</tg-emoji> "
-                "<b>Пришёл ответ на ваш вопрос:</b>\n\n"
-                f"{reply_text}"
-            ),
+            text=ANON_REPLY.format(reply=reply_text),
             reply_markup=get_read_button(),
         )
         bot_state.last_messages[student_id] = sent_reply.message_id
@@ -148,9 +143,9 @@ async def handle_admin_reply(message: types.Message) -> None:
         logging.exception("Не удалось отправить ответ разработчика пользователю.")
         try:
             await message.reply(
-                "⚠️ <b>Ошибка:</b> возможно, пользователь заблокировал бота.",
-            disable_web_page_preview=True,
-        )
+                ANON_DELIVERY_ERROR,
+                disable_web_page_preview=True,
+            )
         except Exception:
             logging.exception("Не удалось сообщить разработчику об ошибке доставки ответа.")
 
@@ -178,7 +173,7 @@ async def process_anon_read(callback: types.CallbackQuery) -> None:
     bot_state.last_messages.pop(callback.from_user.id, None)
 
     try:
-        await callback.answer("Сообщение было успешно удалено")
+        await callback.answer(ANON_READ_DONE)
     except Exception:
         logging.debug("Не удалось ответить на callback anon_read.", exc_info=True)
 
@@ -192,7 +187,7 @@ async def process_end_dialog(callback: types.CallbackQuery) -> None:
     except Exception:
         logging.exception("Не удалось удалить оригинальный вопрос из группы.")
         await callback.answer(
-            "⚠️ Не удалось удалить вопрос (возможно, прошло больше 48 часов).",
+            ANON_END_DELETE_ERROR,
             show_alert=True,
         )
         return
@@ -214,4 +209,4 @@ async def process_end_dialog(callback: types.CallbackQuery) -> None:
     bot_state.anon_threads.pop(group_msg_id, None)
     bot_state.anon_replies.pop(group_msg_id, None)
 
-    await callback.answer("✅ Диалог завершён, чат очищен!")
+    await callback.answer(ANON_END_DONE)
