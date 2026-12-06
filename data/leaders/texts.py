@@ -13,12 +13,12 @@ LEADERS_EMPTY = (
 LEADERS_ROW = "{place}. {name} — <b>{points}</b> очков · серия {streak}"
 
 LEADERS_SELF = (
-    "\n<blockquote>Вы: <b>{place}</b> место · <b>{points}</b> очков · "
+    "\n<blockquote>Вы: <b>{place}</b> место • <b>{points}</b> очков • "
     "серия {streak}</blockquote>"
 )
 
 LEADERS_SELF_HIDDEN = (
-    "\n<blockquote>Вы: <b>{place}</b> место · <b>{points}</b> очков · "
+    "\n<blockquote>Вы: <b>{place}</b> место • <b>{points}</b> очков • "
     "серия {streak} • <i>аноним</i></blockquote>"
 )
 
