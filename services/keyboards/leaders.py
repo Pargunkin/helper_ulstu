@@ -70,14 +70,14 @@ def get_consent_keyboard():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Показывать никнейм",
-                callback_data="leaders_consent_yes",
-                icon_custom_emoji_id=ICON_LEADERS,
-            ),
-            types.InlineKeyboardButton(
                 text="Назад в меню",
                 callback_data="menu_main",
                 icon_custom_emoji_id=ICON_BACK,
+            ),
+            types.InlineKeyboardButton(
+                text="Показывать никнейм",
+                callback_data="leaders_consent_yes",
+                icon_custom_emoji_id=ICON_LEADERS,
             ),
         ],
     ]
