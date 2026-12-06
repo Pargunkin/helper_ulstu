@@ -4,12 +4,16 @@ from aiogram import types
 
 from data.emoji import (
     ICON_BACK,
+    ICON_BELL,
+    ICON_FACT,
+    ICON_FAQ,
+    ICON_NAV,
+    ICON_QUOTE,
     ICON_REFRESH,
+    ICON_SEARCH,
+    ICON_TOOLS,
     ICON_WEATHER,
     ICON_WEATHER_NEAR,
-    ICON_BELL,
-    ICON_REFRESH,
-    ICON_TOOLS,
 )
 
 
@@ -138,6 +142,61 @@ def get_weather_command_keyboard():
                 text="Обновить статус",
                 callback_data="weather_now_command",
                 icon_custom_emoji_id=ICON_REFRESH
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+# Меню инструментов
+def get_tools_menu():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Навигация",
+                callback_data="menu_navigation",
+                icon_custom_emoji_id=ICON_NAV
+            ),
+            types.InlineKeyboardButton(
+                text="Погода",
+                callback_data="tool_weather",
+                icon_custom_emoji_id=ICON_WEATHER
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Звонки",
+                callback_data="student_bell",
+                icon_custom_emoji_id=ICON_BELL
+            ),
+            types.InlineKeyboardButton(
+                text="Поиск преподавателя",
+                callback_data="tool_teacher",
+                icon_custom_emoji_id=ICON_SEARCH
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Цитата дня",
+                callback_data="tool_quote",
+                icon_custom_emoji_id=ICON_QUOTE
+            ),
+            types.InlineKeyboardButton(
+                text="Случайный факт",
+                callback_data="tool_fact",
+                icon_custom_emoji_id=ICON_FACT
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK
+            ),
+            types.InlineKeyboardButton(
+                text="Стесняюсь спросить",
+                callback_data="faq_ask_admin",
+                icon_custom_emoji_id=ICON_FAQ
             )
         ]
     ]

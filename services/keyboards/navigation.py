@@ -10,9 +10,7 @@ from data.emoji import (
     ICON_GYM_OLD,
     ICON_MAP,
     ICON_NAV,
-    ICON_LABS,
     ICON_SAUCER,
-    ICON_SCHEDULE,
     ICON_SITE,
     ICON_TOOLS,
 )
@@ -175,46 +173,24 @@ def get_place_keyboard():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 
-def get_site_keyboard():
-    """Карточка «Сайт»: две ветки и возвраты как у карты."""
+
+
+# Меню раздела «Навигация»
+def get_navigation_menu():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Где расписание?",
-                callback_data="site_schedule",
-                icon_custom_emoji_id=ICON_SCHEDULE
+                text="Карта",
+                callback_data="student_map",
+                icon_custom_emoji_id=ICON_MAP
             ),
             types.InlineKeyboardButton(
-                text="Где лабы?",
-                callback_data="site_labs",
-                icon_custom_emoji_id=ICON_LABS
+                text="Сайт",
+                callback_data="student_site",
+                icon_custom_emoji_id=ICON_SITE
             )
         ],
         [
-            types.InlineKeyboardButton(
-                text="Назад в навигацию",
-                callback_data="menu_navigation",
-                icon_custom_emoji_id=ICON_NAV
-            ),
-            types.InlineKeyboardButton(
-                text="Назад в инструменты",
-                callback_data="menu_tools",
-                icon_custom_emoji_id=ICON_TOOLS
-            )
-        ]
-    ]
-    return types.InlineKeyboardMarkup(inline_keyboard=kb)
-
-
-def get_site_branch_keyboard():
-    """Ветка внутри «Сайта»: назад в сайт и в навигацию."""
-    kb = [
-        [
-            types.InlineKeyboardButton(
-                text="Назад в сайт",
-                callback_data="student_site",
-                icon_custom_emoji_id=ICON_SITE
-            ),
             types.InlineKeyboardButton(
                 text="Назад в инструменты",
                 callback_data="menu_tools",

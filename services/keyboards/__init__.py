@@ -1,36 +1,42 @@
-"""Клавиатуры бота, разложенные по доменам."""
+"""Клавиатуры бота, разложенные по разделам."""
 
-from services.keyboards.menu import (
-    get_main_menu,
-    get_student_menu,
+from services.keyboards.main import get_main_menu
+
+from services.keyboards.student import get_student_menu, get_sport_keyboard
+
+from services.keyboards.docs import (
     get_docs_menu,
     get_docs_item_keyboard,
+    get_docs_sport_keyboard,
     get_docs_pass_keyboard,
     get_docs_pass_branch_keyboard,
-    get_docs_sport_keyboard,
-    get_sport_keyboard,
-    get_faq_menu,
-    get_navigation_menu,
+)
+
+from services.keyboards.resources import (
     get_resources_menu,
     get_resources_item_keyboard,
-    get_tools_menu,
+)
+
+from services.keyboards.about import (
     get_about_keyboard,
     get_developers_about_keyboard,
     get_developers_anon_keyboard,
-    get_back_menu,
-    get_back_keyboard,
 )
+
+from services.keyboards.common import get_back_menu, get_back_keyboard
 
 from services.keyboards.navigation import (
     get_map_keyboard,
     get_floor_keyboard,
     get_auditoriums_keyboard,
     get_place_keyboard,
-    get_site_keyboard,
-    get_site_branch_keyboard,
+    get_navigation_menu,
 )
 
+from services.keyboards.site import get_site_keyboard, get_site_branch_keyboard
+
 from services.keyboards.faq import (
+    get_faq_menu,
     get_faq_back_button,
     get_faq_survive_keyboard,
     get_faq_expelled_keyboard,
@@ -50,6 +56,7 @@ from services.keyboards.wifi import (
 )
 
 from services.keyboards.tools import (
+    get_tools_menu,
     get_bell_keyboard,
     get_bell_status_keyboard,
     get_bell_command_keyboard,
@@ -58,25 +65,19 @@ from services.keyboards.tools import (
     get_weather_command_keyboard,
 )
 
-from services.keyboards.anon import (
-    get_read_button,
-    get_end_dialog_button,
-)
+from services.keyboards.anon import get_read_button, get_end_dialog_button
 
 __all__ = [
     "get_main_menu",
     "get_student_menu",
+    "get_sport_keyboard",
     "get_docs_menu",
     "get_docs_item_keyboard",
+    "get_docs_sport_keyboard",
     "get_docs_pass_keyboard",
     "get_docs_pass_branch_keyboard",
-    "get_docs_sport_keyboard",
-    "get_sport_keyboard",
-    "get_faq_menu",
-    "get_navigation_menu",
-    "get_resources_item_keyboard",
     "get_resources_menu",
-    "get_tools_menu",
+    "get_resources_item_keyboard",
     "get_about_keyboard",
     "get_developers_about_keyboard",
     "get_developers_anon_keyboard",
@@ -86,8 +87,10 @@ __all__ = [
     "get_floor_keyboard",
     "get_auditoriums_keyboard",
     "get_place_keyboard",
+    "get_navigation_menu",
     "get_site_keyboard",
     "get_site_branch_keyboard",
+    "get_faq_menu",
     "get_faq_back_button",
     "get_faq_survive_keyboard",
     "get_faq_expelled_keyboard",
@@ -101,6 +104,7 @@ __all__ = [
     "get_faq_wifi_keyboard",
     "get_wifi_os_keyboard",
     "get_wifi_step_keyboard",
+    "get_tools_menu",
     "get_bell_keyboard",
     "get_bell_status_keyboard",
     "get_bell_command_keyboard",

@@ -68,9 +68,15 @@
     <Compile Include="handlers\faq.py" />
     <Compile Include="services\cache.py" />
     <Compile Include="services\keyboards\__init__.py" />
+    <Compile Include="services\keyboards\site.py" />
+    <Compile Include="services\keyboards\common.py" />
+    <Compile Include="services\keyboards\about.py" />
+    <Compile Include="services\keyboards\resources.py" />
+    <Compile Include="services\keyboards\docs.py" />
+    <Compile Include="services\keyboards\student.py" />
+    <Compile Include="services\keyboards\main.py" />
     <Compile Include="services\keyboards\anon.py" />
     <Compile Include="services\keyboards\faq.py" />
-    <Compile Include="services\keyboards\menu.py" />
     <Compile Include="services\keyboards\navigation.py" />
     <Compile Include="services\keyboards\tools.py" />
     <Compile Include="services\keyboards\wifi.py" />

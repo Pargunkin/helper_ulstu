@@ -4,7 +4,10 @@ from aiogram import types
 
 from data.emoji import (
     ICON_BACK_FAQ,
+    ICON_BOOK,
+    ICON_CHAT,
     ICON_DEVELOPERS,
+    ICON_DORM,
     ICON_EXPELLED,
     ICON_HELP,
     ICON_PROGRAMMING,
@@ -202,6 +205,49 @@ def get_faq_study_places_keyboard():
                 text="Хочу Wi–Fi", 
                 callback_data="faq_wifi",
                 icon_custom_emoji_id=ICON_WIFI
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+# Меню вопросов
+def get_faq_menu():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Что такое БРС?",
+                callback_data="faq_brs",
+                icon_custom_emoji_id=ICON_BOOK
+            ),
+            types.InlineKeyboardButton(
+                text="Как не отчислиться?",
+                callback_data="faq_expelled",
+                icon_custom_emoji_id=ICON_EXPELLED
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Я тут выживу?",
+                callback_data="faq_survive",
+                icon_custom_emoji_id=ICON_HELP
+            ),
+            types.InlineKeyboardButton(
+                text="Где посидеть?",
+                callback_data="faq_study_places",
+                icon_custom_emoji_id=ICON_DORM
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад к первокурснику",
+                callback_data="menu_student",
+                icon_custom_emoji_id=ICON_STUDENT
+            ),
+            types.InlineKeyboardButton(
+                text="Как найти друзей?",
+                callback_data="faq_friends",
+                icon_custom_emoji_id=ICON_CHAT
             )
         ]
     ]
