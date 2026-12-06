@@ -36,6 +36,7 @@ class RenameState(StatesGroup):
     waiting_for_name = State()
 
 PER_PAGE = 10
+MAX_NAME = 12
 
 
 def _streak_badge(streak: int) -> str:
@@ -45,10 +46,25 @@ def _streak_badge(streak: int) -> str:
     return ""
 
 
+def _short(text: str, limit: int = MAX_NAME) -> str:
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1] + "…"
+
+
 def _name_of(row: dict) -> str:
-    if row["is_public"] and row["username"]:
-        return f"@{row['username']}"
-    return row["display_name"] or "Аноним"
+    username = row["username"]
+    if row["is_public"] and username:
+        return (
+            f"<a href='https://t.me/{username}'>"
+            f"{_short('@' + username)}</a>"
+        )
+    name = (row["display_name"] or "").strip()
+    if not name:
+        return "Аноним"
+    if not row.get("name_custom") and len(name) > MAX_NAME:
+        return "Аноним"
+    return _short(name)
 
 
 def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
@@ -149,7 +165,7 @@ async def process_rename_request(callback: types.CallbackQuery, state: FSMContex
 @router.message(RenameState.waiting_for_name, F.chat.type == "private", F.text)
 async def process_rename_save(message: types.Message, state: FSMContext) -> None:
     name = (message.text or "").strip()
-    if not 2 <= len(name) <= 24:
+    if not 2 <= len(name) <= MAX_NAME:
         await message.answer(NICKNAME_INVALID, disable_web_page_preview=True)
         return
 

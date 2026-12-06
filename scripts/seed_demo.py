@@ -34,6 +34,8 @@ DEMO_USERS = [
     (10, "nastya_demo", "Настя", False, 55, 2),
     (11, "legend_demo", "Легенда", True, 260, 15),
     (12, "veteran_demo", "Ветеран", True, 25, 20),
+    (13, "verylongnickname_123", "Очень Длинное Имя", False, 70, 2),
+    (14, "verylongusername_456", "Длинный Ник", True, 50, 1),
 ]
 
 GENERATED = 14  # столько «фоновых» пользователей, чтобы было 3 страницы

@@ -44,12 +44,14 @@ def _conn() -> sqlite3.Connection:
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         conn.executescript(SCHEMA)
-        try:
-            conn.execute(
-                "ALTER TABLE users ADD COLUMN consent_decided INTEGER NOT NULL DEFAULT 0"
-            )
-        except sqlite3.OperationalError:
-            pass
+        for column, definition in (
+            ("consent_decided", "INTEGER NOT NULL DEFAULT 0"),
+            ("name_custom", "INTEGER NOT NULL DEFAULT 0"),
+        ):
+            try:
+                conn.execute(f"ALTER TABLE users ADD COLUMN {column} {definition}")
+            except sqlite3.OperationalError:
+                pass
         conn.commit()
         _local.conn = conn
     return conn
@@ -76,7 +78,9 @@ def touch(user_id: int, username: str | None, display_name: str | None) -> None:
         "INSERT INTO users (user_id, username, display_name) VALUES (?, ?, ?) "
         "ON CONFLICT(user_id) DO UPDATE SET "
         "username = COALESCE(excluded.username, users.username), "
-        "display_name = COALESCE(excluded.display_name, users.display_name)",
+        "display_name = CASE WHEN users.name_custom = 1 "
+        "THEN users.display_name "
+        "ELSE COALESCE(excluded.display_name, users.display_name) END",
         (user_id, username, display_name),
     )
     conn.commit()
@@ -84,7 +88,7 @@ def touch(user_id: int, username: str | None, display_name: str | None) -> None:
 
 def get(user_id: int) -> dict | None:
     row = _conn().execute(
-        "SELECT user_id, username, display_name, is_public, points, streak, last_day "
+        "SELECT user_id, username, display_name, is_public, points, streak, last_day, name_custom "
         "FROM users WHERE user_id = ?",
         (user_id,),
     ).fetchone()
@@ -98,6 +102,7 @@ def get(user_id: int) -> dict | None:
         "points": row[4],
         "streak": row[5],
         "last_day": row[6],
+        "name_custom": bool(row[7]),
     }
 
 
@@ -122,8 +127,9 @@ def consent_decided(user_id: int) -> bool:
 def set_display_name(user_id: int, name: str) -> None:
     conn = _conn()
     conn.execute(
-        "INSERT INTO users (user_id, display_name) VALUES (?, ?) "
-        "ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name",
+        "INSERT INTO users (user_id, display_name, name_custom) VALUES (?, ?, 1) "
+        "ON CONFLICT(user_id) DO UPDATE SET "
+        "display_name = excluded.display_name, name_custom = 1",
         (user_id, name),
     )
     conn.commit()
@@ -234,7 +240,7 @@ def rank(user_id: int) -> int | None:
 def top(limit: int, offset: int = 0) -> list[dict]:
     """Топ публичных пользователей по очкам."""
     rows = _conn().execute(
-        "SELECT user_id, username, display_name, points, streak, is_public "
+        "SELECT user_id, username, display_name, points, streak, is_public, name_custom "
         "FROM users WHERE points > 0 "
         "ORDER BY points DESC, user_id ASC LIMIT ? OFFSET ?",
         (limit, offset),
@@ -247,6 +253,7 @@ def top(limit: int, offset: int = 0) -> list[dict]:
             "points": r[3],
             "streak": r[4],
             "is_public": bool(r[5]),
+            "name_custom": bool(r[6]),
         }
         for r in rows
     ]
@@ -255,7 +262,7 @@ def top(limit: int, offset: int = 0) -> list[dict]:
 def top_by_streak() -> dict | None:
     """Лучший по серии дней, независимо от очков."""
     row = _conn().execute(
-        "SELECT user_id, username, display_name, points, streak, is_public "
+        "SELECT user_id, username, display_name, points, streak, is_public, name_custom "
         "FROM users WHERE streak > 0 "
         "ORDER BY streak DESC, points DESC LIMIT 1"
     ).fetchone()
@@ -268,6 +275,7 @@ def top_by_streak() -> dict | None:
         "points": row[3],
         "streak": row[4],
         "is_public": bool(row[5]),
+        "name_custom": bool(row[6]),
     }
 
 
