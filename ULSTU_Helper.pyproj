@@ -91,6 +91,7 @@
     <Compile Include="services\media.py" />
     <Compile Include="services\reputation.py" />
     <Compile Include="services\wifi_guide.py" />
+    <Compile Include="services\weather_client.py" />
     <Compile Include="handlers\logic\__init__.py" />
     <Compile Include="handlers\logic\bells.py" />
     <Compile Include="handlers\logic\common.py" />

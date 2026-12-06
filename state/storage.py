@@ -17,6 +17,7 @@ FSM-хранилище остаётся MemoryStorage (через aiogram),
 import json
 import sqlite3
 import threading
+import time
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "bot_state.db"
@@ -115,6 +116,12 @@ class SQLiteDict:
         )
         _get_connection().commit()
 
+    def keys(self) -> list[int]:
+        rows = _get_connection().execute(
+            "SELECT key FROM bot_kv WHERE namespace = ?", (self.namespace,)
+        ).fetchall()
+        return [row["key"] for row in rows]
+
     # ── удаление ──
 
     def pop(self, key: int, default=None) -> int | list[int] | None:
@@ -138,3 +145,19 @@ anon_threads = SQLiteDict("anon_threads")
 anon_replies = SQLiteDict("anon_replies")
 saved_first_messages = SQLiteDict("saved_first_messages")
 bell_breaks = SQLiteDict("bell_breaks")
+anon_created = SQLiteDict("anon_created")
+
+
+def purge_old_anon(days: int = 30) -> int:
+    """Удаляет анонимные треды старше N дней."""
+    limit = time.time() - days * 86400
+    removed = 0
+    for key in anon_created.keys():
+        created = anon_created.get(key, 0)
+        if not isinstance(created, int) or created >= limit:
+            continue
+        anon_threads.pop(key, None)
+        anon_replies.pop(key, None)
+        anon_created.pop(key, None)
+        removed += 1
+    return removed

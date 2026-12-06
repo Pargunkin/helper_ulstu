@@ -29,6 +29,7 @@ from data.greetings import (
 from data.quotes import QUOTE_TEMPLATE, QUOTES
 from data.weather import WMO_CODES, texts as weather_texts
 from services.media import send_cached_photo
+from services.weather_client import get_session
 from services.keyboards import (
     get_about_keyboard,
     get_developers_about_keyboard,
@@ -260,33 +261,33 @@ async def _weather_flow(
         )
 
     try:
-        async with aiohttp.ClientSession() as session:
-            if is_default:
-                lat, lon = 54.3190, 48.3914
-                resolved_name = weather_texts.DEFAULT_LOCATION_NAME
-            else:
-                geo_url = (
-                    f"https://geocoding-api.open-meteo.com/v1/search"
-                    f"?name={city}&count=1&language=ru&format=json"
-                )
-                async with session.get(geo_url, timeout=10) as geo_response:
-                    geo_data = await geo_response.json()
-                    if not geo_data.get('results'):
-                        raise Exception(weather_texts.CITY_NOT_FOUND.format(city=city))
-                    location = geo_data['results'][0]
-                    lat, lon = location['latitude'], location['longitude']
-                    resolved_name = location['name']
-
-            weather_url = (
-                f"https://api.open-meteo.com/v1/forecast?"
-                f"latitude={lat}&longitude={lon}"
-                f"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m"
-                f"&timezone=auto"
+        session = get_session()
+        if is_default:
+            lat, lon = 54.3190, 48.3914
+            resolved_name = weather_texts.DEFAULT_LOCATION_NAME
+        else:
+            geo_url = (
+                f"https://geocoding-api.open-meteo.com/v1/search"
+                f"?name={city}&count=1&language=ru&format=json"
             )
-            async with session.get(weather_url, timeout=10) as weather_response:
-                if weather_response.status != 200:
-                    raise Exception(weather_texts.SERVICE_UNAVAILABLE)
-                data = await weather_response.json()
+            async with session.get(geo_url, timeout=10) as geo_response:
+                geo_data = await geo_response.json()
+                if not geo_data.get('results'):
+                    raise Exception(weather_texts.CITY_NOT_FOUND.format(city=city))
+                location = geo_data['results'][0]
+                lat, lon = location['latitude'], location['longitude']
+                resolved_name = location['name']
+
+        weather_url = (
+            f"https://api.open-meteo.com/v1/forecast?"
+            f"latitude={lat}&longitude={lon}"
+            f"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m"
+            f"&timezone=auto"
+        )
+        async with session.get(weather_url, timeout=10) as weather_response:
+            if weather_response.status != 200:
+                raise Exception(weather_texts.SERVICE_UNAVAILABLE)
+            data = await weather_response.json()
 
         current = data['current']
         weather_code = current['weather_code']

@@ -1,5 +1,6 @@
 import html
 import logging
+import time
 
 from aiogram import F, Router, types
 from aiogram.filters import Command
@@ -91,6 +92,7 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
 
     reputation.add_points(user_id, 3)
     bot_state.anon_threads[group_msg.message_id] = user_id
+    bot_state.anon_created[group_msg.message_id] = int(time.time())
     bot_state.anon_replies[group_msg.message_id] = []
 
     await state.clear()
@@ -229,6 +231,7 @@ async def process_end_dialog(callback: types.CallbackQuery) -> None:
             )
 
     bot_state.anon_threads.pop(group_msg_id, None)
+    bot_state.anon_created.pop(group_msg_id, None)
     bot_state.anon_replies.pop(group_msg_id, None)
 
     await callback.answer(ANON_END_DONE)

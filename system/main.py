@@ -9,8 +9,9 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import Update
 
 from services import reputation
+from services.weather_client import close_session as close_weather
 from services.utils import cooldown_left
-from state.storage import close_db as close_bot_storage
+from state.storage import close_db as close_bot_storage, purge_old_anon
 from system import config
 from handlers.anon import router as anon_router
 from handlers.commands import router as commands_router
@@ -65,24 +66,25 @@ class ErrorAlertMiddleware(BaseMiddleware):
         self.bot = bot
         self.admin_group_id = admin_group_id
 
+    async def _send_alert(self, exception: Exception) -> None:
+        try:
+            await self.bot.send_message(
+                chat_id=self.admin_group_id,
+                text=(
+                    "⚠️ <b>Ошибка в боте</b>\n"
+                    f"<code>{type(exception).__name__}</code>"
+                ),
+            )
+        except Exception:
+            logging.debug("Не удалось отправить алерт об ошибке.", exc_info=True)
+
     async def __call__(self, handler, event, data):
         try:
             return await handler(event, data)
         except Exception as exception:
             logging.error("Необработанная ошибка", exc_info=exception)
             if not cooldown_left(0, "error_alert", 60):
-                try:
-                    await self.bot.send_message(
-                        chat_id=self.admin_group_id,
-                        text=(
-                            "⚠️ <b>Ошибка в боте</b>\n"
-                            f"<code>{type(exception).__name__}</code>"
-                        ),
-                    )
-                except Exception:
-                    logging.debug(
-                        "Не удалось отправить алерт об ошибке.", exc_info=True
-                    )
+                asyncio.create_task(self._send_alert(exception))
             raise
 
 
@@ -144,6 +146,7 @@ class ExitAnonOnCommandMiddleware(BaseMiddleware):
 
 async def main() -> None:
     settings = config.validate_config()
+    purge_old_anon()
 
     storage = MemoryStorage()
     bot = Bot(
@@ -193,6 +196,7 @@ async def main() -> None:
         except asyncio.CancelledError:
             # Ctrl+C во время остановки панели не должен мешать cleanup.
             pass
+        await close_weather()
         close_bot_storage()
         await bot.session.close()
 
