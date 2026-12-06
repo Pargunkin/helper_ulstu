@@ -7,7 +7,6 @@
 import sqlite3
 import threading
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
 
 from state.db import DB_PATH
 
@@ -33,8 +32,9 @@ CREATE TABLE IF NOT EXISTS actions (
     PRIMARY KEY (user_id, day, action)
 );
 
-CREATE INDEX IF NOT EXISTS idx_users_points ON users(points DESC);
+DROP INDEX IF EXISTS idx_users_points;
 CREATE INDEX IF NOT EXISTS idx_users_top ON users(points DESC, user_id);
+CREATE INDEX IF NOT EXISTS idx_users_streak ON users(streak DESC, points DESC);
 """
 
 
@@ -56,6 +56,10 @@ def _conn() -> sqlite3.Connection:
                 conn.execute(
                     f"ALTER TABLE users ADD COLUMN {column} {definition}"
                 )
+                if column == "consent_decided":
+                    conn.execute(
+                        "UPDATE users SET consent_decided = 1 WHERE is_public = 1"
+                    )
         conn.commit()
         _local.conn = conn
     return conn
@@ -216,9 +220,6 @@ def register_day(user_id: int, day: str | None = None) -> tuple[int, int]:
 
     with conn:
         conn.execute(
-            "DELETE FROM actions WHERE day < date(?, '-14 day')", (day,)
-        )
-        conn.execute(
             "INSERT INTO users (user_id, streak, last_day, points) VALUES (?, ?, ?, ?) "
             "ON CONFLICT(user_id) DO UPDATE SET "
             "streak = excluded.streak, "
@@ -226,7 +227,21 @@ def register_day(user_id: int, day: str | None = None) -> tuple[int, int]:
             "points = points + excluded.points",
             (user_id, streak, day, delta),
         )
+    _cleanup_actions(conn, day)
     return delta, streak
+
+
+_cleaned_day: str | None = None
+
+
+def _cleanup_actions(conn: sqlite3.Connection, day: str) -> None:
+    """Раз в сутки удаляет старые записи действий."""
+    global _cleaned_day
+    if _cleaned_day == day:
+        return
+    conn.execute("DELETE FROM actions WHERE day < date(?, '-14 day')", (day,))
+    conn.commit()
+    _cleaned_day = day
 
 
 def rank(user_id: int) -> int | None:

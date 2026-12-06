@@ -153,6 +153,13 @@ def purge_old_anon(days: int = 30) -> int:
     """Удаляет анонимные треды старше N дней."""
     limit = time.time() - days * 86400
     removed = 0
+
+    # треды, созданные до появления отметок времени, считаем новыми
+    tracked = set(anon_created.keys())
+    for key in anon_threads.keys():
+        if key not in tracked:
+            anon_created[key] = int(time.time())
+
     for key in anon_created.keys():
         created = anon_created.get(key, 0)
         if not isinstance(created, int) or created >= limit:

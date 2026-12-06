@@ -96,10 +96,13 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
 
         return
 
-    reputation.add_points(user_id, 3)
     bot_state.anon_threads[group_msg.message_id] = user_id
     bot_state.anon_created[group_msg.message_id] = int(time.time())
     bot_state.anon_replies[group_msg.message_id] = []
+    try:
+        reputation.add_points(user_id, 3)
+    except Exception:
+        logging.exception("Не удалось начислить очки за анонимный вопрос")
 
     await state.clear()
     await safe_delete(message)
@@ -129,7 +132,6 @@ async def handle_unexpected_anon_input(
     try:
         await message.answer(
             ANON_TEXT_ONLY,
-    ANON_TOO_SHORT,
             disable_web_page_preview=True,
         )
     except Exception:

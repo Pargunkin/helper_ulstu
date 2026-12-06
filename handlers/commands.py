@@ -3,7 +3,6 @@ import logging
 import random
 import re
 
-import aiohttp
 from aiogram import F, Router, types
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.state import default_state
@@ -266,11 +265,15 @@ async def _weather_flow(
             lat, lon = 54.3190, 48.3914
             resolved_name = weather_texts.DEFAULT_LOCATION_NAME
         else:
-            geo_url = (
-                f"https://geocoding-api.open-meteo.com/v1/search"
-                f"?name={city}&count=1&language=ru&format=json"
-            )
-            async with session.get(geo_url, timeout=10) as geo_response:
+            async with session.get(
+                "https://geocoding-api.open-meteo.com/v1/search",
+                params={
+                    "name": city,
+                    "count": 1,
+                    "language": "ru",
+                    "format": "json",
+                },
+            ) as geo_response:
                 geo_data = await geo_response.json()
                 if not geo_data.get('results'):
                     raise Exception(weather_texts.CITY_NOT_FOUND.format(city=city))
@@ -284,7 +287,7 @@ async def _weather_flow(
             f"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m"
             f"&timezone=auto"
         )
-        async with session.get(weather_url, timeout=10) as weather_response:
+        async with session.get(weather_url) as weather_response:
             if weather_response.status != 200:
                 raise Exception(weather_texts.SERVICE_UNAVAILABLE)
             data = await weather_response.json()

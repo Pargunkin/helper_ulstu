@@ -59,6 +59,9 @@ class IgnoreGroupSpamMiddleware(BaseMiddleware):
         return await handler(event, data)
 
 
+_alert_tasks: set[asyncio.Task] = set()
+
+
 class ErrorAlertMiddleware(BaseMiddleware):
     """Логирует необработанные ошибки и шлёт один алерт в минуту."""
 
@@ -84,7 +87,9 @@ class ErrorAlertMiddleware(BaseMiddleware):
         except Exception as exception:
             logging.error("Необработанная ошибка", exc_info=exception)
             if not cooldown_left(0, "error_alert", 60):
-                asyncio.create_task(self._send_alert(exception))
+                task = asyncio.create_task(self._send_alert(exception))
+                _alert_tasks.add(task)
+                task.add_done_callback(_alert_tasks.discard)
             raise
 
 
@@ -94,7 +99,9 @@ class ClearStaleStateMiddleware(BaseMiddleware):
     async def __call__(self, handler, event, data):
         state = data.get("state")
         callback_data = getattr(event, "data", "") or ""
-        if state is not None and not callback_data.startswith("leaders_"):
+        if state is not None and not callback_data.startswith(
+            ("leaders_", "anon_read")
+        ):
             await state.clear()
             data["raw_state"] = None
         return await handler(event, data)
