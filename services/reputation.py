@@ -78,16 +78,16 @@ def today() -> str:
 def touch(user_id: int, username: str | None, display_name: str | None) -> None:
     """Создаёт пользователя или обновляет его ник."""
     conn = _conn()
-    conn.execute(
-        "INSERT INTO users (user_id, username, display_name) VALUES (?, ?, ?) "
-        "ON CONFLICT(user_id) DO UPDATE SET "
-        "username = COALESCE(excluded.username, users.username), "
-        "display_name = CASE WHEN users.name_custom = 1 "
-        "THEN users.display_name "
-        "ELSE COALESCE(excluded.display_name, users.display_name) END",
-        (user_id, username, display_name),
-    )
-    conn.commit()
+    with conn:
+        conn.execute(
+            "INSERT INTO users (user_id, username, display_name) VALUES (?, ?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET "
+            "username = COALESCE(excluded.username, users.username), "
+            "display_name = CASE WHEN users.name_custom = 1 "
+            "THEN users.display_name "
+            "ELSE COALESCE(excluded.display_name, users.display_name) END",
+            (user_id, username, display_name),
+        )
 
 
 def get(user_id: int) -> dict | None:
@@ -112,13 +112,13 @@ def get(user_id: int) -> dict | None:
 
 def set_public(user_id: int, is_public: bool) -> None:
     conn = _conn()
-    conn.execute(
-        "INSERT INTO users (user_id, is_public, consent_decided) VALUES (?, ?, 1) "
-        "ON CONFLICT(user_id) DO UPDATE SET "
-        "is_public = excluded.is_public, consent_decided = 1",
-        (user_id, int(is_public)),
-    )
-    conn.commit()
+    with conn:
+        conn.execute(
+            "INSERT INTO users (user_id, is_public, consent_decided) VALUES (?, ?, 1) "
+            "ON CONFLICT(user_id) DO UPDATE SET "
+            "is_public = excluded.is_public, consent_decided = 1",
+            (user_id, int(is_public)),
+        )
 
 
 def consent_decided(user_id: int) -> bool:
@@ -130,14 +130,14 @@ def consent_decided(user_id: int) -> bool:
 
 def set_display_name(user_id: int, name: str) -> None:
     conn = _conn()
-    conn.execute(
-        "INSERT INTO users (user_id, display_name, name_custom, consent_decided) "
-        "VALUES (?, ?, 1, 1) "
-        "ON CONFLICT(user_id) DO UPDATE SET "
-        "display_name = excluded.display_name, name_custom = 1, consent_decided = 1",
-        (user_id, name),
-    )
-    conn.commit()
+    with conn:
+        conn.execute(
+            "INSERT INTO users (user_id, display_name, name_custom, consent_decided) "
+            "VALUES (?, ?, 1, 1) "
+            "ON CONFLICT(user_id) DO UPDATE SET "
+            "display_name = excluded.display_name, name_custom = 1, consent_decided = 1",
+            (user_id, name),
+        )
 
 
 def _bump_points(conn: sqlite3.Connection, user_id: int, delta: int) -> None:
@@ -164,12 +164,12 @@ def consume(
     if count >= max_per_day:
         return False
 
-    conn.execute(
-        "INSERT INTO actions (user_id, day, action, count) VALUES (?, ?, ?, 1) "
-        "ON CONFLICT(user_id, day, action) DO UPDATE SET count = count + 1",
-        (user_id, day, action),
-    )
-    conn.commit()
+    with conn:
+        conn.execute(
+            "INSERT INTO actions (user_id, day, action, count) VALUES (?, ?, ?, 1) "
+            "ON CONFLICT(user_id, day, action) DO UPDATE SET count = count + 1",
+            (user_id, day, action),
+        )
     return True
 
 
@@ -177,18 +177,18 @@ def refund(user_id: int, action: str, day: str | None = None) -> None:
     """Возвращает списанную попытку действия (при сбое отправки)."""
     day = day or today()
     conn = _conn()
-    conn.execute(
-        "UPDATE actions SET count = MAX(count - 1, 0) "
-        "WHERE user_id = ? AND day = ? AND action = ?",
-        (user_id, day, action),
-    )
-    conn.commit()
+    with conn:
+        conn.execute(
+            "UPDATE actions SET count = MAX(count - 1, 0) "
+            "WHERE user_id = ? AND day = ? AND action = ?",
+            (user_id, day, action),
+        )
 
 
 def add_points(user_id: int, points: int) -> None:
     conn = _conn()
-    _bump_points(conn, user_id, points)
-    conn.commit()
+    with conn:
+        _bump_points(conn, user_id, points)
 
 
 def register_day(user_id: int, day: str | None = None) -> tuple[int, int]:
@@ -214,18 +214,18 @@ def register_day(user_id: int, day: str | None = None) -> tuple[int, int]:
     bonus = min(streak, 7)
     delta = 5 + bonus
 
-    conn.execute(
-        "DELETE FROM actions WHERE day < date(?, '-14 day')", (day,)
-    )
-    conn.execute(
-        "INSERT INTO users (user_id, streak, last_day, points) VALUES (?, ?, ?, ?) "
-        "ON CONFLICT(user_id) DO UPDATE SET "
-        "streak = excluded.streak, "
-        "last_day = excluded.last_day, "
-        "points = points + excluded.points",
-        (user_id, streak, day, delta),
-    )
-    conn.commit()
+    with conn:
+        conn.execute(
+            "DELETE FROM actions WHERE day < date(?, '-14 day')", (day,)
+        )
+        conn.execute(
+            "INSERT INTO users (user_id, streak, last_day, points) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET "
+            "streak = excluded.streak, "
+            "last_day = excluded.last_day, "
+            "points = points + excluded.points",
+            (user_id, streak, day, delta),
+        )
     return delta, streak
 
 
@@ -323,13 +323,13 @@ def award_section(
     if total >= daily_cap:
         return 0
 
-    conn.execute(
-        "INSERT INTO actions (user_id, day, action, count) VALUES (?, ?, ?, 1) "
-        "ON CONFLICT(user_id, day, action) DO UPDATE SET count = count + 1",
-        (user_id, day, action),
-    )
-    _bump_points(conn, user_id, points)
-    conn.commit()
+    with conn:
+        conn.execute(
+            "INSERT INTO actions (user_id, day, action, count) VALUES (?, ?, ?, 1) "
+            "ON CONFLICT(user_id, day, action) DO UPDATE SET count = count + 1",
+            (user_id, day, action),
+        )
+        _bump_points(conn, user_id, points)
     return points
 
 

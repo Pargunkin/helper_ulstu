@@ -48,12 +48,13 @@ def _load_all() -> dict[str, str]:
 def _save_one(filepath: str, file_id: str) -> None:
     """Сохраняет одну запись в SQLite."""
     try:
-        _get_conn().execute(
-            "INSERT INTO media_cache (filepath, file_id) VALUES (?, ?) "
-            "ON CONFLICT(filepath) DO UPDATE SET file_id = excluded.file_id",
-            (filepath, file_id),
-        )
-        _get_conn().commit()
+        conn = _get_conn()
+        with conn:
+            conn.execute(
+                "INSERT INTO media_cache (filepath, file_id) VALUES (?, ?) "
+                "ON CONFLICT(filepath) DO UPDATE SET file_id = excluded.file_id",
+                (filepath, file_id),
+            )
     except Exception:
         logging.exception("Ошибка при сохранении media_cache")
 
@@ -61,10 +62,11 @@ def _save_one(filepath: str, file_id: str) -> None:
 def _remove_one(filepath: str) -> None:
     """Удаляет запись из SQLite."""
     try:
-        _get_conn().execute(
-            "DELETE FROM media_cache WHERE filepath = ?", (filepath,)
-        )
-        _get_conn().commit()
+        conn = _get_conn()
+        with conn:
+            conn.execute(
+                "DELETE FROM media_cache WHERE filepath = ?", (filepath,)
+            )
     except Exception:
         pass
 

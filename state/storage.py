@@ -107,13 +107,14 @@ class SQLiteDict:
 
     def __setitem__(self, key: int, value: int | list[int] | bool) -> None:
         serialized = json.dumps(value) if isinstance(value, list) else str(int(value) if isinstance(value, bool) else value)
-        _get_connection().execute(
-            """INSERT INTO bot_kv (namespace, key, value)
-               VALUES (?, ?, ?)
-               ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value""",
-            (self.namespace, key, serialized),
-        )
-        _get_connection().commit()
+        conn = _get_connection()
+        with conn:
+            conn.execute(
+                """INSERT INTO bot_kv (namespace, key, value)
+                   VALUES (?, ?, ?)
+                   ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value""",
+                (self.namespace, key, serialized),
+            )
 
     def keys(self) -> list[int]:
         rows = _get_connection().execute(
@@ -127,11 +128,12 @@ class SQLiteDict:
         val = self.get(key)
         if val is None:
             return default
-        _get_connection().execute(
-            "DELETE FROM bot_kv WHERE namespace = ? AND key = ?",
-            (self.namespace, key),
-        )
-        _get_connection().commit()
+        conn = _get_connection()
+        with conn:
+            conn.execute(
+                "DELETE FROM bot_kv WHERE namespace = ? AND key = ?",
+                (self.namespace, key),
+            )
         return val
 
 
