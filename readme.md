@@ -120,7 +120,7 @@
 ```
 data/
 ├── emoji.py              все ID премиум-эмодзи
-├── menu.py               тексты меню и фолбэки
+├── menu/texts.py         меню и фолбэки
 ├── docs/texts.py         документы: воинский учёт, физра, пропуск
 ├── resources/texts.py    ЦОС и деканат, софт
 ├── site/texts.py         сайт: ссылки, расписание, лабы
@@ -128,14 +128,20 @@ data/
 ├── leaders/texts.py      лидеры
 ├── anon/texts.py         анонимные вопросы
 ├── about/texts.py        о боте
+├── developers/texts.py   разработчики
 ├── teachers/             база преподавателей + тексты
 ├── weather/              коды WMO + тексты
-├── faq/                  вопросы, инструкция Wi-Fi
-├── developers.py         текст «Разработчики»
-├── bells.py              расписание звонков
-└── navigation.py         корпуса, этажи, площадки
+├── facts/texts.py        факты
+├── quotes/texts.py       цитаты
+├── greetings/texts.py    приветствия и прощания
+├── bells/texts.py        расписание звонков
+├── navigation/texts.py   корпуса, этажи, площадки
+└── faq/                  вопросы и инструкция Wi-Fi
 ```
 
+Обработчики — `handlers/`, состояние — `state/`, системная часть — `system/`.
+Диспетчер карточек — `handlers/logic/stubs.py` (текстов там нет).
+```
 Обработчики — `handlers/`, состояние — `state/`, системная часть — `system/`.
 
 Клавиатуры разложены по разделам, как и тексты:

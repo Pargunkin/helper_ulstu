@@ -21,15 +21,7 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="data\bells.py" />
-    <Compile Include="data\developers.py" />
     <Compile Include="data\emoji.py" />
-    <Compile Include="data\facts.py" />
-    <Compile Include="data\greetings.py" />
-    <Compile Include="data\menu.py" />
-    <Compile Include="data\navigation.py" />
-    <Compile Include="data\quotes.py" />
-    <Compile Include="data\stubs.py" />
     <Compile Include="data\teachers\__init__.py" />
     <Compile Include="data\teachers\data.py" />
     <Compile Include="data\teachers\texts.py" />
@@ -51,12 +43,27 @@
     <Compile Include="data\student\__init__.py" />
     <Compile Include="data\student\texts.py" />
     <Compile Include="data\__init__.py" />
+    <Compile Include="data\menu\__init__.py" />
+    <Compile Include="data\menu\texts.py" />
+    <Compile Include="data\developers\__init__.py" />
+    <Compile Include="data\developers\texts.py" />
+    <Compile Include="data\facts\__init__.py" />
+    <Compile Include="data\facts\texts.py" />
+    <Compile Include="data\quotes\__init__.py" />
+    <Compile Include="data\quotes\texts.py" />
+    <Compile Include="data\greetings\__init__.py" />
+    <Compile Include="data\greetings\texts.py" />
+    <Compile Include="data\bells\__init__.py" />
+    <Compile Include="data\bells\texts.py" />
+    <Compile Include="data\navigation\__init__.py" />
+    <Compile Include="data\navigation\texts.py" />
     <Compile Include="data\faq\academic.py" />
     <Compile Include="data\faq\slang.py" />
     <Compile Include="data\faq\student_life.py" />
     <Compile Include="data\faq\wifi.py" />
     <Compile Include="data\faq\wifi_guide.py" />
     <Compile Include="data\faq\__init__.py" />
+    <Compile Include="data\faq\texts.py" />
     <Compile Include="handlers\anon.py" />
     <Compile Include="handlers\__init__.py" />
     <Compile Include="services\__init__.py" />
@@ -87,6 +94,7 @@
     <Compile Include="handlers\logic\common.py" />
     <Compile Include="handlers\logic\menu.py" />
     <Compile Include="handlers\logic\navigation.py" />
+    <Compile Include="handlers\logic\stubs.py" />
     <Compile Include="system\main.py" />
     <Compile Include="state\storage.py" />
     <Compile Include="services\utils.py" />
@@ -99,6 +107,13 @@
     <Folder Include="data\teachers\" />
     <Folder Include="data\about\" />
     <Folder Include="data\anon\" />
+    <Folder Include="data\menu\" />
+    <Folder Include="data\developers\" />
+    <Folder Include="data\facts\" />
+    <Folder Include="data\quotes\" />
+    <Folder Include="data\greetings\" />
+    <Folder Include="data\bells\" />
+    <Folder Include="data\navigation\" />
     <Folder Include="data\docs\" />
     <Folder Include="data\leaders\" />
     <Folder Include="data\resources\" />

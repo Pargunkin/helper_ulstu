@@ -17,7 +17,7 @@ from data.menu import (
     STUDENT_MENU_TEXT,
     TOOLS_MENU_TEXT,
 )
-from data.stubs import STUB_TEXTS
+from handlers.logic.stubs import STUB_TEXTS
 from handlers.logic.common import send_main_menu, send_text_menu
 from services.media import send_cached_photo, send_cached_video
 from system import config

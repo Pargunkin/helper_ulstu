@@ -12,7 +12,7 @@ from data.bells import status_text
 from data.teachers import MIN_QUERY, people_count, search as search_teachers
 from data.emoji import ICON_TOOLS
 from data.developers import DEVELOPERS_TEXT
-from data.stubs import STUB_TEXTS
+from handlers.logic.stubs import STUB_TEXTS
 from data.facts import FACT_TEMPLATE, FACTS
 from data.greetings import (
     GOODBYE,
