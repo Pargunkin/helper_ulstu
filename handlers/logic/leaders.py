@@ -12,6 +12,7 @@ from data.leaders.texts import (
     LEADERS_ROW,
     LEADERS_RULES_TEXT,
     LEADERS_SELF,
+    LEADERS_SELF_HIDDEN,
 )
 from handlers.logic.common import send_text_menu
 from services import reputation
@@ -58,7 +59,8 @@ def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
 
     me = reputation.get(user_id)
     if me and me["points"] > 0:
-        text += LEADERS_SELF.format(
+        template = LEADERS_SELF if me["is_public"] else LEADERS_SELF_HIDDEN
+        text += template.format(
             place=reputation.rank(user_id),
             points=me["points"],
             streak=me["streak"],

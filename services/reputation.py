@@ -206,7 +206,8 @@ def rank(user_id: int) -> int | None:
     if row is None:
         return None
     ahead = conn.execute(
-        "SELECT COUNT(*) FROM users WHERE points > ?", (row[0],)
+        "SELECT COUNT(*) FROM users WHERE points > ? AND is_public = 1",
+        (row[0],),
     ).fetchone()[0]
     return ahead + 1
 

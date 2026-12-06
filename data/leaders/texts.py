@@ -17,6 +17,11 @@ LEADERS_SELF = (
     "серия {streak}</blockquote>"
 )
 
+LEADERS_SELF_HIDDEN = (
+    "\n<blockquote>Вы: <b>{place}</b> место · <b>{points}</b> очков · "
+    "серия {streak} · <i>скрыты из топа</i></blockquote>"
+)
+
 LEADERS_NO_PLACE = (
     "\n<blockquote>Вы пока без очков — откройте любой раздел бота.</blockquote>"
 )
