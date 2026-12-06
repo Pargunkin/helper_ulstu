@@ -79,14 +79,16 @@ def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
         text = LEADERS_EMPTY
 
     me = reputation.get(user_id)
+    on_page = any(row["user_id"] == user_id for row in rows)
     if me and me["points"] > 0:
-        template = LEADERS_SELF if me["is_public"] else LEADERS_SELF_HIDDEN
-        text += template.format(
-            place=reputation.rank(user_id),
-            points=me["points"],
-            streak=me["streak"],
-        )
-    else:
+        if not on_page:
+            template = LEADERS_SELF if me["is_public"] else LEADERS_SELF_HIDDEN
+            text += template.format(
+                place=reputation.rank(user_id),
+                points=me["points"],
+                streak=me["streak"],
+            )
+    elif not on_page:
         text += LEADERS_NO_PLACE
 
     can_rename = bool(me is None or not me["is_public"])
