@@ -102,6 +102,7 @@
     <Compile Include="handlers\logic\stubs.py" />
     <Compile Include="scripts\seed_demo.py" />
     <Compile Include="system\main.py" />
+    <Compile Include="state\db.py" />
     <Compile Include="state\storage.py" />
     <Compile Include="services\utils.py" />
   </ItemGroup>

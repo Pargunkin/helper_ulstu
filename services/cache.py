@@ -8,9 +8,8 @@
 import logging
 import sqlite3
 import threading
-from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent.parent / "data" / "bot_state.db"
+from state.db import DB_PATH
 
 _local = threading.local()
 
