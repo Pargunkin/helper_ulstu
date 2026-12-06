@@ -8,6 +8,7 @@ from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import Update
 
+from services import reputation
 from state.storage import close_db as close_bot_storage
 from system import config
 from handlers.anon import router as anon_router
@@ -56,6 +57,25 @@ class IgnoreGroupSpamMiddleware(BaseMiddleware):
         return await handler(event, data)
 
 
+class ReputationMiddleware(BaseMiddleware):
+    """Начисляет очки за ежедневный вход и посещение разделов."""
+
+    async def __call__(self, handler, event, data):
+        user = getattr(event, "from_user", None)
+        if user is not None and not user.is_bot:
+            chat = getattr(event, "chat", None)
+            if chat is None:
+                message = getattr(event, "message", None)
+                chat = getattr(message, "chat", None)
+            if chat is not None and chat.type == "private":
+                reputation.touch(user.id, user.username, user.full_name)
+                reputation.register_day(user.id)
+                section = reputation.section_for(getattr(event, "data", None))
+                if section:
+                    reputation.award_section(user.id, section)
+        return await handler(event, data)
+
+
 class ExitAnonOnCommandMiddleware(BaseMiddleware):
     """Любая команда, кроме /anon, сбрасывает FSM (и выходит из анонимного режима).
 
@@ -92,6 +112,7 @@ async def main() -> None:
         IgnoreGroupSpamMiddleware(settings.admin_group_id)
     )
 
+    dispatcher.update.outer_middleware(ReputationMiddleware())
     dispatcher.message.outer_middleware(ExitAnonOnCommandMiddleware())
 
     dispatcher.include_router(commands_router)

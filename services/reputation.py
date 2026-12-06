@@ -102,17 +102,13 @@ def _bump_points(conn: sqlite3.Connection, user_id: int, delta: int) -> None:
     )
 
 
-def award(
+def consume(
     user_id: int,
     action: str,
-    points: int,
     max_per_day: int = 1,
     day: str | None = None,
-) -> int:
-    """Начисляет очки, если лимит действия на день не исчерпан.
-
-    Возвращает фактически начисленное количество.
-    """
+) -> bool:
+    """Списывает одну попытку действия, если лимит не исчерпан."""
     day = day or today()
     conn = _conn()
     row = conn.execute(
@@ -121,15 +117,34 @@ def award(
     ).fetchone()
     count = row[0] if row else 0
     if count >= max_per_day:
-        return 0
+        return False
 
     conn.execute(
         "INSERT INTO actions (user_id, day, action, count) VALUES (?, ?, ?, 1) "
         "ON CONFLICT(user_id, day, action) DO UPDATE SET count = count + 1",
         (user_id, day, action),
     )
+    conn.commit()
+    return True
+
+
+def add_points(user_id: int, points: int) -> None:
+    conn = _conn()
     _bump_points(conn, user_id, points)
     conn.commit()
+
+
+def award(
+    user_id: int,
+    action: str,
+    points: int,
+    max_per_day: int = 1,
+    day: str | None = None,
+) -> int:
+    """Начисляет очки, если лимит действия на день не исчерпан."""
+    if not consume(user_id, action, max_per_day, day):
+        return 0
+    add_points(user_id, points)
     return points
 
 
@@ -207,6 +222,7 @@ def public_count() -> int:
         "SELECT COUNT(*) FROM users WHERE is_public = 1 AND points > 0"
     ).fetchone()[0]
 
+
 def award_section(
     user_id: int,
     section: str,
@@ -244,3 +260,24 @@ def award_section(
     conn.commit()
     return points
 
+
+SECTION_PREFIXES = (
+    ("docs", ("menu_docs", "docs_")),
+    ("resources", ("menu_resources", "student_software", "student_center")),
+    ("site", ("student_site", "site_")),
+    ("map", ("menu_navigation", "student_map", "map_")),
+    ("faq", ("menu_faq", "faq_")),
+    ("tools", ("menu_tools", "tool_", "student_bell", "bell_")),
+    ("student", ("menu_student", "student_sport", "student_scholarship")),
+)
+
+
+def section_for(callback_data: str | None) -> str | None:
+    """Раздел, к которому относится нажатие. None — очков не даём."""
+    if not callback_data:
+        return None
+    for section, prefixes in SECTION_PREFIXES:
+        for prefix in prefixes:
+            if callback_data == prefix or callback_data.startswith(prefix):
+                return section
+    return None

@@ -1,3 +1,4 @@
+import html
 import logging
 
 from aiogram import F, Router, types
@@ -5,11 +6,14 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
+from datetime import datetime
+
 from data.anon.texts import (
     ANON_DELIVERY_ERROR,
     ANON_END_DELETE_ERROR,
     ANON_END_DONE,
     ANON_GROUP_MESSAGE,
+    ANON_LIMIT_REACHED,
     ANON_READ_DONE,
     ANON_REPLY,
     ANON_REPLY_MEDIA,
@@ -18,6 +22,7 @@ from data.anon.texts import (
     ANON_TEXT_ONLY,
     ANON_WELCOME,
 )
+from services import reputation
 from services.keyboards import get_back_menu, get_end_dialog_button, get_read_button
 from services.utils import delete_previous_bot_message, safe_delete
 from state import storage as bot_state
@@ -52,8 +57,16 @@ async def cmd_anon(message: types.Message, state: FSMContext) -> None:
     ~F.text.startswith("/"),
 )
 async def process_anon_question(message: types.Message, state: FSMContext) -> None:
-    user_question = message.html_text
     user_id = message.from_user.id
+
+    hour_key = f"anon_hour:{datetime.now().strftime('%Y-%m-%dT%H')}"
+    if not reputation.consume(user_id, hour_key, 1) or not reputation.consume(
+        user_id, "anon_day", 3
+    ):
+        await message.answer(ANON_LIMIT_REACHED, disable_web_page_preview=True)
+        return
+
+    user_question = html.escape((message.text or "")[:1000])
 
     try:
         group_msg = await message.bot.send_message(
@@ -74,6 +87,7 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
 
         return
 
+    reputation.add_points(user_id, 3)
     bot_state.anon_threads[group_msg.message_id] = user_id
     bot_state.anon_replies[group_msg.message_id] = []
 
