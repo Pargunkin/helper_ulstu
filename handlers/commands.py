@@ -13,7 +13,7 @@ from data.teachers import MIN_QUERY, people_count, search as search_teachers
 from data.emoji import ICON_TOOLS
 from data.developers import DEVELOPERS_TEXT
 from data.stubs import STUB_TEXTS
-from data.facts import FACTS
+from data.facts import FACT_TEMPLATE, FACTS
 from data.greetings import (
     GOODBYE,
     GOODBYE_REPLY,
@@ -26,7 +26,7 @@ from data.greetings import (
     WHO_ARE_YOU,
     WHO_REPLY,
 )
-from data.quotes import QUOTES
+from data.quotes import QUOTE_TEMPLATE, QUOTES
 from data.weather import WMO_CODES, texts as weather_texts
 from services.media import send_cached_photo
 from services.keyboards import (
@@ -109,7 +109,7 @@ async def cmd_quote(message: types.Message):
 
     text = (
         f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> "
-        f"<b>Цитата дня:</b>\n\n<blockquote>{quote}</blockquote>"
+        + QUOTE_TEMPLATE.format(quote=quote)
     )
     
     await safe_delete(message)
@@ -137,7 +137,7 @@ async def cmd_fact(message: types.Message):
 
     text = (
         f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> "
-        f"<b>А вы знали, что...</b>\n\n<blockquote>{fact}</blockquote>"
+        + FACT_TEMPLATE.format(fact=fact)
     )
     
     await safe_delete(message)

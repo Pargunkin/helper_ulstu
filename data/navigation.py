@@ -107,3 +107,7 @@ def place_images(place: str) -> tuple[str, ...]:
 
 def existing(images: tuple[str, ...]) -> list[str]:
     return [path for path in images if Path(path).is_file()]
+
+AUDITORIUMS_TITLE = (
+    "<tg-emoji emoji-id='5190741648237161191'>🚪</tg-emoji> <b>Аудитории 1–5</b>"
+)

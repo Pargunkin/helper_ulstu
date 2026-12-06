@@ -8,6 +8,7 @@ from data.emoji import ICON_STUDENT, ICON_TOOLS
 from data.weather.texts import TOOL_WEATHER_TEXT
 from data.teachers.texts import TEACHER_TOOL_TEXT
 from data.menu import (
+    STUB_FALLBACK_TEXT,
     DOCS_MENU_TEXT,
     FAQ_MENU_TEXT,
     MAIN_MENU_TEXT,
@@ -190,7 +191,7 @@ async def process_stubs(callback: types.CallbackQuery) -> None:
             "Назад к первокурснику", "menu_student", ICON_STUDENT
         )
 
-    text = STUB_TEXTS.get(callback.data, "Этот раздел в разработке.")
+    text = STUB_TEXTS.get(callback.data, STUB_FALLBACK_TEXT)
 
     if callback.data == "docs_military":
         await send_cached_photo(callback.message, config.IMG_DOCS_MILITARY, text, keyboard)

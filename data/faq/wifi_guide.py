@@ -259,3 +259,7 @@ WIFI_GUIDES: dict[str, list[tuple[str, str]]] = {
 }
 
 OS_ORDER = ("android", "windows", "macos")
+
+WIFI_GUIDE_MENU_TEXT = (
+    "Выберите свою систему — проведу <i>по шагам</i>, без лишней воды:"
+)

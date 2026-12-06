@@ -9,6 +9,7 @@ from data.faq.wifi_guide import (
     STEP_TODO,
     STEP_TODO_ID,
     WIFI_GUIDES,
+    WIFI_GUIDE_MENU_TEXT,
     WIFI_OS,
 )
 
@@ -44,7 +45,7 @@ def guide_menu_text() -> str:
     lines = [
         f"<tg-emoji emoji-id='{ICON_GUIDE}'>🕯</tg-emoji> <b>Пошаговая инструкция</b>",
         "",
-        "Выберите свою систему — проведу <i>по шагам</i>, без лишней воды:",
+        WIFI_GUIDE_MENU_TEXT,
         "",
     ]
     for key in OS_ORDER:

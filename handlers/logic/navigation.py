@@ -4,6 +4,7 @@ from aiogram import F, Router, types
 
 from data.navigation import (
     AUDITORIUMS_INFO,
+    AUDITORIUMS_TITLE,
     BUILDING_INFO,
     BUILDINGS,
     FLOOR_TEXT,
@@ -97,10 +98,7 @@ async def process_map_building(callback: types.CallbackQuery) -> None:
 @router.callback_query(F.data == "map_auditoriums", F.message.chat.type == "private")
 async def process_map_auditoriums(callback: types.CallbackQuery) -> None:
     images = existing(auditoriums_images())
-    text = (
-        "<tg-emoji emoji-id='5190741648237161191'>🚪</tg-emoji> "
-        f"<b>Аудитории 1–5</b>\n\n{AUDITORIUMS_INFO}"
-    )
+    text = f"{AUDITORIUMS_TITLE}\n\n{AUDITORIUMS_INFO}"
     await send_navigation_media(
         callback.message,
         images,
