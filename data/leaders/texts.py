@@ -10,16 +10,16 @@ LEADERS_EMPTY = (
     "и серию дней подряд."
 )
 
-LEADERS_ROW = "{place}. {name} — <b>{points}</b> очков • серия {streak}"
+LEADERS_ROW = "{place}. {name} — <b>{points}</b> очков · серия {streak}"
 
 LEADERS_SELF = (
-    "\n<blockquote>Вы: <b>{place}</b> место • <b>{points}</b> очков • "
+    "\n<blockquote>Вы: <b>{place}</b> место · <b>{points}</b> очков · "
     "серия {streak}</blockquote>"
 )
 
 LEADERS_SELF_HIDDEN = (
-    "\n<blockquote>Вы: <b>{place}</b> место • <b>{points}</b> очков • "
-    "серия {streak} • <i>аноним</i></blockquote>"
+    "\n<blockquote>Вы: <b>{place}</b> место · <b>{points}</b> очков · "
+    "серия {streak} · <i>аноним</i></blockquote>"
 )
 
 LEADERS_NO_PLACE = (
@@ -69,4 +69,9 @@ STREAK_TIERS = (
     (7, "5285057686948303118", "💎"),
     (5, "5287710172850966704", "🌟"),
     (3, "5285156501260882584", "⭐"),
+)
+
+LEADERS_LEGEND = (
+    "<blockquote expandable>👑 <b>Лучшая серия — {streak} дней</b>\n"
+    "{name} · {points} очков</blockquote>"
 )

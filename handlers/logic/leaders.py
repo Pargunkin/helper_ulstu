@@ -9,6 +9,7 @@ from data.leaders.texts import (
     CONSENT_TEXT,
     LEADERS_EMPTY,
     LEADERS_HEADER,
+    LEADERS_LEGEND,
     LEADERS_NO_PLACE,
     LEADERS_PAGE,
     LEADERS_ROW,
@@ -58,6 +59,16 @@ def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
     rows = reputation.top(PER_PAGE, page * PER_PAGE)
     if rows:
         lines = [LEADERS_HEADER]
+        if page == 0:
+            best = reputation.top_by_streak()
+            if best is not None and best["streak"] >= 14:
+                lines.append(
+                    LEADERS_LEGEND.format(
+                        streak=best["streak"],
+                        name=_name_of(best),
+                        points=best["points"],
+                    )
+                )
         for number, row in enumerate(rows, start=page * PER_PAGE + 1):
             name = _name_of(row) + _streak_badge(row["streak"])
             line = LEADERS_ROW.format(

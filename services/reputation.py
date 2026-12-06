@@ -252,6 +252,25 @@ def top(limit: int, offset: int = 0) -> list[dict]:
     ]
 
 
+def top_by_streak() -> dict | None:
+    """Лучший по серии дней, независимо от очков."""
+    row = _conn().execute(
+        "SELECT user_id, username, display_name, points, streak, is_public "
+        "FROM users WHERE streak > 0 "
+        "ORDER BY streak DESC, points DESC LIMIT 1"
+    ).fetchone()
+    if row is None:
+        return None
+    return {
+        "user_id": row[0],
+        "username": row[1],
+        "display_name": row[2],
+        "points": row[3],
+        "streak": row[4],
+        "is_public": bool(row[5]),
+    }
+
+
 def ranked_count() -> int:
     """Сколько пользователей вообще попадают в рейтинг."""
     return _conn().execute(
