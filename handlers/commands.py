@@ -7,6 +7,7 @@ import aiohttp
 from aiogram import F, Router, types
 from aiogram.filters import Command
 
+from data.about.texts import ABOUT_TEXT
 from data.bells import status_text
 from data.teachers import MIN_QUERY, people_count, search as search_teachers
 from data.emoji import ICON_TOOLS
@@ -47,12 +48,7 @@ router = Router()
 
 @router.message(Command("about"), F.chat.type == "private")
 async def cmd_about(message: types.Message):
-    text = (
-        "<tg-emoji emoji-id='5422439311196834318'>💡</tg-emoji> <b>«Студпомощник»</b> — <b>удобный карманный справочник</b> для <b>первокурсников</b> <a href='https://ulstu.ru'>УлГТУ</a>. Он решает проблему разрозненной и сложной подачи информации: <b>вместо долгих поисков по сайту</b> или <b>неловких вопросов куратору</b>, студент получает <b>чёткие пошаговые инструкции</b> прямо в мессенджере.\n\n"
-        "<tg-emoji emoji-id='5325547803936572038'>✨</tg-emoji> <b>Команда:</b> <a href='https://t.me/daikuuu'>Паргунькин</a>, <a href='https://t.me/ramiskooo'>Хусейнов</a>, <a href='https://t.me/Arthur_Krm'>Каримов</a>, <a href='https://t.me/k0lhozn1ck'>Романов</a>\n"
-        "<tg-emoji emoji-id='5447410659077661506'>🌐</tg-emoji> <b>Ссылка:</b> <a href='https://t.me/helper_ulstu_bot'>@helper_ulstu_bot</a>\n"
-        "<tg-emoji emoji-id='5341715473882955310'>⚙️</tg-emoji> <b>Версия:</b> 0.8.5, бета–тест"
-    )
+    text = ABOUT_TEXT
     await safe_delete(message)
     await send_cached_photo(message, config.IMG_ABOUT, text, get_about_keyboard())
 

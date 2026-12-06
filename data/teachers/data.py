@@ -9,7 +9,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-DATA_PATH = Path(__file__).resolve().parent / "teachers.json"
+DATA_PATH = Path(__file__).resolve().parent.parent / "teachers.json"
 MIN_QUERY = 3
 
 

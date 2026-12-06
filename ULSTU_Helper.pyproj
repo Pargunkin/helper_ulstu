@@ -30,7 +30,11 @@
     <Compile Include="data\navigation.py" />
     <Compile Include="data\quotes.py" />
     <Compile Include="data\stubs.py" />
-    <Compile Include="data\teachers.py" />
+    <Compile Include="data\teachers\__init__.py" />
+    <Compile Include="data\teachers\data.py" />
+    <Compile Include="data\teachers\texts.py" />
+    <Compile Include="data\about\__init__.py" />
+    <Compile Include="data\about\texts.py" />
     <Compile Include="data\weather\__init__.py" />
     <Compile Include="data\weather\codes.py" />
     <Compile Include="data\weather\texts.py" />
@@ -84,6 +88,8 @@
     <Folder Include="data\" />
     <Folder Include="data\faq\" />
     <Folder Include="data\weather\" />
+    <Folder Include="data\teachers\" />
+    <Folder Include="data\about\" />
     <Folder Include="data\docs\" />
     <Folder Include="data\leaders\" />
     <Folder Include="data\resources\" />

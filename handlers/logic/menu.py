@@ -6,6 +6,7 @@ from aiogram.fsm.context import FSMContext
 
 from data.emoji import ICON_STUDENT, ICON_TOOLS
 from data.weather.texts import TOOL_WEATHER_TEXT
+from data.teachers.texts import TEACHER_TOOL_TEXT
 from data.menu import (
     DOCS_MENU_TEXT,
     FAQ_MENU_TEXT,
@@ -146,11 +147,7 @@ async def process_tool_weather(callback: types.CallbackQuery) -> None:
 async def process_tool_teacher(callback: types.CallbackQuery) -> None:
     await send_text_menu(
         callback.message,
-        "<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> "
-        "<b>Поиск преподавателя</b>\n\n"
-        "Данная функция позволяет с помощью официального перечня преподавателей <b>узнать ФИО того или иного преподавателя</b> и <b>получить ссылку на его резюме</b> на <a href='https://ulstu.ru/teachers/'>сайте УлГТУ</a>.\n\n"
-        "Введите <code>/teacher &lt;Фамилия&gt;</code> или <code>/teacher &lt;Имя&gt;</code>, и бот отправит все совпадения.\n\n"
-        "<blockquote><tg-emoji emoji-id='5451636889717062286'>✨</tg-emoji>Сейчас в базе данных хранится информация более чем о <b>570 преподавателях</b>!</blockquote>",
+        TEACHER_TOOL_TEXT,
         get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS),
     )
     await safe_answer(callback)
