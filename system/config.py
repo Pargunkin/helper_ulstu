@@ -64,16 +64,21 @@ except ValueError:
     ADMIN_GROUP_ID = None
     _ADMIN_GROUP_ID_ERROR = "ADMIN_GROUP_ID должен быть целым числом."
 
-IMG_BANNER = "images/banner.jpg"
-IMG_ABOUT = "images/about.jpg"
-IMG_FAQ_EXAMPLE = "images/faq/example.jpg"
-IMG_FAQ_LIST = "images/faq/list.jpg"
-IMG_FAQ_PLACES_1 = "images/faq/places_1.jpg"
-IMG_FAQ_PLACES_2 = "images/faq/places_2.jpg"
-IMG_FAQ_PLACES_3 = "images/faq/places_3.jpg"
-IMG_FAQ_WIFI_1 = "images/faq/wifi_1.jpg"
-IMG_FAQ_WIFI_2 = "images/faq/wifi_2.jpg"
-IMG_FAQ_WIFI_3 = "images/faq/wifi_3.jpg"
+IMG_BANNER = "media/docs/banner.jpg"
+IMG_ABOUT = "media/docs/about.jpg"
+IMG_FAQ_EXAMPLE = "media/faq/example.jpg"
+IMG_FAQ_LIST = "media/faq/list.jpg"
+IMG_FAQ_PLACES_1 = "media/faq/places_1.jpg"
+IMG_FAQ_PLACES_2 = "media/faq/places_2.jpg"
+IMG_FAQ_PLACES_3 = "media/faq/places_3.jpg"
+IMG_FAQ_WIFI_1 = "media/faq/wifi_1.jpg"
+IMG_FAQ_WIFI_2 = "media/faq/wifi_2.jpg"
+IMG_FAQ_WIFI_3 = "media/faq/wifi_3.jpg"
+IMG_DOCS_MILITARY = "media/docs/military.jpg"
+MEDIA_PASS_TUTORIAL = "media/docs/pass_tutorial.mp4"
+MEDIA_SITE_SCHEDULE = "media/docs/site_tutorial_1.mp4"
+MEDIA_SITE_LABS = "media/docs/site_tutorial_2.mp4"
+IMG_DEVELOPERS = "media/docs/team.jpg"
 
 def validate_config() -> Settings:
     errors: list[str] = []

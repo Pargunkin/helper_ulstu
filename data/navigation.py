@@ -32,7 +32,7 @@ PLACES: dict[str, tuple[str, str, tuple[str, ...], str]] = {
     "sport_new": (
         "«Новый» спортзал",
         "<tg-emoji emoji-id='5355323708393172146'>🏋️</tg-emoji>",
-        ("images/navigation/place_sport_new.jpg",),
+        ("media/navigation/place_sport_new.jpg",),
         (
             "<tg-emoji emoji-id='5440539497383087970'>💈</tg-emoji> <b>Большой игровой зал:</b> здесь проходят занятия по <b>баскетболу</b>, <b>волейболу</b> и <b>танцам</b>. Рядом с ним находится бассейн «<b>Северная волна</b>»"
         ),
@@ -40,7 +40,7 @@ PLACES: dict[str, tuple[str, str, tuple[str, ...], str]] = {
     "sport_old": (
         "«Старый» спортзал",
         "<tg-emoji emoji-id='5357428500066249385'>🏋️</tg-emoji>",
-        ("images/navigation/place_sport_old.jpg",),
+        ("media/navigation/place_sport_old.jpg",),
         (
             "Зал используется для абсолютно разных <b>видов деятельности</b>, просто он <b>постарее</b>."
         ),
@@ -49,8 +49,8 @@ PLACES: dict[str, tuple[str, str, tuple[str, ...], str]] = {
         "Фойе РЦНТК «Тарелка»",
         "<tg-emoji emoji-id='5319139188744936824'>🛸</tg-emoji>",
         (
-            "images/navigation/place_tarelka_floor_1.jpg",
-            "images/navigation/place_tarelka_floor_2.jpg",
+            "media/navigation/place_tarelka_floor_1.jpg",
+            "media/navigation/place_tarelka_floor_2.jpg",
         ),
         (
             "<tg-emoji emoji-id='5257960214291823402'>📍</tg-emoji> <b>Адрес:</b> ул. Северный Венец, 32, корп. 6\n"
@@ -59,15 +59,17 @@ PLACES: dict[str, tuple[str, str, tuple[str, ...], str]] = {
     ),
 }
 
-CAMPUS_IMAGES = ("images/navigation/campus.jpg",)
+CAMPUS_IMAGES = ("media/navigation/campus.jpg",)
 
 AUDITORIUMS_IMAGES = (
-    "images/navigation/auditoriums_floor_1.jpg",
-    "images/navigation/auditoriums_floor_2.jpg",
+    "media/navigation/auditoriums_floor_1.jpg",
+    "media/navigation/auditoriums_floor_2.jpg",
 )
 
 MAP_MENU_TEXT = (
     "<tg-emoji emoji-id='5235794253149394263'>🗺️</tg-emoji> <b>Карта</b>\n\n"
+    "<tg-emoji emoji-id='5323435569085172967'>🏛</tg-emoji> <b>Деканат</b> находится в <i>третьем корпусе</i>, на <i>четвёртом этаже</i>, в <i>415–ом кабинете</i>\n"
+    "<tg-emoji emoji-id='5433635625217563352'>💊</tg-emoji> <b>Медпункт</b> находится в <i>шестом корпусе</i>, на <i>четвёртом этаже</i>, в <i>410–ом кабинете</i>\n\n"
     "Выберите <b>корпус</b> или <b>площадку</b>. Внутри корпусов — <b>этажи</b>, а на этажах будут <b>схемы аудиторий</b>."
 )
 
@@ -96,7 +98,7 @@ def auditoriums_images() -> tuple[str, ...]:
 
 
 def floor_images(building: str, floor: int) -> tuple[str, ...]:
-    return (f"images/navigation/building_{building}_floor_{floor}.jpg",)
+    return (f"media/navigation/building_{building}_floor_{floor}.jpg",)
 
 
 def place_images(place: str) -> tuple[str, ...]:

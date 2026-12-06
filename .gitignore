@@ -29,4 +29,4 @@ htmlcov/
 *.db-wal
 
 # резервные копии схем без легенды
-images/navigation/_originals/
+media/navigation/_originals/
