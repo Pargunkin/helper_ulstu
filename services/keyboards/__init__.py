@@ -1,7 +1,11 @@
 """Клавиатуры бота, разложенные по разделам."""
 
 from services.keyboards.main import get_main_menu
-from services.keyboards.leaders import get_leaders_keyboard, get_consent_keyboard
+from services.keyboards.leaders import (
+    get_leaders_keyboard,
+    get_consent_keyboard,
+    get_rules_keyboard,
+)
 
 from services.keyboards.student import get_student_menu, get_sport_keyboard
 
@@ -72,6 +76,7 @@ __all__ = [
     "get_main_menu",
     "get_leaders_keyboard",
     "get_consent_keyboard",
+    "get_rules_keyboard",
     "get_student_menu",
     "get_sport_keyboard",
     "get_docs_menu",

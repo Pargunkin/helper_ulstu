@@ -10,11 +10,16 @@ from data.leaders.texts import (
     LEADERS_NO_PLACE,
     LEADERS_PAGE,
     LEADERS_ROW,
+    LEADERS_RULES_TEXT,
     LEADERS_SELF,
 )
 from handlers.logic.common import send_text_menu
 from services import reputation
-from services.keyboards import get_consent_keyboard, get_leaders_keyboard
+from services.keyboards import (
+    get_consent_keyboard,
+    get_leaders_keyboard,
+    get_rules_keyboard,
+)
 from services.utils import delete_previous_bot_message, safe_answer, safe_delete
 
 router = Router()
@@ -94,6 +99,12 @@ async def process_leaders_page(callback: types.CallbackQuery) -> None:
     raw = callback.data.removeprefix("leaders_page_")
     page = int(raw) if raw.isdigit() else 0
     await _show(callback.message, callback.from_user.id, page)
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "leaders_rules", F.message.chat.type == "private")
+async def process_leaders_rules(callback: types.CallbackQuery) -> None:
+    await send_text_menu(callback.message, LEADERS_RULES_TEXT, get_rules_keyboard())
     await safe_answer(callback)
 
 
