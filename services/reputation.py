@@ -6,7 +6,7 @@
 
 import sqlite3
 import threading
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "bot_state.db"
@@ -55,8 +55,18 @@ def _conn() -> sqlite3.Connection:
     return conn
 
 
+# Самара — UTC+4, перехода на летнее время нет.
+SAMARA_TZ = timezone(timedelta(hours=4))
+
+
+def now() -> datetime:
+    """Текущее время по Самаре (UTC+4)."""
+    return datetime.now(SAMARA_TZ)
+
+
 def today() -> str:
-    return date.today().isoformat()
+    """Текущая дата по Самаре в формате YYYY-MM-DD."""
+    return now().date().isoformat()
 
 
 def touch(user_id: int, username: str | None, display_name: str | None) -> None:

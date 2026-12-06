@@ -6,8 +6,6 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
-from datetime import datetime
-
 from data.anon.texts import (
     ANON_DELIVERY_ERROR,
     ANON_END_DELETE_ERROR,
@@ -59,7 +57,7 @@ async def cmd_anon(message: types.Message, state: FSMContext) -> None:
 async def process_anon_question(message: types.Message, state: FSMContext) -> None:
     user_id = message.from_user.id
 
-    hour_key = f"anon_hour:{datetime.now().strftime('%Y-%m-%dT%H')}"
+    hour_key = f"anon_hour:{reputation.now().strftime('%Y-%m-%dT%H')}"
     if not reputation.consume(user_id, hour_key, 1) or not reputation.consume(
         user_id, "anon_day", 3
     ):
