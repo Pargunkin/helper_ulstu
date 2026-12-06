@@ -1,0 +1,246 @@
+"""Очки, серии и рейтинг пользователей.
+
+Данные лежат в той же SQLite-базе, что и кэш медиа (data/bot_state.db),
+но в отдельных таблицах. Все запросы параметризованы.
+"""
+
+import sqlite3
+import threading
+from datetime import date, timedelta
+from pathlib import Path
+
+DB_PATH = Path(__file__).resolve().parent.parent / "data" / "bot_state.db"
+
+_local = threading.local()
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    user_id      INTEGER PRIMARY KEY,
+    username     TEXT,
+    display_name TEXT,
+    is_public    INTEGER NOT NULL DEFAULT 0,
+    points       INTEGER NOT NULL DEFAULT 0,
+    streak       INTEGER NOT NULL DEFAULT 0,
+    last_day     TEXT,
+    created_at   TEXT NOT NULL DEFAULT (date('now'))
+);
+
+CREATE TABLE IF NOT EXISTS actions (
+    user_id INTEGER NOT NULL,
+    day     TEXT NOT NULL,
+    action  TEXT NOT NULL,
+    count   INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, day, action)
+);
+
+CREATE INDEX IF NOT EXISTS idx_users_points ON users(points DESC);
+"""
+
+
+def _conn() -> sqlite3.Connection:
+    conn = getattr(_local, "conn", None)
+    if conn is None:
+        conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.executescript(SCHEMA)
+        conn.commit()
+        _local.conn = conn
+    return conn
+
+
+def today() -> str:
+    return date.today().isoformat()
+
+
+def touch(user_id: int, username: str | None, display_name: str | None) -> None:
+    """Создаёт пользователя или обновляет его ник."""
+    conn = _conn()
+    conn.execute(
+        "INSERT INTO users (user_id, username, display_name) VALUES (?, ?, ?) "
+        "ON CONFLICT(user_id) DO UPDATE SET "
+        "username = COALESCE(excluded.username, users.username), "
+        "display_name = COALESCE(excluded.display_name, users.display_name)",
+        (user_id, username, display_name),
+    )
+    conn.commit()
+
+
+def get(user_id: int) -> dict | None:
+    row = _conn().execute(
+        "SELECT user_id, username, display_name, is_public, points, streak, last_day "
+        "FROM users WHERE user_id = ?",
+        (user_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    return {
+        "user_id": row[0],
+        "username": row[1],
+        "display_name": row[2],
+        "is_public": bool(row[3]),
+        "points": row[4],
+        "streak": row[5],
+        "last_day": row[6],
+    }
+
+
+def set_public(user_id: int, is_public: bool) -> None:
+    conn = _conn()
+    conn.execute(
+        "INSERT INTO users (user_id, is_public) VALUES (?, ?) "
+        "ON CONFLICT(user_id) DO UPDATE SET is_public = excluded.is_public",
+        (user_id, int(is_public)),
+    )
+    conn.commit()
+
+
+def _bump_points(conn: sqlite3.Connection, user_id: int, delta: int) -> None:
+    conn.execute(
+        "UPDATE users SET points = points + ? WHERE user_id = ?",
+        (delta, user_id),
+    )
+
+
+def award(
+    user_id: int,
+    action: str,
+    points: int,
+    max_per_day: int = 1,
+    day: str | None = None,
+) -> int:
+    """Начисляет очки, если лимит действия на день не исчерпан.
+
+    Возвращает фактически начисленное количество.
+    """
+    day = day or today()
+    conn = _conn()
+    row = conn.execute(
+        "SELECT count FROM actions WHERE user_id = ? AND day = ? AND action = ?",
+        (user_id, day, action),
+    ).fetchone()
+    count = row[0] if row else 0
+    if count >= max_per_day:
+        return 0
+
+    conn.execute(
+        "INSERT INTO actions (user_id, day, action, count) VALUES (?, ?, ?, 1) "
+        "ON CONFLICT(user_id, day, action) DO UPDATE SET count = count + 1",
+        (user_id, day, action),
+    )
+    _bump_points(conn, user_id, points)
+    conn.commit()
+    return points
+
+
+def register_day(user_id: int, day: str | None = None) -> tuple[int, int]:
+    """Первое действие дня: +5 очков и бонус серии.
+
+    Серия растёт, если предыдущий визит был вчера, иначе начинается заново.
+    Возвращает (начислено, текущая серия).
+    """
+    day = day or today()
+    conn = _conn()
+    row = conn.execute(
+        "SELECT last_day, streak FROM users WHERE user_id = ?", (user_id,)
+    ).fetchone()
+
+    if row is not None and row[0] == day:
+        return 0, row[1]
+
+    yesterday = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+    previous_day = row[0] if row else None
+    previous_streak = row[1] if row else 0
+
+    streak = previous_streak + 1 if previous_day == yesterday else 1
+    bonus = min(streak, 7)
+    delta = 5 + bonus
+
+    conn.execute(
+        "INSERT INTO users (user_id, streak, last_day, points) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(user_id) DO UPDATE SET "
+        "streak = excluded.streak, "
+        "last_day = excluded.last_day, "
+        "points = points + excluded.points",
+        (user_id, streak, day, delta),
+    )
+    conn.commit()
+    return delta, streak
+
+
+def rank(user_id: int) -> int | None:
+    """Место пользователя среди всех по очкам (1 — лучший)."""
+    conn = _conn()
+    row = conn.execute(
+        "SELECT points FROM users WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    if row is None:
+        return None
+    ahead = conn.execute(
+        "SELECT COUNT(*) FROM users WHERE points > ?", (row[0],)
+    ).fetchone()[0]
+    return ahead + 1
+
+
+def top(limit: int, offset: int = 0) -> list[dict]:
+    """Топ публичных пользователей по очкам."""
+    rows = _conn().execute(
+        "SELECT user_id, username, display_name, points, streak "
+        "FROM users WHERE is_public = 1 AND points > 0 "
+        "ORDER BY points DESC, user_id ASC LIMIT ? OFFSET ?",
+        (limit, offset),
+    ).fetchall()
+    return [
+        {
+            "user_id": r[0],
+            "username": r[1],
+            "display_name": r[2],
+            "points": r[3],
+            "streak": r[4],
+        }
+        for r in rows
+    ]
+
+
+def public_count() -> int:
+    return _conn().execute(
+        "SELECT COUNT(*) FROM users WHERE is_public = 1 AND points > 0"
+    ).fetchone()[0]
+
+def award_section(
+    user_id: int,
+    section: str,
+    points: int = 1,
+    daily_cap: int = 10,
+    day: str | None = None,
+) -> int:
+    """Очко за новый раздел дня. Повторно за тот же раздел не начисляется,
+    всего за день — не больше daily_cap разделов."""
+    day = day or today()
+    conn = _conn()
+    action = f"section:{section}"
+
+    row = conn.execute(
+        "SELECT count FROM actions WHERE user_id = ? AND day = ? AND action = ?",
+        (user_id, day, action),
+    ).fetchone()
+    if row is not None and row[0] > 0:
+        return 0
+
+    total = conn.execute(
+        "SELECT COALESCE(SUM(count), 0) FROM actions "
+        "WHERE user_id = ? AND day = ? AND action LIKE 'section:%'",
+        (user_id, day),
+    ).fetchone()[0]
+    if total >= daily_cap:
+        return 0
+
+    conn.execute(
+        "INSERT INTO actions (user_id, day, action, count) VALUES (?, ?, ?, 1) "
+        "ON CONFLICT(user_id, day, action) DO UPDATE SET count = count + 1",
+        (user_id, day, action),
+    )
+    _bump_points(conn, user_id, points)
+    conn.commit()
+    return points
+

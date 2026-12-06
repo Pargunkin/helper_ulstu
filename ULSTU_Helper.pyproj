@@ -88,6 +88,7 @@
     <Compile Include="services\keyboards\tools.py" />
     <Compile Include="services\keyboards\wifi.py" />
     <Compile Include="services\media.py" />
+    <Compile Include="services\reputation.py" />
     <Compile Include="services\wifi_guide.py" />
     <Compile Include="handlers\logic\__init__.py" />
     <Compile Include="handlers\logic\bells.py" />
