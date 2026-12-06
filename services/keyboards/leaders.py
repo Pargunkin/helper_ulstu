@@ -2,7 +2,16 @@
 
 from aiogram import types
 
-from data.emoji import ICON_BACK, ICON_LEADERS, ICON_NEXT, ICON_PREV
+from data.emoji import (
+    ICON_BACK,
+    ICON_LEADERS_BACK,
+    ICON_LEADERS_HIDE,
+    ICON_LEADERS_RENAME,
+    ICON_LEADERS_RULES,
+    ICON_LEADERS_SHOW,
+    ICON_NEXT,
+    ICON_PREV,
+)
 
 
 def get_leaders_keyboard(
@@ -35,7 +44,7 @@ def get_leaders_keyboard(
         types.InlineKeyboardButton(
             text="За что дают очки?",
             callback_data="leaders_rules",
-            icon_custom_emoji_id=ICON_LEADERS,
+            icon_custom_emoji_id=ICON_LEADERS_RULES,
         )
     ]
     if can_rename:
@@ -43,7 +52,7 @@ def get_leaders_keyboard(
             types.InlineKeyboardButton(
                 text="Изменить имя",
                 callback_data="leaders_rename",
-                icon_custom_emoji_id=ICON_LEADERS,
+                icon_custom_emoji_id=ICON_LEADERS_RENAME,
             )
         )
     if can_hide:
@@ -51,6 +60,7 @@ def get_leaders_keyboard(
             types.InlineKeyboardButton(
                 text="Скрыть профиль",
                 callback_data="leaders_hide",
+                icon_custom_emoji_id=ICON_LEADERS_HIDE,
             )
         )
     kb.append(info_row)
@@ -77,7 +87,7 @@ def get_consent_keyboard():
             types.InlineKeyboardButton(
                 text="Показывать никнейм",
                 callback_data="leaders_consent_yes",
-                icon_custom_emoji_id=ICON_LEADERS,
+                icon_custom_emoji_id=ICON_LEADERS_SHOW,
             ),
         ],
     ]
@@ -90,7 +100,7 @@ def get_rules_keyboard():
             types.InlineKeyboardButton(
                 text="Назад в лидеры",
                 callback_data="menu_leaders",
-                icon_custom_emoji_id=ICON_LEADERS,
+                icon_custom_emoji_id=ICON_LEADERS_BACK,
             ),
             types.InlineKeyboardButton(
                 text="Назад в меню",
@@ -108,7 +118,7 @@ def get_rename_keyboard():
             types.InlineKeyboardButton(
                 text="Назад в лидеры",
                 callback_data="leaders_board",
-                icon_custom_emoji_id=ICON_LEADERS,
+                icon_custom_emoji_id=ICON_LEADERS_BACK,
             ),
             types.InlineKeyboardButton(
                 text="Назад в меню",
