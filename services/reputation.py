@@ -127,9 +127,10 @@ def consent_decided(user_id: int) -> bool:
 def set_display_name(user_id: int, name: str) -> None:
     conn = _conn()
     conn.execute(
-        "INSERT INTO users (user_id, display_name, name_custom) VALUES (?, ?, 1) "
+        "INSERT INTO users (user_id, display_name, name_custom, consent_decided) "
+        "VALUES (?, ?, 1, 1) "
         "ON CONFLICT(user_id) DO UPDATE SET "
-        "display_name = excluded.display_name, name_custom = 1",
+        "display_name = excluded.display_name, name_custom = 1, consent_decided = 1",
         (user_id, name),
     )
     conn.commit()

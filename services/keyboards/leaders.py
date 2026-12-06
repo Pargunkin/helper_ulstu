@@ -70,16 +70,23 @@ def get_consent_keyboard():
     kb = [
         [
             types.InlineKeyboardButton(
-                text="Да, показывать",
+                text="Показывать никнейм",
                 callback_data="leaders_consent_yes",
+                icon_custom_emoji_id=ICON_LEADERS,
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад в лидеры",
+                callback_data="leaders_board",
                 icon_custom_emoji_id=ICON_LEADERS,
             ),
             types.InlineKeyboardButton(
-                text="Нет, скрыть",
-                callback_data="leaders_consent_no",
+                text="Назад в меню",
+                callback_data="menu_main",
                 icon_custom_emoji_id=ICON_BACK,
             ),
-        ]
+        ],
     ]
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
@@ -90,6 +97,24 @@ def get_rules_keyboard():
             types.InlineKeyboardButton(
                 text="Назад в лидеры",
                 callback_data="menu_leaders",
+                icon_custom_emoji_id=ICON_LEADERS,
+            ),
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK,
+            ),
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_rename_keyboard():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в лидеры",
+                callback_data="leaders_board",
                 icon_custom_emoji_id=ICON_LEADERS,
             ),
             types.InlineKeyboardButton(

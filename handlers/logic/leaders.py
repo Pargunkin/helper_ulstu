@@ -25,6 +25,7 @@ from services import reputation
 from services.keyboards import (
     get_consent_keyboard,
     get_leaders_keyboard,
+    get_rename_keyboard,
     get_rules_keyboard,
 )
 from services.utils import delete_previous_bot_message, safe_answer, safe_delete
@@ -141,23 +142,24 @@ async def _show(message: types.Message, user_id: int, page: int = 0) -> None:
     await send_text_menu(message, text, keyboard)
 
 
-async def _entry(message: types.Message, user_id: int) -> None:
+async def _entry(message: types.Message, user_id: int, state: FSMContext) -> None:
     if not reputation.consent_decided(user_id):
+        await state.set_state(RenameState.waiting_for_name)
         await send_text_menu(message, CONSENT_TEXT, get_consent_keyboard())
         return
     await _show(message, user_id)
 
 
 @router.message(Command("leaderboard"), F.chat.type == "private")
-async def cmd_leaderboard(message: types.Message) -> None:
+async def cmd_leaderboard(message: types.Message, state: FSMContext) -> None:
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
-    await _entry(message, message.from_user.id)
+    await _entry(message, message.from_user.id, state)
 
 
 @router.callback_query(F.data == "menu_leaders", F.message.chat.type == "private")
-async def process_leaders_menu(callback: types.CallbackQuery) -> None:
-    await _entry(callback.message, callback.from_user.id)
+async def process_leaders_menu(callback: types.CallbackQuery, state: FSMContext) -> None:
+    await _entry(callback.message, callback.from_user.id, state)
     await safe_answer(callback)
 
 
@@ -172,7 +174,7 @@ async def process_leaders_page(callback: types.CallbackQuery) -> None:
 @router.callback_query(F.data == "leaders_rename", F.message.chat.type == "private")
 async def process_rename_request(callback: types.CallbackQuery, state: FSMContext) -> None:
     await state.set_state(RenameState.waiting_for_name)
-    await send_text_menu(callback.message, NICKNAME_PROMPT, get_consent_keyboard())
+    await send_text_menu(callback.message, NICKNAME_PROMPT, get_rename_keyboard())
     await safe_answer(callback)
 
 
@@ -203,14 +205,15 @@ async def process_hide_profile(callback: types.CallbackQuery) -> None:
 
 
 @router.callback_query(F.data == "leaders_consent_yes", F.message.chat.type == "private")
-async def process_consent_yes(callback: types.CallbackQuery) -> None:
+async def process_consent_yes(callback: types.CallbackQuery, state: FSMContext) -> None:
     reputation.set_public(callback.from_user.id, True)
+    await state.clear()
     await _show(callback.message, callback.from_user.id)
     await safe_answer(callback)
 
 
-@router.callback_query(F.data == "leaders_consent_no", F.message.chat.type == "private")
-async def process_consent_no(callback: types.CallbackQuery) -> None:
-    reputation.set_public(callback.from_user.id, False)
+@router.callback_query(F.data == "leaders_board", F.message.chat.type == "private")
+async def process_leaders_board(callback: types.CallbackQuery, state: FSMContext) -> None:
+    await state.clear()
     await _show(callback.message, callback.from_user.id)
     await safe_answer(callback)
