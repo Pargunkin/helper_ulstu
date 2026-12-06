@@ -142,7 +142,8 @@ async def main() -> None:
     )
 
     dispatcher.update.outer_middleware(ErrorAlertMiddleware(bot, settings.admin_group_id))
-    dispatcher.update.outer_middleware(ReputationMiddleware())
+    dispatcher.message.outer_middleware(ReputationMiddleware())
+    dispatcher.callback_query.outer_middleware(ReputationMiddleware())
     dispatcher.message.outer_middleware(ExitAnonOnCommandMiddleware())
 
     dispatcher.include_router(commands_router)
