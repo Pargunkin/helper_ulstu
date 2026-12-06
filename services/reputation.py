@@ -109,6 +109,16 @@ def consent_decided(user_id: int) -> bool:
     return bool(row[0]) if row else False
 
 
+def set_display_name(user_id: int, name: str) -> None:
+    conn = _conn()
+    conn.execute(
+        "INSERT INTO users (user_id, display_name) VALUES (?, ?) "
+        "ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name",
+        (user_id, name),
+    )
+    conn.commit()
+
+
 def _bump_points(conn: sqlite3.Connection, user_id: int, delta: int) -> None:
     conn.execute(
         "UPDATE users SET points = points + ? WHERE user_id = ?",

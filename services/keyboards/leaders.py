@@ -5,7 +5,7 @@ from aiogram import types
 from data.emoji import ICON_BACK, ICON_LEADERS
 
 
-def get_leaders_keyboard(page: int, total_pages: int):
+def get_leaders_keyboard(page: int, total_pages: int, can_rename: bool = False):
     kb = []
     nav = []
     if page > 0:
@@ -18,6 +18,16 @@ def get_leaders_keyboard(page: int, total_pages: int):
         )
     if nav:
         kb.append(nav)
+    if can_rename:
+        kb.append(
+            [
+                types.InlineKeyboardButton(
+                    text="Изменить имя",
+                    callback_data="leaders_rename",
+                    icon_custom_emoji_id=ICON_LEADERS,
+                )
+            ]
+        )
     kb.append(
         [
             types.InlineKeyboardButton(

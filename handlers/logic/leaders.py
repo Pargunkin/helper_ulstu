@@ -2,6 +2,8 @@
 
 from aiogram import F, Router, types
 from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
 
 from data.leaders.texts import (
     CONSENT_TEXT,
@@ -13,6 +15,8 @@ from data.leaders.texts import (
     LEADERS_RULES_TEXT,
     LEADERS_SELF,
     LEADERS_SELF_HIDDEN,
+    NICKNAME_INVALID,
+    NICKNAME_PROMPT,
 )
 from handlers.logic.common import send_text_menu
 from services import reputation
@@ -24,6 +28,10 @@ from services.keyboards import (
 from services.utils import delete_previous_bot_message, safe_answer, safe_delete
 
 router = Router()
+
+
+class RenameState(StatesGroup):
+    waiting_for_name = State()
 
 PER_PAGE = 10
 
@@ -68,7 +76,8 @@ def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
     else:
         text += LEADERS_NO_PLACE
 
-    return text, get_leaders_keyboard(page, total_pages), page
+    can_rename = bool(me is None or not me["is_public"])
+    return text, get_leaders_keyboard(page, total_pages, can_rename), page
 
 
 async def _show(message: types.Message, user_id: int, page: int = 0) -> None:
@@ -102,6 +111,26 @@ async def process_leaders_page(callback: types.CallbackQuery) -> None:
     page = int(raw) if raw.isdigit() else 0
     await _show(callback.message, callback.from_user.id, page)
     await safe_answer(callback)
+
+
+@router.callback_query(F.data == "leaders_rename", F.message.chat.type == "private")
+async def process_rename_request(callback: types.CallbackQuery, state: FSMContext) -> None:
+    await state.set_state(RenameState.waiting_for_name)
+    await send_text_menu(callback.message, NICKNAME_PROMPT, get_consent_keyboard())
+    await safe_answer(callback)
+
+
+@router.message(RenameState.waiting_for_name, F.chat.type == "private", F.text)
+async def process_rename_save(message: types.Message, state: FSMContext) -> None:
+    name = (message.text or "").strip()
+    if not 2 <= len(name) <= 24:
+        await message.answer(NICKNAME_INVALID, disable_web_page_preview=True)
+        return
+
+    reputation.set_display_name(message.from_user.id, name)
+    await state.clear()
+    await safe_delete(message)
+    await _show(message, message.from_user.id)
 
 
 @router.callback_query(F.data == "leaders_rules", F.message.chat.type == "private")
