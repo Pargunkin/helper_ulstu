@@ -99,6 +99,7 @@
     <Compile Include="handlers\logic\fallback.py" />
     <Compile Include="handlers\logic\navigation.py" />
     <Compile Include="handlers\logic\stubs.py" />
+    <Compile Include="scripts\seed_demo.py" />
     <Compile Include="system\main.py" />
     <Compile Include="state\storage.py" />
     <Compile Include="services\utils.py" />
@@ -126,6 +127,7 @@
     <Folder Include="handlers\logic\" />
     <Folder Include="services\keyboards\" />
     <Folder Include="state\" />
+    <Folder Include="scripts\" />
     <Folder Include="services\" />
     <Folder Include="system\" />
   </ItemGroup>
