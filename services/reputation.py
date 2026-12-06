@@ -175,20 +175,6 @@ def add_points(user_id: int, points: int) -> None:
     conn.commit()
 
 
-def award(
-    user_id: int,
-    action: str,
-    points: int,
-    max_per_day: int = 1,
-    day: str | None = None,
-) -> int:
-    """Начисляет очки, если лимит действия на день не исчерпан."""
-    if not consume(user_id, action, max_per_day, day):
-        return 0
-    add_points(user_id, points)
-    return points
-
-
 def register_day(user_id: int, day: str | None = None) -> tuple[int, int]:
     """Первое действие дня: +5 очков и бонус серии.
 
