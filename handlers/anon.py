@@ -19,6 +19,7 @@ from data.anon.texts import (
     ANON_SENT,
     ANON_SERVER_ERROR,
     ANON_TEXT_ONLY,
+    ANON_TOO_SHORT,
     ANON_WELCOME,
 )
 from services import reputation
@@ -58,6 +59,11 @@ async def cmd_anon(message: types.Message, state: FSMContext) -> None:
 )
 async def process_anon_question(message: types.Message, state: FSMContext) -> None:
     user_id = message.from_user.id
+
+    if len((message.text or "").strip()) < 5:
+        await safe_delete(message)
+        await send_text_menu(message, ANON_TOO_SHORT, get_back_menu())
+        return
 
     hour_key = f"anon_hour:{reputation.now().strftime('%Y-%m-%dT%H')}"
     if not reputation.consume(user_id, hour_key, 1) or not reputation.consume(
@@ -123,6 +129,7 @@ async def handle_unexpected_anon_input(
     try:
         await message.answer(
             ANON_TEXT_ONLY,
+    ANON_TOO_SHORT,
             disable_web_page_preview=True,
         )
     except Exception:
