@@ -243,10 +243,16 @@ async def _weather_flow(
     if user is not None:
         left = cooldown_left(user.id, "weather", 30)
         if left:
-            await message.answer(
-                weather_texts.WEATHER_COOLDOWN.format(seconds=left),
+            await delete_previous_bot_message(message.bot, message.chat.id)
+            sent_message = await message.answer(
+                text=weather_texts.WEATHER_COOLDOWN.format(seconds=left),
+                reply_markup=(
+                    get_weather_error_command_keyboard() if from_command
+                    else get_weather_error_keyboard()
+                ),
                 disable_web_page_preview=True,
             )
+            bot_state.last_messages[message.chat.id] = sent_message.message_id
             return
 
     await delete_previous_bot_message(message.bot, message.chat.id)
