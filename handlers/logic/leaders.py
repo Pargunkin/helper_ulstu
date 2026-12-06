@@ -29,6 +29,7 @@ from services.keyboards import (
     get_consent_keyboard,
     get_leaders_keyboard,
     get_rename_keyboard,
+    get_nickname_error_keyboard,
     get_rules_keyboard,
 )
 from services.utils import delete_previous_bot_message, safe_answer, safe_delete
@@ -189,7 +190,10 @@ async def process_rename_request(callback: types.CallbackQuery, state: FSMContex
 async def process_rename_save(message: types.Message, state: FSMContext) -> None:
     name = (message.text or "").strip()
     if not NAME_RE.fullmatch(name):
-        await message.answer(NICKNAME_INVALID, disable_web_page_preview=True)
+        await safe_delete(message)
+        await send_text_menu(
+            message, NICKNAME_INVALID, get_nickname_error_keyboard()
+        )
         return
 
     reputation.set_display_name(message.from_user.id, name)

@@ -6,6 +6,7 @@ from services.keyboards.leaders import (
     get_consent_keyboard,
     get_rename_keyboard,
     get_rules_keyboard,
+    get_nickname_error_keyboard,
 )
 
 from services.keyboards.student import get_student_menu, get_sport_keyboard
@@ -79,6 +80,7 @@ __all__ = [
     "get_consent_keyboard",
     "get_rename_keyboard",
     "get_rules_keyboard",
+    "get_nickname_error_keyboard",
     "get_student_menu",
     "get_sport_keyboard",
     "get_docs_menu",

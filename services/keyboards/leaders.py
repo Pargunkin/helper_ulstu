@@ -135,3 +135,21 @@ def get_rename_keyboard():
         ]
     ]
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_nickname_error_keyboard():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в изменить",
+                callback_data="leaders_rename",
+                icon_custom_emoji_id=ICON_LEADERS_RENAME,
+            ),
+            types.InlineKeyboardButton(
+                text="Назад в лидеры",
+                callback_data="leaders_board",
+                icon_custom_emoji_id=ICON_LEADERS_BACK,
+            ),
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
