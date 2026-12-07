@@ -1,29 +1,36 @@
+# секреты
 .env
 .env.*
 !.env.example
 
+# python
 __pycache__/
 *.py[cod]
 *$py.class
 
+# виртуальные окружения
 .venv/
 venv/
 env/
 ENV/
 
+# кэши тестов и линтеров
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
 
+# IDE
 .vs/
 
+# логи
 *.log
 
+# база бота (создаётся при первом запуске)
 *.db
 *.db-wal
 *.db-shm
 
-# резервные копии схем без легенды
+# исходники видео для нарезки — боту не нужны
 media/navigation/_originals/
