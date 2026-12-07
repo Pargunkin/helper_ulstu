@@ -73,6 +73,15 @@ def cooldown_left(key_id: int, name: str, seconds: float) -> int:
     return 0
 
 
+def cleanup_cooldowns(max_age: float = 3600) -> int:
+    """Удаляет старые записи кулдаунов."""
+    now = time.monotonic()
+    stale = [k for k, t in _cooldowns.items() if now - t > max_age]
+    for key in stale:
+        _cooldowns.pop(key, None)
+    return len(stale)
+
+
 def cooldown_reset(key_id: int, name: str) -> None:
     """Снимает кулдаун (например, если запрос не дошёл до сервиса)."""
     _cooldowns.pop((key_id, name), None)

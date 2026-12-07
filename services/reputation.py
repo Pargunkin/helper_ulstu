@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS actions (
 DROP INDEX IF EXISTS idx_users_points;
 CREATE INDEX IF NOT EXISTS idx_users_top ON users(points DESC, user_id);
 CREATE INDEX IF NOT EXISTS idx_users_streak ON users(streak DESC, points DESC);
+CREATE INDEX IF NOT EXISTS idx_actions_day ON actions(day);
 """
 
 
@@ -248,7 +249,7 @@ def _cleanup_actions(conn: sqlite3.Connection, day: str) -> None:
     global _cleaned_day
     if _cleaned_day == day:
         return
-    conn.execute("DELETE FROM actions WHERE day < date(?, '-14 day')", (day,))
+    conn.execute("DELETE FROM actions WHERE day < date(?, '-3 day')", (day,))
     conn.commit()
     _cleaned_day = day
 

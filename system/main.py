@@ -10,7 +10,9 @@ from aiogram.types import Update
 
 from services import reputation
 from services.weather_client import close_session as close_weather
-from services.utils import cooldown_left
+from aiogram.exceptions import TelegramBadRequest
+
+from services.utils import cleanup_cooldowns, cooldown_left
 from state.storage import close_db as close_bot_storage, purge_old_anon
 from system import config
 from handlers.anon import router as anon_router
@@ -69,6 +71,21 @@ class ErrorAlertMiddleware(BaseMiddleware):
         self.bot = bot
         self.admin_group_id = admin_group_id
 
+    _BENIGN = (
+        "message is not modified",
+        "query is too old",
+        "message to delete not found",
+        "message can't be deleted",
+        "message can't be edited",
+    )
+
+    @staticmethod
+    def _is_benign(exception: Exception) -> bool:
+        if not isinstance(exception, TelegramBadRequest):
+            return False
+        text = str(exception).lower()
+        return any(fragment in text for fragment in ErrorAlertMiddleware._BENIGN)
+
     async def _send_alert(self, exception: Exception) -> None:
         try:
             await self.bot.send_message(
@@ -85,6 +102,9 @@ class ErrorAlertMiddleware(BaseMiddleware):
         try:
             return await handler(event, data)
         except Exception as exception:
+            if self._is_benign(exception):
+                logging.debug("Ожидаемая ошибка Telegram: %s", exception)
+                raise
             logging.error("Необработанная ошибка", exc_info=exception)
             if not cooldown_left(0, "error_alert", 60):
                 task = asyncio.create_task(self._send_alert(exception))
@@ -177,6 +197,17 @@ async def main() -> None:
     dispatcher.include_router(faq_router)
     dispatcher.include_router(logic_router)
 
+    async def periodic_cleanup() -> None:
+        while True:
+            await asyncio.sleep(24 * 3600)
+            try:
+                purge_old_anon()
+                cleanup_cooldowns()
+            except Exception:
+                logging.exception("Ошибка периодической очистки")
+
+    cleanup_task = asyncio.create_task(periodic_cleanup())
+
     status_bar = StatusBar()
     try:
         bot_info = await bot.get_me()
@@ -203,6 +234,7 @@ async def main() -> None:
         except asyncio.CancelledError:
             # Ctrl+C во время остановки панели не должен мешать cleanup.
             pass
+        cleanup_task.cancel()
         await close_weather()
         close_bot_storage()
         await bot.session.close()

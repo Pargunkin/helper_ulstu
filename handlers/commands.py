@@ -13,7 +13,7 @@ from data.bells import status_text
 from data.teachers import MIN_QUERY, people_count, search as search_teachers
 from data.emoji import ICON_TOOLS
 from data.developers import DEVELOPERS_TEXT
-from data.facts import FACT_TEMPLATE, FACTS
+from data.facts import FACT_EMOJIS, FACT_TEMPLATE, FACTS
 from data.greetings import (
     GOODBYE,
     GOODBYE_REPLY,
@@ -26,7 +26,7 @@ from data.greetings import (
     WHO_ARE_YOU,
     WHO_REPLY,
 )
-from data.quotes import QUOTE_TEMPLATE, QUOTES
+from data.quotes import QUOTE_EMOJIS, QUOTE_TEMPLATE, QUOTES
 from data.weather import WMO_CODES, texts as weather_texts
 from services.media import send_cached_photo
 from services.weather_client import get_session
@@ -96,15 +96,7 @@ async def process_developers_screen(callback: types.CallbackQuery):
 
 @router.message(Command("quote"), F.chat.type == "private")
 async def cmd_quote(message: types.Message):
-    emojis = [
-        ("5197434882321567830", "💵"),
-        ("5197369495739455200", "💻"),
-        ("5377505475015235101", "🚀"),
-        ("5377775044342599336", "🔥"),
-        ("5197161121106123533", "🧠"),
-        ("5377746319601324795", "🎯"),
-        ("5379773896352355687", "⭐")
-    ]
+    emojis = QUOTE_EMOJIS
 
     quote = random.choice(QUOTES)
     random_emoji_id, fallback_emoji = random.choice(emojis)
@@ -123,16 +115,7 @@ async def cmd_quote(message: types.Message):
 async def cmd_fact(message: types.Message):
     facts = FACTS
 
-    emojis = [
-        ("5395695537687123235", "💡"),
-        ("5361741454685256344", "🤔"),
-        ("5334544901428229844", "🔥"),
-        ("5431609822288033666", "🚀"),
-        ("5269531045165816230", "🤯"),
-        ("5391112412445288650", "🧠"),
-        ("5210956306952758910", "✨"),
-        ("5377535110289576661", "📚")
-    ]
+    emojis = FACT_EMOJIS
 
     fact = random.choice(facts)
     random_emoji_id, fallback_emoji = random.choice(emojis)
@@ -188,7 +171,10 @@ async def cmd_teacher(message: types.Message):
                 if extra:
                     block.append(f"<i>{extra}</i>")
                 if person.get("url"):
-                    block.append(f"<a href='{person['url']}'>Профиль на сайте</a>")
+                    block.append(
+                    f"<a href='{html.escape(person['url'])}'>"
+                    "Профиль на сайте</a>"
+                )
                 blocks.append("\n".join(block))
             if by_surname_only:
                 blocks.append(

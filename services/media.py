@@ -28,7 +28,7 @@ async def send_cached_photo(
                     caption=caption,
                     reply_markup=keyboard,
                 )
-                logging.info("[CACHE] Файл '%s' отправлен из кэша.", filename)
+                logging.debug("[CACHE] Файл '%s' отправлен из кэша.", filename)
             except Exception:
                 logging.warning(
                     "[CACHE] file_id для '%s' устарел, перезагружаю файл.", filename
@@ -73,7 +73,7 @@ async def send_cached_album(
                         for f in filenames
                     ]
                 )
-                logging.info("[CACHE] Альбом отправлен из кэша.")
+                logging.debug("[CACHE] Альбом отправлен из кэша.")
             except Exception:
                 logging.warning(
                     "[CACHE] Устаревшие file_id в альбоме, перезагружаю с диска."
