@@ -61,6 +61,7 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
     user_id = message.from_user.id
 
     if len((message.text or "").strip()) < 5:
+        await state.clear()
         await safe_delete(message)
         await send_text_menu(message, ANON_TOO_SHORT, get_back_menu())
         return
