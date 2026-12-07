@@ -24,9 +24,6 @@ htmlcov/
 *.db
 *.db-wal
 *.db-shm
-*.db
-*.db-shm
-*.db-wal
 
 # резервные копии схем без легенды
 media/navigation/_originals/

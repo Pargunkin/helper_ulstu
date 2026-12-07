@@ -135,7 +135,7 @@ async def send_cached_video(
                     caption=caption,
                     reply_markup=keyboard,
                 )
-                logging.info("[CACHE] Видео '%s' отправлено из кэша.", filename)
+                logging.debug("[CACHE] Видео '%s' отправлено из кэша.", filename)
             except Exception:
                 logging.warning(
                     "[CACHE] file_id для '%s' устарел, перезагружаю видео.", filename
@@ -150,7 +150,7 @@ async def send_cached_video(
                 reply_markup=keyboard,
             )
             MEDIA_CACHE[filename] = sent_message.video.file_id
-            logging.info("[CACHE] Видео '%s' загружено.", filename)
+            logging.debug("[CACHE] Видео '%s' загружено.", filename)
 
         app_state.last_messages[message.chat.id] = sent_message.message_id
     except Exception:

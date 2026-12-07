@@ -1,5 +1,4 @@
 import html
-import html
 import logging
 import random
 import re
@@ -96,16 +95,15 @@ async def process_developers_screen(callback: types.CallbackQuery):
 
 @router.message(Command("quote"), F.chat.type == "private")
 async def cmd_quote(message: types.Message):
-    emojis = QUOTE_EMOJIS
 
     quote = random.choice(QUOTES)
-    random_emoji_id, fallback_emoji = random.choice(emojis)
+    random_emoji_id, fallback_emoji = random.choice(QUOTE_EMOJIS)
 
     text = (
         f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> "
         + QUOTE_TEMPLATE.format(quote=quote)
     )
-    
+
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
     sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS), disable_web_page_preview=True)
@@ -113,18 +111,17 @@ async def cmd_quote(message: types.Message):
 
 @router.message(Command("fact"), F.chat.type == "private")
 async def cmd_fact(message: types.Message):
-    facts = FACTS
 
     emojis = FACT_EMOJIS
 
-    fact = random.choice(facts)
-    random_emoji_id, fallback_emoji = random.choice(emojis)
+    fact = random.choice(FACTS)
+    random_emoji_id, fallback_emoji = random.choice(QUOTE_EMOJIS)
 
     text = (
         f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> "
         + FACT_TEMPLATE.format(fact=fact)
     )
-    
+
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
     sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS), disable_web_page_preview=True)
@@ -243,20 +240,19 @@ async def _weather_flow(
     """Погода: city=None — около УлГТУ, иначе — по названию города."""
     is_default = city is None
 
-    if user_id is not None:
-        left = cooldown_left(user_id, "weather", 30)
-        if left:
-            await delete_previous_bot_message(message.bot, message.chat.id)
-            sent_message = await message.answer(
-                text=weather_texts.WEATHER_COOLDOWN.format(seconds=left),
-                reply_markup=(
-                    get_weather_error_command_keyboard() if from_command
-                    else get_weather_error_keyboard()
-                ),
-                disable_web_page_preview=True,
-            )
-            bot_state.last_messages[message.chat.id] = sent_message.message_id
-            return
+    left = cooldown_left(user_id, "weather", 30)
+    if left:
+        await delete_previous_bot_message(message.bot, message.chat.id)
+        sent_message = await message.answer(
+            text=weather_texts.WEATHER_COOLDOWN.format(seconds=left),
+            reply_markup=(
+                get_weather_error_command_keyboard() if from_command
+                else get_weather_error_keyboard()
+            ),
+            disable_web_page_preview=True,
+        )
+        bot_state.last_messages[message.chat.id] = sent_message.message_id
+        return
 
     await delete_previous_bot_message(message.bot, message.chat.id)
 
@@ -287,7 +283,7 @@ async def _weather_flow(
             ) as geo_response:
                 geo_data = await geo_response.json()
                 if not geo_data.get('results'):
-                    raise Exception(weather_texts.CITY_NOT_FOUND.format(city=html.escape(city)))
+                    raise CityNotFound(city)
                 location = geo_data['results'][0]
                 lat, lon = location['latitude'], location['longitude']
                 resolved_name = location['name']
@@ -320,7 +316,11 @@ async def _weather_flow(
             wind_kmh=wind_kmh,
         )
 
-        await wait_msg.delete()
+        try:
+            await wait_msg.delete()
+        except Exception:
+            logging.debug("Не удалось удалить сообщение ожидания погоды.")
+
         sent_message = await message.answer(
             text=text,
             reply_markup=(

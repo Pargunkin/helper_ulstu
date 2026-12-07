@@ -295,26 +295,25 @@ def top(limit: int, offset: int = 0) -> list[dict]:
 
 def top_by_streak() -> dict | None:
     """Лучший по серии дней, независимо от очков."""
-    rows = _conn().execute(
+    today_str = today()
+    yesterday = (date.fromisoformat(today_str) - timedelta(days=1)).isoformat()
+    row = _conn().execute(
         "SELECT user_id, username, display_name, points, streak, is_public, last_day, name_custom "
-        "FROM users WHERE streak > 0 "
-        "ORDER BY streak DESC, points DESC LIMIT 20"
-    ).fetchall()
-
-    for row in rows:
-        streak = _live_streak(row[4], row[6])
-        if streak <= 0:
-            continue
-        return {
-            "user_id": row[0],
-            "username": row[1],
-            "display_name": row[2],
-            "points": row[3],
-            "streak": streak,
-            "is_public": bool(row[5]),
-            "name_custom": bool(row[7]),
-        }
-    return None
+        "FROM users WHERE streak > 0 AND last_day IN (?, ?) "
+        "ORDER BY streak DESC, points DESC LIMIT 1",
+        (today_str, yesterday),
+    ).fetchone()
+    if row is None:
+        return None
+    return {
+        "user_id": row[0],
+        "username": row[1],
+        "display_name": row[2],
+        "points": row[3],
+        "streak": row[4],
+        "is_public": bool(row[5]),
+        "name_custom": bool(row[7]),
+    }
 
 
 def ranked_count() -> int:

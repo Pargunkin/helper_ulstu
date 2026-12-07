@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white">
   <img alt="aiogram" src="https://img.shields.io/badge/aiogram-3.x-2CA5E0">
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white">
   <img alt="Платформа" src="https://img.shields.io/badge/платформа-Windows%20%7C%20Linux-4B5563">
@@ -108,7 +108,7 @@
 │   ├── 📅 Цитата дня                  tool_quote        ✅🔗 /quote
 │   ├── 🧠 Случайный факт              tool_fact         ✅🔗 /fact
 │   └── ❓ Стесняюсь спросить          faq_ask_admin     💤🔗 /anon
-└── 🏆 Лидеры                          menu_leaders      ❌
+└── 🏆 Лидеры                          menu_leaders      ✅🔗 /leaderboard
 ```
 
 <a name="code"></a>
@@ -142,9 +142,7 @@ data/
 Обработчики — `handlers/`, системная часть — `system/`.
 База (кэш медиа, пользователи, рейтинг) — `state/bot_state.db`.
 Диспетчер карточек — `handlers/logic/stubs.py` (текстов там нет).
-```
-Обработчики — `handlers/`, системная часть — `system/`.
-База (кэш медиа, пользователи, рейтинг) — `state/bot_state.db`.
+Демо-данные для рейтинга — `python scripts/seed_demo.py seed|clean|show`.
 
 Клавиатуры разложены по разделам, как и тексты:
 
@@ -155,6 +153,7 @@ services/keyboards/
 ├── docs.py         документы: меню, карточки, ветки пропуска
 ├── resources.py    ресурсы: меню, ЦОС и софт
 ├── about.py        «О боте», «Разработчики»
+├── leaders.py      лидеры: топ, правила, ввод имени
 ├── common.py       общие кнопки возврата
 ├── navigation.py   карта: корпуса, этажи, аудитории, площадки
 ├── site.py         «Сайт» и его ветки
@@ -189,7 +188,7 @@ ADMIN_GROUP_ID=id_группы_для_анонимных_вопросов
 Запуск:
 
 ```bash
-python system/main.py
+python -m system.main
 ```
 
 <a name="commands"></a>

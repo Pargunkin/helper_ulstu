@@ -174,7 +174,7 @@ async def handle_admin_reply(message: types.Message) -> None:
         reply_text = ANON_REPLY_MEDIA
 
     try:
-        sent_reply = await message.bot.send_message(
+        await message.bot.send_message(
             chat_id=student_id,
             text=ANON_REPLY.format(reply=reply_text),
             reply_markup=get_read_button(),

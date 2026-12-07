@@ -21,6 +21,10 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="readme.md" />
+    <Content Include="requirements.txt" />
+    <Content Include=".env.example" />
+    <Content Include="data\teachers.json" />
     <Compile Include="data\emoji.py" />
     <Compile Include="data\teachers\__init__.py" />
     <Compile Include="data\teachers\data.py" />
