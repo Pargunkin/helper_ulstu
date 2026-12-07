@@ -68,12 +68,14 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
 
     hour_key = f"anon_hour:{reputation.now().strftime('%Y-%m-%dT%H')}"
     if not reputation.consume(user_id, hour_key, 1):
+        await state.clear()
         await safe_delete(message)
         await send_text_menu(message, ANON_LIMIT_REACHED, get_back_menu())
         return
 
     if not reputation.consume(user_id, "anon_day", 3):
         reputation.refund(user_id, hour_key)
+        await state.clear()
         await safe_delete(message)
         await send_text_menu(message, ANON_LIMIT_REACHED, get_back_menu())
         return
