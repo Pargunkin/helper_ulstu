@@ -4,7 +4,14 @@
 """
 
 import random
-from datetime import date, datetime, time
+from datetime import datetime, time
+
+from services.reputation import now as samara_now, today as samara_today
+
+
+def samara_today_date():
+    """Дата по Самаре (UTC+4)."""
+    return datetime.fromisoformat(samara_today())
 
 # (номер пары, начало, конец) — проверь время под свой корпус
 PAIRS: tuple[tuple[int, str, str], ...] = (
@@ -141,8 +148,8 @@ def schedule_text(with_breaks: bool = False) -> str:
             _, next_start, _ = pairs[index + 1]
             minutes = int(
                 (
-                    datetime.combine(date.today(), next_start)
-                    - datetime.combine(date.today(), end)
+                    datetime.combine(samara_today_date(), next_start)
+                    - datetime.combine(samara_today_date(), end)
                 ).total_seconds()
                 // 60
             )
@@ -165,7 +172,7 @@ def _format_left(delta_seconds: int) -> str:
 
 
 def status_text(now: datetime | None = None) -> str:
-    now = now or datetime.now()
+    now = now or samara_now()
     clock = now.time()
 
     if now.month in (6, 7, 8):

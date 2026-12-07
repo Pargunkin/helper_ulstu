@@ -2,6 +2,7 @@ from aiogram import F, Router, types
 from aiogram.exceptions import TelegramBadRequest
 
 from data.faq import FAQ_TEXTS
+from data.menu import STUB_FALLBACK_TEXT
 from data.faq.wifi_guide import WIFI_GUIDES
 from services.wifi_guide import guide_menu_text, step_text
 from services.keyboards import (
@@ -29,7 +30,7 @@ router = Router()
 
 @router.callback_query(F.data.startswith("faq_"), F.message.chat.type == "private")
 async def process_faq_item(callback: types.CallbackQuery):
-    answer_text = FAQ_TEXTS[callback.data]
+    answer_text = FAQ_TEXTS.get(callback.data, STUB_FALLBACK_TEXT)
 
     await delete_previous_bot_message(callback.bot, callback.message.chat.id)
 

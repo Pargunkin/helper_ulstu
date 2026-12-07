@@ -66,9 +66,13 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
         return
 
     hour_key = f"anon_hour:{reputation.now().strftime('%Y-%m-%dT%H')}"
-    if not reputation.consume(user_id, hour_key, 1) or not reputation.consume(
-        user_id, "anon_day", 3
-    ):
+    if not reputation.consume(user_id, hour_key, 1):
+        await safe_delete(message)
+        await send_text_menu(message, ANON_LIMIT_REACHED, get_back_menu())
+        return
+
+    if not reputation.consume(user_id, "anon_day", 3):
+        reputation.refund(user_id, hour_key)
         await safe_delete(message)
         await send_text_menu(message, ANON_LIMIT_REACHED, get_back_menu())
         return
@@ -96,9 +100,19 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
 
         return
 
-    bot_state.anon_threads[group_msg.message_id] = user_id
-    bot_state.anon_created[group_msg.message_id] = int(time.time())
-    bot_state.anon_replies[group_msg.message_id] = []
+    try:
+        bot_state.anon_threads[group_msg.message_id] = user_id
+        bot_state.anon_created[group_msg.message_id] = int(time.time())
+        bot_state.anon_replies[group_msg.message_id] = []
+    except Exception:
+        logging.exception("Не удалось сохранить тред анонимного вопроса")
+        reputation.refund(user_id, hour_key)
+        reputation.refund(user_id, "anon_day")
+        await message.answer(
+            ANON_SERVER_ERROR, disable_web_page_preview=True
+        )
+        return
+
     try:
         reputation.add_points(user_id, 3)
     except Exception:
@@ -165,7 +179,6 @@ async def handle_admin_reply(message: types.Message) -> None:
             text=ANON_REPLY.format(reply=reply_text),
             reply_markup=get_read_button(),
         )
-        bot_state.last_messages[student_id] = sent_reply.message_id
     except Exception:
         logging.exception("Не удалось отправить ответ разработчика пользователю.")
         try:
@@ -200,7 +213,8 @@ async def handle_admin_reply(message: types.Message) -> None:
 )
 async def process_anon_read(callback: types.CallbackQuery) -> None:
     await safe_delete(callback.message)
-    bot_state.last_messages.pop(callback.from_user.id, None)
+    if bot_state.last_messages.get(callback.from_user.id) == callback.message.message_id:
+        bot_state.last_messages.pop(callback.from_user.id, None)
 
     try:
         await callback.answer(ANON_READ_DONE)

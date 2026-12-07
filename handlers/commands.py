@@ -1,4 +1,5 @@
 import html
+import html
 import logging
 import random
 import re
@@ -43,6 +44,7 @@ from services.keyboards import (
 )
 from services.utils import (
     cooldown_left,
+    cooldown_reset,
     delete_previous_bot_message,
     safe_answer,
     safe_delete,
@@ -51,6 +53,11 @@ from system import config
 from state import storage as bot_state
 
 router = Router()
+
+
+class CityNotFound(Exception):
+    """Город не найден геокодером — отдельная ветка без общего текста ошибки."""
+
 
 
 @router.message(Command("about"), F.chat.type == "private")
@@ -215,33 +222,43 @@ async def cmd_bell(message: types.Message):
 @router.message(Command("weather"), F.chat.type == "private")
 async def cmd_weather(message: types.Message):
     args = message.text.split(maxsplit=1)
-    city = args[1].strip() if len(args) > 1 else None
+    city = args[1].strip()[:60] if len(args) > 1 else None
+    city = city or None
 
     await safe_delete(message)
-    await _weather_flow(message, city, from_command=True)
+    await _weather_flow(
+        message, city, from_command=True, user_id=message.from_user.id
+    )
 
 
 @router.callback_query(F.data == "tool_weather_near", F.message.chat.type == "private")
 async def process_weather_near(callback: types.CallbackQuery):
-    await _weather_flow(callback.message, None, from_command=False)
+    await _weather_flow(
+        callback.message, None, from_command=False, user_id=callback.from_user.id
+    )
     await safe_answer(callback)
 
 
 @router.callback_query(F.data == "weather_now_command", F.message.chat.type == "private")
 async def process_weather_now_command(callback: types.CallbackQuery):
-    await _weather_flow(callback.message, None, from_command=True)
+    await _weather_flow(
+        callback.message, None, from_command=True, user_id=callback.from_user.id
+    )
     await safe_answer(callback)
 
 
 async def _weather_flow(
-    message: types.Message, city: str | None, *, from_command: bool
+    message: types.Message,
+    city: str | None,
+    *,
+    from_command: bool,
+    user_id: int,
 ) -> None:
     """Погода: city=None — около УлГТУ, иначе — по названию города."""
     is_default = city is None
 
-    user = message.from_user
-    if user is not None:
-        left = cooldown_left(user.id, "weather", 30)
+    if user_id is not None:
+        left = cooldown_left(user_id, "weather", 30)
         if left:
             await delete_previous_bot_message(message.bot, message.chat.id)
             sent_message = await message.answer(
@@ -263,7 +280,7 @@ async def _weather_flow(
         )
     else:
         wait_msg = await message.answer(
-            weather_texts.WAIT_CITY.format(city=city),
+            weather_texts.WAIT_CITY.format(city=html.escape(city)),
             disable_web_page_preview=True,
         )
 
@@ -284,7 +301,7 @@ async def _weather_flow(
             ) as geo_response:
                 geo_data = await geo_response.json()
                 if not geo_data.get('results'):
-                    raise Exception(weather_texts.CITY_NOT_FOUND.format(city=city))
+                    raise Exception(weather_texts.CITY_NOT_FOUND.format(city=html.escape(city)))
                 location = geo_data['results'][0]
                 lat, lon = location['latitude'], location['longitude']
                 resolved_name = location['name']
@@ -308,7 +325,7 @@ async def _weather_flow(
         wind_ms = float(wind_kmh) / 3.6
 
         text = weather_texts.RESULT.format(
-            name=resolved_name,
+            name=html.escape(resolved_name),
             description=description,
             temp=current["temperature_2m"],
             feels=current["apparent_temperature"],
@@ -323,6 +340,26 @@ async def _weather_flow(
             reply_markup=(
                 get_weather_command_keyboard() if from_command
                 else get_weather_result_keyboard()
+            ),
+            disable_web_page_preview=True,
+        )
+        bot_state.last_messages[message.chat.id] = sent_message.message_id
+
+    except CityNotFound as error:
+        try:
+            await wait_msg.delete()
+        except Exception:
+            logging.debug("Не удалось удалить сообщение ожидания погоды.")
+
+        cooldown_reset(user_id, "weather")
+        await delete_previous_bot_message(message.bot, message.chat.id)
+        sent_message = await message.answer(
+            text=weather_texts.CITY_NOT_FOUND.format(
+                city=html.escape(str(error))
+            ),
+            reply_markup=(
+                get_weather_error_command_keyboard() if from_command
+                else get_weather_error_keyboard()
             ),
             disable_web_page_preview=True,
         )

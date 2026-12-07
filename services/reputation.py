@@ -108,7 +108,7 @@ def get(user_id: int) -> dict | None:
         "display_name": row[2],
         "is_public": bool(row[3]),
         "points": row[4],
-        "streak": row[5],
+        "streak": _live_streak(row[5], row[6]),
         "last_day": row[6],
         "name_custom": bool(row[7]),
     }
@@ -195,6 +195,15 @@ def add_points(user_id: int, points: int) -> None:
         _bump_points(conn, user_id, points)
 
 
+def _live_streak(streak: int, last_day: str | None) -> int:
+    """Серия «сгорает», если пользователь не заходил вчера или сегодня."""
+    if not streak or not last_day:
+        return streak or 0
+    current = today()
+    yesterday = (date.fromisoformat(current) - timedelta(days=1)).isoformat()
+    return streak if last_day in (current, yesterday) else 0
+
+
 def register_day(user_id: int, day: str | None = None) -> tuple[int, int]:
     """Первое действие дня: +5 очков и бонус серии.
 
@@ -264,7 +273,7 @@ def rank(user_id: int) -> int | None:
 def top(limit: int, offset: int = 0) -> list[dict]:
     """Топ публичных пользователей по очкам."""
     rows = _conn().execute(
-        "SELECT user_id, username, display_name, points, streak, is_public, name_custom "
+        "SELECT user_id, username, display_name, points, streak, is_public, last_day, name_custom "
         "FROM users WHERE points > 0 "
         "ORDER BY points DESC, user_id ASC LIMIT ? OFFSET ?",
         (limit, offset),
@@ -275,9 +284,9 @@ def top(limit: int, offset: int = 0) -> list[dict]:
             "username": r[1],
             "display_name": r[2],
             "points": r[3],
-            "streak": r[4],
+            "streak": _live_streak(r[4], r[6]),
             "is_public": bool(r[5]),
-            "name_custom": bool(r[6]),
+            "name_custom": bool(r[7]),
         }
         for r in rows
     ]
@@ -285,22 +294,26 @@ def top(limit: int, offset: int = 0) -> list[dict]:
 
 def top_by_streak() -> dict | None:
     """Лучший по серии дней, независимо от очков."""
-    row = _conn().execute(
-        "SELECT user_id, username, display_name, points, streak, is_public, name_custom "
+    rows = _conn().execute(
+        "SELECT user_id, username, display_name, points, streak, is_public, last_day, name_custom "
         "FROM users WHERE streak > 0 "
-        "ORDER BY streak DESC, points DESC LIMIT 1"
-    ).fetchone()
-    if row is None:
-        return None
-    return {
-        "user_id": row[0],
-        "username": row[1],
-        "display_name": row[2],
-        "points": row[3],
-        "streak": row[4],
-        "is_public": bool(row[5]),
-        "name_custom": bool(row[6]),
-    }
+        "ORDER BY streak DESC, points DESC LIMIT 20"
+    ).fetchall()
+
+    for row in rows:
+        streak = _live_streak(row[4], row[6])
+        if streak <= 0:
+            continue
+        return {
+            "user_id": row[0],
+            "username": row[1],
+            "display_name": row[2],
+            "points": row[3],
+            "streak": streak,
+            "is_public": bool(row[5]),
+            "name_custom": bool(row[7]),
+        }
+    return None
 
 
 def ranked_count() -> int:

@@ -71,3 +71,8 @@ def cooldown_left(key_id: int, name: str, seconds: float) -> int:
         return int(left) + 1
     _cooldowns[(key_id, name)] = now
     return 0
+
+
+def cooldown_reset(key_id: int, name: str) -> None:
+    """Снимает кулдаун (например, если запрос не дошёл до сервиса)."""
+    _cooldowns.pop((key_id, name), None)

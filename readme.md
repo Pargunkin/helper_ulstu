@@ -176,7 +176,7 @@ python -m venv .venv
 .venv\Scripts\activate        # Windows
 source .venv/bin/activate     # Linux / macOS
 
-pip install aiogram aiohttp
+pip install -r requirements.txt
 ```
 
 Создай `.env` рядом с `readme.md`:

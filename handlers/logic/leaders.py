@@ -172,7 +172,10 @@ async def process_leaders_menu(callback: types.CallbackQuery, state: FSMContext)
 
 
 @router.callback_query(F.data.startswith("leaders_page_"), F.message.chat.type == "private")
-async def process_leaders_page(callback: types.CallbackQuery) -> None:
+async def process_leaders_page(
+    callback: types.CallbackQuery, state: FSMContext
+) -> None:
+    await state.clear()
     raw = callback.data.removeprefix("leaders_page_")
     page = int(raw) if raw.isascii() and raw.isdecimal() else 0
     await _show(callback.message, callback.from_user.id, page)
@@ -203,7 +206,10 @@ async def process_rename_save(message: types.Message, state: FSMContext) -> None
 
 
 @router.callback_query(F.data == "leaders_rules", F.message.chat.type == "private")
-async def process_leaders_rules(callback: types.CallbackQuery) -> None:
+async def process_leaders_rules(
+    callback: types.CallbackQuery, state: FSMContext
+) -> None:
+    await state.clear()
     await send_text_menu(callback.message, LEADERS_RULES_TEXT, get_rules_keyboard())
     await safe_answer(callback)
 
