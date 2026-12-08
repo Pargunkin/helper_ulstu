@@ -307,7 +307,7 @@ async def _weather_flow(
         wind_ms = float(wind_kmh) / 3.6
 
         text = weather_texts.RESULT.format(
-            name=html.escape(resolved_name),
+            name=resolved_name if is_default else html.escape(resolved_name),
             description=description,
             temp=current["temperature_2m"],
             feels=current["apparent_temperature"],
