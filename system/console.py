@@ -361,7 +361,7 @@ def _static_logo() -> str:
 
 
 PANEL_WIDTH = LOGO_WIDTH + 7
-BOT_VERSION = "1.0.0"
+BOT_VERSION = "1.0.0, релиз"
 STATUS_BAR_ENABLED = True
 
 LABEL_COLOR = "\033[38;2;130;140;170m"
@@ -780,7 +780,7 @@ class StatusBar:
         if memory is not None:
             segments.append(self._segment("RAM", f"{memory:.0f}MB"))
 
-        version_short = BOT_VERSION.split(" ")[0]
+        version_short = BOT_VERSION.split(" ")[0].rstrip(",")
         right_variants = [
             f"{rgb(0.55, 0.7)}{Colors.BOLD}ULSTU Helper{BAR_RESET} "
             f"{LABEL_COLOR}v{version_short}{BAR_RESET}",
