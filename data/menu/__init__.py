@@ -1,3 +1,3 @@
 """Тексты меню: главное, «Я — первокурсник», инструменты, фолбэк."""
 
-from data.menu.texts import *  # noqa: F401,F403
+from data.menu.texts import *

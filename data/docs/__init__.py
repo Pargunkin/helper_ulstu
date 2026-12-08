@@ -1,3 +1,3 @@
 """Документы: воинский учёт, справка для физры, потеря пропуска и студенческого."""
 
-from data.docs.texts import *  # noqa: F401,F403
+from data.docs.texts import *
