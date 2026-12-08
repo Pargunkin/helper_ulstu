@@ -22,7 +22,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Content Include="readme.md" />
-    <Content Include="requirements.txt" />
     <Content Include=".env.example" />
     <Content Include="data\teachers.json" />
     <Compile Include="data\emoji.py" />

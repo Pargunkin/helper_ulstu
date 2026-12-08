@@ -211,10 +211,8 @@ python -m venv .venv
 .venv\Scripts\activate        # Windows
 source .venv/bin/activate     # Linux / macOS
 
-pip install -r requirements.txt
+pip install aiogram==3.31.0 aiohttp==3.14.5
 ```
-
-Зависимости зафиксированы в `requirements.txt`: `aiogram==3.31.0`, `aiohttp==3.14.5`.
 
 ### 2. Что подключить
 
