@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Трейлер Студпомощника">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15151f"/>
+      <stop offset="1" stop-color="#0b0b10"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#00e6ff"/>
+      <stop offset="1" stop-color="#7a5cff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect x="40" y="40" width="1200" height="640" rx="28" fill="none" stroke="#2a2a3a" stroke-width="2"/>
+  <circle cx="640" cy="330" r="86" fill="url(#accent)" opacity="0.92"/>
+  <polygon points="615,285 615,375 700,330" fill="#0b0b10"/>
+  <text x="640" y="490" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="700" fill="#ffffff" letter-spacing="6">ТРЕЙЛЕР</text>
+  <text x="640" y="545" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#9aa0b5">Студпомощник</text>
+</svg>
