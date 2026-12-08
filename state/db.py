@@ -28,7 +28,6 @@ def _migrate() -> None:
     try:
         DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-        # переносим закоммиченные данные из WAL обратно в основной файл
         try:
             legacy = sqlite3.connect(str(LEGACY_PATH))
             legacy.execute("PRAGMA wal_checkpoint(TRUNCATE);")

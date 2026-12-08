@@ -99,7 +99,6 @@ async def process_faq_item(callback: types.CallbackQuery):
     await safe_answer(callback)
 
 
-# ── Пошаговая инструкция по Wi-Fi ──
 
 
 async def _show_guide_view(callback: types.CallbackQuery, text: str, keyboard) -> None:

@@ -175,7 +175,6 @@ def get_place_keyboard():
 
 
 
-# Меню раздела «Навигация»
 def get_navigation_menu():
     kb = [
         [

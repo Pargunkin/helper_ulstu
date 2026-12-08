@@ -12,7 +12,7 @@ from data.bells import status_text
 from data.teachers import MIN_QUERY, people_count, search as search_teachers
 from data.emoji import ICON_TOOLS
 from data.developers import DEVELOPERS_TEXT
-from data.facts import FACT_EMOJIS, FACT_TEMPLATE, FACTS
+from data.facts import FACT_TEMPLATE, FACTS
 from data.greetings import (
     GOODBYE,
     GOODBYE_REPLY,
@@ -111,8 +111,6 @@ async def cmd_quote(message: types.Message):
 
 @router.message(Command("fact"), F.chat.type == "private")
 async def cmd_fact(message: types.Message):
-
-    emojis = FACT_EMOJIS
 
     fact = random.choice(FACTS)
     random_emoji_id, fallback_emoji = random.choice(QUOTE_EMOJIS)
@@ -281,6 +279,8 @@ async def _weather_flow(
                     "format": "json",
                 },
             ) as geo_response:
+                if geo_response.status != 200:
+                    raise Exception(weather_texts.SERVICE_UNAVAILABLE)
                 geo_data = await geo_response.json()
                 if not geo_data.get('results'):
                     raise CityNotFound(city)

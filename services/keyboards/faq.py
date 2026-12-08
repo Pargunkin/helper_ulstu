@@ -211,7 +211,6 @@ def get_faq_study_places_keyboard():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 
-# Меню вопросов
 def get_faq_menu():
     kb = [
         [

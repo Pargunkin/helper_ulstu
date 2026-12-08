@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
     username     TEXT,
     display_name TEXT,
     is_public    INTEGER NOT NULL DEFAULT 0,
+    onboarded    INTEGER NOT NULL DEFAULT 0,
     points       INTEGER NOT NULL DEFAULT 0,
     streak       INTEGER NOT NULL DEFAULT 0,
     last_day     TEXT,
@@ -52,6 +53,7 @@ def _conn() -> sqlite3.Connection:
         for column, definition in (
             ("consent_decided", "INTEGER NOT NULL DEFAULT 0"),
             ("name_custom", "INTEGER NOT NULL DEFAULT 0"),
+            ("onboarded", "INTEGER NOT NULL DEFAULT 0"),
         ):
             if column not in existing:
                 conn.execute(
@@ -61,12 +63,20 @@ def _conn() -> sqlite3.Connection:
                     conn.execute(
                         "UPDATE users SET consent_decided = 1 WHERE is_public = 1"
                     )
+                elif column == "onboarded":
+                    conn.execute("UPDATE users SET onboarded = 1")
         conn.commit()
         _local.conn = conn
     return conn
 
 
-# Самара — UTC+4, перехода на летнее время нет.
+def close() -> None:
+    conn = getattr(_local, "conn", None)
+    if conn is not None:
+        conn.close()
+        _local.conn = None
+
+
 SAMARA_TZ = timezone(timedelta(hours=4))
 
 
@@ -87,7 +97,7 @@ def touch(user_id: int, username: str | None, display_name: str | None) -> None:
         conn.execute(
             "INSERT INTO users (user_id, username, display_name) VALUES (?, ?, ?) "
             "ON CONFLICT(user_id) DO UPDATE SET "
-            "username = COALESCE(excluded.username, users.username), "
+            "username = excluded.username, "
             "display_name = CASE WHEN users.name_custom = 1 "
             "THEN users.display_name "
             "ELSE COALESCE(excluded.display_name, users.display_name) END",
@@ -142,6 +152,28 @@ def set_display_name(user_id: int, name: str) -> None:
             "ON CONFLICT(user_id) DO UPDATE SET "
             "display_name = excluded.display_name, name_custom = 1, consent_decided = 1",
             (user_id, name),
+        )
+
+
+ONBOARDING_NEW = 0
+ONBOARDING_DONE = 1
+ONBOARDING_WARNED = 2
+
+
+def onboarding_status(user_id: int) -> int:
+    row = _conn().execute(
+        "SELECT onboarded FROM users WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    return row[0] if row else ONBOARDING_NEW
+
+
+def set_onboarding_status(user_id: int, status: int) -> None:
+    conn = _conn()
+    with conn:
+        conn.execute(
+            "INSERT INTO users (user_id, onboarded) VALUES (?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET onboarded = excluded.onboarded",
+            (user_id, status),
         )
 
 
@@ -300,7 +332,7 @@ def top_by_streak() -> dict | None:
     row = _conn().execute(
         "SELECT user_id, username, display_name, points, streak, is_public, last_day, name_custom "
         "FROM users WHERE streak > 0 AND last_day IN (?, ?) "
-        "ORDER BY streak DESC, points DESC LIMIT 1",
+        "ORDER BY streak DESC, points DESC, user_id ASC LIMIT 1",
         (today_str, yesterday),
     ).fetchone()
     if row is None:

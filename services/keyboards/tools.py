@@ -148,7 +148,6 @@ def get_weather_command_keyboard():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 
-# Меню инструментов
 def get_tools_menu():
     kb = [
         [

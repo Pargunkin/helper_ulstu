@@ -16,17 +16,31 @@ from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import Update
 
+from data.menu import MAIN_MENU_TEXT
+from data.onboarding.texts import ONBOARDING_TEXT
 from services import reputation
+from services.cache import close as close_media_cache
 from services.weather_client import close_session as close_weather
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 
-from services.utils import cleanup_cooldowns, cooldown_left
+from services.keyboards import get_onboarding_keyboard
+from services.utils import (
+    cleanup_cooldowns,
+    cooldown_left,
+    delete_previous_bot_message,
+    safe_answer,
+    safe_delete,
+)
+from state import storage as app_state
 from state.storage import close_db as close_bot_storage, purge_old_anon
 from system import config
 from handlers.anon import router as anon_router
 from handlers.commands import router as commands_router
+from handlers.logic.common import send_main_menu
 from system.console import (
     ColorFormatter,
+    DropGroupUpdateLogsFilter,
+    SUPPRESS_UPDATE_LOG,
     StatsFilter,
     StatusBar,
     play_banner,
@@ -46,6 +60,7 @@ def configure_logging() -> None:
 
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(ColorFormatter())
+    console_handler.addFilter(DropGroupUpdateLogsFilter())
     console_handler.addFilter(StatsFilter())
     logger.addHandler(console_handler)
 
@@ -56,7 +71,30 @@ class IgnoreGroupSpamMiddleware(BaseMiddleware):
     def __init__(self, admin_group_id: int) -> None:
         self.admin_group_id = admin_group_id
 
+    @staticmethod
+    def _chat_id(event: Update) -> int | None:
+        for attribute in (
+            "message",
+            "edited_message",
+            "callback_query",
+            "channel_post",
+            "edited_channel_post",
+        ):
+            obj = getattr(event, attribute, None)
+            if obj is None:
+                continue
+            chat = getattr(obj, "chat", None)
+            if chat is None:
+                nested = getattr(obj, "message", None)
+                chat = getattr(nested, "chat", None)
+            if chat is not None:
+                return chat.id
+        return None
+
     async def __call__(self, handler, event: Update, data: dict):
+        if self._chat_id(event) == self.admin_group_id:
+            SUPPRESS_UPDATE_LOG.set(True)
+
         message = event.message
 
         if (
@@ -89,6 +127,8 @@ class ErrorAlertMiddleware(BaseMiddleware):
 
     @staticmethod
     def _is_benign(exception: Exception) -> bool:
+        if isinstance(exception, TelegramForbiddenError):
+            return True
         if not isinstance(exception, TelegramBadRequest):
             return False
         text = str(exception).lower()
@@ -112,8 +152,7 @@ class ErrorAlertMiddleware(BaseMiddleware):
         except Exception as exception:
             if self._is_benign(exception):
                 logging.debug("Ожидаемая ошибка Telegram: %s", exception)
-                raise
-            logging.error("Необработанная ошибка", exc_info=exception)
+                return None
             if not cooldown_left(0, "error_alert", 60):
                 task = asyncio.create_task(self._send_alert(exception))
                 _alert_tasks.add(task)
@@ -157,6 +196,84 @@ class ReputationMiddleware(BaseMiddleware):
         return await handler(event, data)
 
 
+class OnboardingMiddleware(BaseMiddleware):
+
+    def __init__(self, bot: Bot) -> None:
+        self.bot = bot
+        self._locks: dict[int, asyncio.Lock] = {}
+
+    async def __call__(self, handler, event: Update, data: dict):
+        message = event.message
+        callback = event.callback_query
+
+        if message is not None:
+            user = message.from_user
+            chat = message.chat
+        elif callback is not None:
+            user = callback.from_user
+            chat = callback.message.chat if callback.message else None
+        else:
+            return await handler(event, data)
+
+        if user is None or user.is_bot or chat is None or chat.type != "private":
+            return await handler(event, data)
+
+        lock = self._locks.setdefault(chat.id, asyncio.Lock())
+        async with lock:
+            return await self._process(
+                handler, event, data, user, chat, message, callback
+            )
+
+    async def _process(self, handler, event, data, user, chat, message, callback):
+        status = reputation.onboarding_status(user.id)
+        if status == reputation.ONBOARDING_DONE:
+            return await handler(event, data)
+
+        if status == reputation.ONBOARDING_WARNED:
+            if callback is not None and callback.data == "onboarding_done":
+                await self._finish(callback)
+                return None
+
+            if callback is not None:
+                await safe_answer(callback)
+            elif message is not None:
+                await safe_delete(message)
+            await self._send_warning(chat.id)
+            return None
+
+        reputation.touch(user.id, user.username, user.full_name)
+        reputation.set_onboarding_status(
+            user.id, reputation.ONBOARDING_WARNED
+        )
+
+        if message is not None:
+            await safe_delete(message)
+
+        await self._send_warning(chat.id)
+
+        if callback is not None:
+            await safe_answer(callback)
+        return None
+
+    async def _send_warning(self, chat_id: int) -> None:
+        await delete_previous_bot_message(self.bot, chat_id)
+        sent = await self.bot.send_message(
+            chat_id=chat_id,
+            text=ONBOARDING_TEXT,
+            reply_markup=get_onboarding_keyboard(),
+        )
+        app_state.last_messages[chat_id] = sent.message_id
+
+    async def _finish(self, callback) -> None:
+        reputation.set_onboarding_status(
+            callback.from_user.id, reputation.ONBOARDING_DONE
+        )
+        await safe_answer(callback)
+        if callback.message is None:
+            return
+        await send_main_menu(callback.message, MAIN_MENU_TEXT)
+
+
 class ExitAnonOnCommandMiddleware(BaseMiddleware):
     """Любая команда, кроме /anon, сбрасывает FSM (и выходит из анонимного режима).
 
@@ -195,6 +312,7 @@ async def main() -> None:
     )
 
     dispatcher.update.outer_middleware(ErrorAlertMiddleware(bot, settings.admin_group_id))
+    dispatcher.update.outer_middleware(OnboardingMiddleware(bot))
     dispatcher.message.outer_middleware(ReputationMiddleware())
     dispatcher.callback_query.outer_middleware(ClearStaleStateMiddleware())
     dispatcher.callback_query.outer_middleware(ReputationMiddleware())
@@ -207,7 +325,10 @@ async def main() -> None:
 
     async def periodic_cleanup() -> None:
         while True:
-            await asyncio.sleep(24 * 3600)
+            try:
+                await asyncio.sleep(24 * 3600)
+            except asyncio.CancelledError:
+                return
             try:
                 purge_old_anon()
                 cleanup_cooldowns()
@@ -240,11 +361,16 @@ async def main() -> None:
         try:
             await status_bar.stop()
         except asyncio.CancelledError:
-            # Ctrl+C во время остановки панели не должен мешать cleanup.
             pass
         cleanup_task.cancel()
+        try:
+            await cleanup_task
+        except asyncio.CancelledError:
+            pass
         await close_weather()
         close_bot_storage()
+        close_media_cache()
+        reputation.close()
         await bot.session.close()
 
 

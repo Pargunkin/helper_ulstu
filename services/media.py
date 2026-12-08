@@ -3,11 +3,26 @@
 import logging
 
 from aiogram import types
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import FSInputFile
 
 from services.cache import MEDIA_CACHE
 from services.utils import delete_previous_bot_message
 from state import storage as app_state
+
+_STALE_FILE_ID_MARKERS = (
+    "wrong file identifier",
+    "wrong remote file identifier",
+    "file is not found",
+    "file reference",
+)
+
+
+def _is_stale_file_id(error: Exception) -> bool:
+    if not isinstance(error, TelegramBadRequest):
+        return False
+    text = str(error).lower()
+    return any(marker in text for marker in _STALE_FILE_ID_MARKERS)
 
 
 async def send_cached_photo(
@@ -29,7 +44,9 @@ async def send_cached_photo(
                     reply_markup=keyboard,
                 )
                 logging.debug("[CACHE] Файл '%s' отправлен из кэша.", filename)
-            except Exception:
+            except Exception as error:
+                if not _is_stale_file_id(error):
+                    raise
                 logging.warning(
                     "[CACHE] file_id для '%s' устарел, перезагружаю файл.", filename
                 )
@@ -74,7 +91,9 @@ async def send_cached_album(
                     ]
                 )
                 logging.debug("[CACHE] Альбом отправлен из кэша.")
-            except Exception:
+            except Exception as error:
+                if not _is_stale_file_id(error):
+                    raise
                 logging.warning(
                     "[CACHE] Устаревшие file_id в альбоме, перезагружаю с диска."
                 )
@@ -136,7 +155,9 @@ async def send_cached_video(
                     reply_markup=keyboard,
                 )
                 logging.debug("[CACHE] Видео '%s' отправлено из кэша.", filename)
-            except Exception:
+            except Exception as error:
+                if not _is_stale_file_id(error):
+                    raise
                 logging.warning(
                     "[CACHE] file_id для '%s' устарел, перезагружаю видео.", filename
                 )

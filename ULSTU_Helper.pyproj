@@ -22,6 +22,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Content Include="readme.md" />
+    <Content Include="requirements.txt" />
     <Content Include=".env.example" />
     <Content Include="data\teachers.json" />
     <Compile Include="data\emoji.py" />
@@ -39,6 +40,8 @@
     <Compile Include="data\docs\texts.py" />
     <Compile Include="data\leaders\__init__.py" />
     <Compile Include="data\leaders\texts.py" />
+    <Compile Include="data\onboarding\__init__.py" />
+    <Compile Include="data\onboarding\texts.py" />
     <Compile Include="data\resources\__init__.py" />
     <Compile Include="data\resources\texts.py" />
     <Compile Include="data\site\__init__.py" />
@@ -87,6 +90,7 @@
     <Compile Include="services\keyboards\main.py" />
     <Compile Include="services\keyboards\anon.py" />
     <Compile Include="services\keyboards\leaders.py" />
+    <Compile Include="services\keyboards\onboarding.py" />
     <Compile Include="services\keyboards\faq.py" />
     <Compile Include="services\keyboards\navigation.py" />
     <Compile Include="services\keyboards\tools.py" />
@@ -103,7 +107,6 @@
     <Compile Include="handlers\logic\fallback.py" />
     <Compile Include="handlers\logic\navigation.py" />
     <Compile Include="handlers\logic\stubs.py" />
-    <Compile Include="scripts\seed_demo.py" />
     <Compile Include="system\main.py" />
     <Compile Include="state\db.py" />
     <Compile Include="state\storage.py" />
@@ -126,13 +129,13 @@
     <Folder Include="data\navigation\" />
     <Folder Include="data\docs\" />
     <Folder Include="data\leaders\" />
+    <Folder Include="data\onboarding\" />
     <Folder Include="data\resources\" />
     <Folder Include="data\site\" />
     <Folder Include="data\student\" />
     <Folder Include="handlers\logic\" />
     <Folder Include="services\keyboards\" />
     <Folder Include="state\" />
-    <Folder Include="scripts\" />
     <Folder Include="services\" />
     <Folder Include="system\" />
   </ItemGroup>

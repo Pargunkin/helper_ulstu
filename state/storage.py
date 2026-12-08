@@ -58,9 +58,6 @@ def close_db() -> None:
         _local.conn = None
 
 
-# ──────────────────────────────────────────────────────────────────────
-# Dict-совместимый класс
-# ──────────────────────────────────────────────────────────────────────
 
 
 class SQLiteDict:
@@ -80,7 +77,6 @@ class SQLiteDict:
             (self.namespace, key),
         ).fetchone()
 
-    # ── чтение ──
 
     def get(self, key: int, default=None) -> int | list[int] | None:
         row = self._fetchone(key)
@@ -92,7 +88,7 @@ class SQLiteDict:
         try:
             return int(raw)
         except ValueError:
-            return raw  # для bool-совместимых значений (True/False)
+            return raw
 
     def __getitem__(self, key: int) -> int | list[int]:
         val = self.get(key)
@@ -103,7 +99,6 @@ class SQLiteDict:
     def __contains__(self, key: int) -> bool:
         return self._fetchone(key) is not None
 
-    # ── запись ──
 
     def __setitem__(self, key: int, value: int | list[int] | bool) -> None:
         serialized = json.dumps(value) if isinstance(value, list) else str(int(value) if isinstance(value, bool) else value)
@@ -122,7 +117,6 @@ class SQLiteDict:
         ).fetchall()
         return [row["key"] for row in rows]
 
-    # ── удаление ──
 
     def pop(self, key: int, default=None) -> int | list[int] | None:
         val = self.get(key)
@@ -137,9 +131,6 @@ class SQLiteDict:
         return val
 
 
-# ──────────────────────────────────────────────────────────────────────
-# Экземпляры — полная замена старым глобальным dict-ам
-# ──────────────────────────────────────────────────────────────────────
 
 last_messages = SQLiteDict("last_messages")
 anon_threads = SQLiteDict("anon_threads")
@@ -154,7 +145,6 @@ def purge_old_anon(days: int = 30) -> int:
     limit = time.time() - days * 86400
     removed = 0
 
-    # треды, созданные до появления отметок времени, считаем новыми
     tracked = set(anon_created.keys())
     for key in anon_threads.keys():
         if key not in tracked:

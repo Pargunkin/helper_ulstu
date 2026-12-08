@@ -13,7 +13,6 @@ def samara_today_date():
     """Дата по Самаре (UTC+4)."""
     return datetime.fromisoformat(samara_today())
 
-# (номер пары, начало, конец) — проверь время под свой корпус
 PAIRS: tuple[tuple[int, str, str], ...] = (
     (1, "08:30", "09:50"),
     (2, "10:00", "11:20"),
@@ -112,7 +111,6 @@ def _break_emojis(count: int) -> list[tuple[str, str]]:
         return []
     if count <= len(FOOD_EMOJI):
         return random.sample(FOOD_EMOJI, count)
-    # если перемен больше, чем эмодзи — перемешиваем и идём по кругу
     pool = list(FOOD_EMOJI)
     random.shuffle(pool)
     return [pool[index % len(pool)] for index in range(count)]

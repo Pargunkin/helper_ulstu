@@ -12,6 +12,7 @@ import time
 import unicodedata
 import zlib
 from collections import deque
+from contextvars import ContextVar
 from datetime import datetime
 from functools import lru_cache
 from importlib.metadata import PackageNotFoundError, version
@@ -256,7 +257,6 @@ class _Scene:
 
 def _frames(scene: _Scene):
     """Генератор кадров: (текст_кадра, пауза)."""
-    # Акт 1: цифровой дождь «расшифровывается» в логотип
     total = 42
     for f in range(total + 1):
         t = f / total
@@ -291,7 +291,6 @@ def _frames(scene: _Scene):
         scene.draw_rules(grid, t, 0.0)
         yield scene.emit(grid), 0.038
 
-    # Акт 2: глитч с RGB-расслоением
     glitch_frames = 9
     for g in range(glitch_frames):
         grid = scene.blank()
@@ -314,7 +313,6 @@ def _frames(scene: _Scene):
         scene.draw_tagline(grid, g / glitch_frames * 0.3, 0.0)
         yield scene.emit(grid), 0.045
 
-    # Акт 3: неоновое свечение, блик и загрузка
     total = 50
     sweep_span = LOGO_WIDTH + 20
     for f in range(total + 1):
@@ -363,7 +361,7 @@ def _static_logo() -> str:
 
 
 PANEL_WIDTH = LOGO_WIDTH + 7
-BOT_VERSION = "0.9.9 (бета–тест)"
+BOT_VERSION = "1.0.0"
 STATUS_BAR_ENABLED = True
 
 LABEL_COLOR = "\033[38;2;130;140;170m"
@@ -505,6 +503,20 @@ class _Stats:
 
 
 STATS = _Stats()
+
+SUPPRESS_UPDATE_LOG: ContextVar[bool] = ContextVar(
+    "suppress_update_log", default=False
+)
+
+
+class DropGroupUpdateLogsFilter(logging.Filter):
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not (
+            record.name == "aiogram.event"
+            and record.levelno == logging.INFO
+            and SUPPRESS_UPDATE_LOG.get()
+        )
 
 
 class StatsFilter(logging.Filter):
@@ -676,7 +688,6 @@ class StatusBar:
                 tick += 1
                 await asyncio.sleep(0.5)
         except asyncio.CancelledError:
-            # Штатная остановка: панель выключают при выходе из бота.
             return
 
     def _follow_resize(self) -> None:
@@ -728,8 +739,6 @@ class StatusBar:
         if columns:
             bar = self._render(tick, columns - 1)
         else:
-            # Консоль не сообщает ширину (shutil отдаёт запасные 80): считаем, что места
-            # достаточно, а остаток строки закрашиваем сами.
             bar = self._render(tick, 140, stretch=True)
         _write(f"\0337\033[{self._lines};1H{bar}{Colors.RESET}\0338")
 
@@ -772,7 +781,6 @@ class StatusBar:
             segments.append(self._segment("RAM", f"{memory:.0f}MB"))
 
         version_short = BOT_VERSION.split(" ")[0]
-        # Подпись справа уступает место счётчикам: сначала сокращается, потом убирается.
         right_variants = [
             f"{rgb(0.55, 0.7)}{Colors.BOLD}ULSTU Helper{BAR_RESET} "
             f"{LABEL_COLOR}v{version_short}{BAR_RESET}",
@@ -798,7 +806,6 @@ class StatusBar:
         )
         used_right = _display_width(right)
 
-        # Минимум 3 столбика гарантированы; остальное место после сегментов идёт графику.
         if avg_base in included:
             spare = width - total - 1 - used_right
             count = min(len(STATS.latencies), 14, min_bars + max(0, spare))

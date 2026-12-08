@@ -156,7 +156,6 @@ async def process_tool_teacher(callback: types.CallbackQuery) -> None:
 @router.callback_query(F.data == "menu_main", F.message.chat.type == "private")
 async def process_back(callback: types.CallbackQuery, state: FSMContext) -> None:
     await state.clear()
-    # Удаляем сообщение с кнопкой, чтобы оно не зависло
     await safe_delete(callback.message)
     await send_main_menu(callback.message, MAIN_MENU_TEXT)
     await safe_answer(callback)
@@ -192,9 +191,17 @@ async def process_stubs(callback: types.CallbackQuery) -> None:
 
     if callback.data == "docs_military":
         await send_cached_photo(callback.message, config.IMG_DOCS_MILITARY, text, keyboard)
+    elif callback.data == "docs_pass":
+        await send_cached_photo(
+            callback.message, config.IMG_PASS_TUTORIAL, text, keyboard
+        )
     elif callback.data == "docs_pass_app":
         await send_cached_video(
-            callback.message, config.MEDIA_PASS_TUTORIAL, text, keyboard
+            callback.message, config.MEDIA_PASS_APP, text, keyboard
+        )
+    elif callback.data == "docs_pass_atm":
+        await send_cached_video(
+            callback.message, config.MEDIA_PASS_ATM, text, keyboard
         )
     elif callback.data == "site_schedule":
         await send_cached_video(

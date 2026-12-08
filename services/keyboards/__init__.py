@@ -31,6 +31,7 @@ from services.keyboards.about import (
 )
 
 from services.keyboards.common import get_back_menu, get_back_keyboard
+from services.keyboards.onboarding import get_onboarding_keyboard
 
 from services.keyboards.navigation import (
     get_map_keyboard,
@@ -97,6 +98,7 @@ __all__ = [
     "get_developers_anon_keyboard",
     "get_back_menu",
     "get_back_keyboard",
+    "get_onboarding_keyboard",
     "get_map_keyboard",
     "get_floor_keyboard",
     "get_auditoriums_keyboard",

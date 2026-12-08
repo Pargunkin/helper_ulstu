@@ -15,7 +15,6 @@ class Settings:
 
 def load_dotenv(path: str | os.PathLike[str] | None = None) -> None:
     if path is None:
-        # .env лежит в корне проекта (родительская папка от system/)
         path = Path(__file__).resolve().parent.parent / ".env"
     else:
         path = Path(path)
@@ -75,7 +74,9 @@ IMG_FAQ_WIFI_1 = "media/faq/wifi_1.jpg"
 IMG_FAQ_WIFI_2 = "media/faq/wifi_2.jpg"
 IMG_FAQ_WIFI_3 = "media/faq/wifi_3.jpg"
 IMG_DOCS_MILITARY = "media/docs/military.jpg"
-MEDIA_PASS_TUTORIAL = "media/docs/pass_tutorial.mp4"
+IMG_PASS_TUTORIAL = "media/docs/pass_tutorial_1.jpg"
+MEDIA_PASS_APP = "media/docs/pass_tutorial_2.mp4"
+MEDIA_PASS_ATM = "media/docs/pass_tutorial_3.mp4"
 MEDIA_SITE_SCHEDULE = "media/docs/site_tutorial_1.mp4"
 MEDIA_SITE_LABS = "media/docs/site_tutorial_2.mp4"
 IMG_DEVELOPERS = "media/docs/team.jpg"

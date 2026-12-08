@@ -33,6 +33,13 @@ def _get_conn() -> sqlite3.Connection:
     return conn
 
 
+def close() -> None:
+    conn = getattr(_local, "conn", None)
+    if conn is not None:
+        conn.close()
+        _local.conn = None
+
+
 def _load_all() -> dict[str, str]:
     """Загружает весь кэш из SQLite в память."""
     cache: dict[str, str] = {}
@@ -71,7 +78,6 @@ def _remove_one(filepath: str) -> None:
         pass
 
 
-# ── Синглтон-словарь, инициализируется при первом импорте ──
 
 
 class _MediaCache(dict[str, str]):

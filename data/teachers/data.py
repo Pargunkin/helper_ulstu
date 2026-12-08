@@ -50,7 +50,6 @@ def _score(query: str, name: str) -> float:
     surname = parts[0]
     tokens = query.split()
 
-    # Несколько слов: либо «Фамилия Имя», либо «Имя Фамилия».
     if len(tokens) > 1:
         if len(tokens) > len(parts):
             return 0.0
@@ -75,11 +74,9 @@ def _score(query: str, name: str) -> float:
     if surname.startswith(token) and len(token) >= 3:
         return 0.92
 
-    # Точное имя или отчество — «Татьяна», «Петрович».
     if token in parts:
         return 0.85
 
-    # Иначе сравниваем только с фамилией: иначе «Иванов» цепляет «Иванович».
     surname = parts[0]
     ratio = difflib.SequenceMatcher(None, token, surname).ratio()
     return ratio if ratio >= 0.75 else 0.0

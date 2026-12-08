@@ -5,7 +5,6 @@
 
 from pathlib import Path
 
-# Корпус: (название, количество этажей, этажей в ряду)
 BUILDINGS: dict[str, tuple[str, int, int]] = {
     "3": ("Корпус 3", 4, 2),
     "5": ("Корпус 5", 4, 2),
@@ -27,7 +26,6 @@ BUILDING_INFO: dict[str, str] = {
     ),
 }
 
-# Площадка: (название, эмодзи, изображения, описание)
 PLACES: dict[str, tuple[str, str, tuple[str, ...], str]] = {
     "sport_new": (
         "«Новый» спортзал",

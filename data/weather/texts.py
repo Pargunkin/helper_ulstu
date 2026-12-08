@@ -7,7 +7,6 @@ def _e(key: str, fallback: str) -> str:
     return f"<tg-emoji emoji-id='{WEATHER_EMOJIS[key]}'>{fallback}</tg-emoji>"
 
 
-# Экран раздела «Погода» (кнопка в «Инструментах»)
 TOOL_WEATHER_TEXT = (
     "<tg-emoji emoji-id='5399913388845322366'>🌤</tg-emoji> <b>Погода</b>\n\n"
     "Данная функция <b>определяет погоду</b> по запросу, используя бесплатный сервис "
@@ -16,14 +15,11 @@ TOOL_WEATHER_TEXT = (
     "или <code>/weather &lt;город&gt;</code> — для <b>другого места</b>."
 )
 
-# Ожидание ответа
 WAIT_DEFAULT = f"<i>{_e('wait', '⌛️')} Запрашиваю погоду около УлГТУ...</i>"
 WAIT_CITY = f"<i>{_e('wait', '⌛️')} Запрашиваю погоду для «{{city}}»...</i>"
 
-# Названия мест
 DEFAULT_LOCATION_NAME = "УлГТУ (<i>Северный Венец</i>)"
 
-# Результат
 RESULT = (
     f"{_e('location', '📍')} <b>Погода: {{name}}</b>\n\n"
     "<blockquote>{description}</blockquote>\n"
@@ -35,7 +31,6 @@ RESULT = (
     "<b>Ветер:</b> {wind_ms:.1f} м/с (<i>{wind_kmh} км/ч</i>)"
 )
 
-# Ошибки
 ERROR_TEXT = (
     f"{_e('error', '🤕')} "
     "<b>Не удалось получить погоду!</b> Проверьте название города или попробуйте позже..."
