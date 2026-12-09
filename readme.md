@@ -28,13 +28,13 @@
 <a name="trailer"></a>
 
 <p align="center">
-  <a href="https://youtu.be/ВАША_ССЫЛКА">
-    <img src="media/trailer.svg" alt="Трейлер Студпомощника" width="760">
+  <a href="https://www.youtube.com/watch?v=AKxisBmN8zA">
+    <img src="media/trailer.jpg" alt="Трейлер Студпомощника" width="760">
   </a>
 </p>
 
 <p align="center">
-  <sub>Видео появится после публикации на YouTube</sub>
+  <sub>Нажмите на превью, чтобы открыть трейлер на YouTube</sub>
 </p>
 
 ---
