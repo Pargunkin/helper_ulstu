@@ -355,7 +355,7 @@ async def main() -> None:
         )
         status_bar.start(printed_lines)
 
-        await bot.delete_webhook(drop_pending_updates=False)
+        await bot.delete_webhook(drop_pending_updates=True)
         await dispatcher.start_polling(bot)
     finally:
         try:
