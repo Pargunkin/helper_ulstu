@@ -66,15 +66,17 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
         await send_text_menu(message, ANON_TOO_SHORT, get_back_menu())
         return
 
-    hour_key = f"anon_hour:{reputation.now().strftime('%Y-%m-%dT%H')}"
-    if not reputation.consume(user_id, hour_key, 1):
+    now = reputation.now()
+    slot = "00" if now.minute < 30 else "30"
+    slot_key = f"anon_slot:{now.strftime('%Y-%m-%dT%H')}:{slot}"
+    if not reputation.consume(user_id, slot_key, 1):
         await state.clear()
         await safe_delete(message)
         await send_text_menu(message, ANON_LIMIT_REACHED, get_back_menu())
         return
 
     if not reputation.consume(user_id, "anon_day", 3):
-        reputation.refund(user_id, hour_key)
+        reputation.refund(user_id, slot_key)
         await state.clear()
         await safe_delete(message)
         await send_text_menu(message, ANON_LIMIT_REACHED, get_back_menu())
@@ -90,7 +92,7 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
         )
     except Exception:
         logging.exception("Не удалось отправить анонимный вопрос в группу разработчиков.")
-        reputation.refund(user_id, hour_key)
+        reputation.refund(user_id, slot_key)
         reputation.refund(user_id, "anon_day")
 
         try:
@@ -109,7 +111,7 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
         bot_state.anon_replies[group_msg.message_id] = []
     except Exception:
         logging.exception("Не удалось сохранить тред анонимного вопроса")
-        reputation.refund(user_id, hour_key)
+        reputation.refund(user_id, slot_key)
         reputation.refund(user_id, "anon_day")
         await message.answer(
             ANON_SERVER_ERROR, disable_web_page_preview=True
