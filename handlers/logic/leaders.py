@@ -4,6 +4,7 @@ import html
 import re
 
 from aiogram import F, Router, types
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -150,6 +151,21 @@ async def _show(message: types.Message, user_id: int, page: int = 0) -> None:
     await send_text_menu(message, text, keyboard)
 
 
+async def _edit_board(callback: types.CallbackQuery, page: int) -> None:
+    text, keyboard, _ = _board_text(page, callback.from_user.id)
+    try:
+        await callback.message.edit_text(
+            text=text,
+            reply_markup=keyboard,
+            disable_web_page_preview=True,
+        )
+        return
+    except TelegramBadRequest as error:
+        if "message is not modified" in str(error).lower():
+            return
+    await send_text_menu(callback.message, text, keyboard)
+
+
 async def _entry(message: types.Message, user_id: int, state: FSMContext) -> None:
     if not reputation.consent_decided(user_id):
         await state.set_state(RenameState.waiting_for_name)
@@ -178,7 +194,7 @@ async def process_leaders_page(
     await state.clear()
     raw = callback.data.removeprefix("leaders_page_")
     page = int(raw) if raw.isascii() and raw.isdecimal() else 0
-    await _show(callback.message, callback.from_user.id, page)
+    await _edit_board(callback, page)
     await safe_answer(callback)
 
 
