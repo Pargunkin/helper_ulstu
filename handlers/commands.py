@@ -154,7 +154,7 @@ async def cmd_teacher(message: types.Message):
             )
         else:
             blocks = [f"<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск: «{html.escape(query)}»</b>"]
-            for person in found:
+            for index, person in enumerate(found):
                 block = [f"<b>{html.escape(person['name'])}</b>"]
                 if person.get("position"):
                     block.append(html.escape(person["position"]))
@@ -170,7 +170,10 @@ async def cmd_teacher(message: types.Message):
                     f"<a href='{html.escape(person['url'])}'>"
                     "Профиль на сайте</a>"
                 )
-                blocks.append("\n".join(block))
+                block_text = "\n".join(block)
+                if index == 0:
+                    block_text = f"<blockquote>{block_text}</blockquote>"
+                blocks.append(block_text)
             if by_surname_only:
                 blocks.append(
                     "<blockquote><tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> Точного совпадения <b>по имени</b> нет — показаны люди с такой фамилией.</blockquote>"
