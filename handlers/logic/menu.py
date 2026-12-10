@@ -1,5 +1,3 @@
-"""Главное меню, раздел «Я — первокурсник» и «Инструменты»."""
-
 from aiogram import F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext

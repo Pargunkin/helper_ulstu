@@ -1,5 +1,3 @@
-"""Тексты FAQ: студенческая жизнь."""
-
 STUDENT_LIFE_TEXTS = {
     "faq_survive": """<tg-emoji emoji-id='5386535377467094223'>🍞</tg-emoji> <b>Я тут вообще выживу?</b>
 

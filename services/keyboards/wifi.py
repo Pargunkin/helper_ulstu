@@ -1,5 +1,3 @@
-"""Клавиатуры инструкции по Wi-Fi."""
-
 from aiogram import types
 
 from data.emoji import (
@@ -65,7 +63,6 @@ def get_wifi_os_keyboard():
 
 
 def get_wifi_step_keyboard(os_key: str, index: int, total: int):
-    """index — с нуля. На первом шаге нет «Назад», на последнем — «Далее»."""
     kb = []
 
     if index == 0:

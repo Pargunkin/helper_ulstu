@@ -1,5 +1,3 @@
-"""Обработчики меню, звонков и карты."""
-
 from aiogram import Router
 
 from handlers.logic import bells, fallback, leaders, menu, navigation

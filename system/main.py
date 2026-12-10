@@ -111,7 +111,6 @@ _alert_tasks: set[asyncio.Task] = set()
 
 
 class ErrorAlertMiddleware(BaseMiddleware):
-    """Логирует необработанные ошибки и шлёт один алерт в минуту."""
 
     def __init__(self, bot: Bot, admin_group_id: int) -> None:
         self.bot = bot
@@ -161,7 +160,6 @@ class ErrorAlertMiddleware(BaseMiddleware):
 
 
 class ClearStaleStateMiddleware(BaseMiddleware):
-    """Сбрасывает ввод (никнейм и т.п.), если ушли по другой кнопке."""
 
     async def __call__(self, handler, event, data):
         state = data.get("state")
@@ -175,7 +173,6 @@ class ClearStaleStateMiddleware(BaseMiddleware):
 
 
 class ReputationMiddleware(BaseMiddleware):
-    """Начисляет очки за ежедневный вход и посещение разделов."""
 
     async def __call__(self, handler, event, data):
         user = getattr(event, "from_user", None)
@@ -275,11 +272,6 @@ class OnboardingMiddleware(BaseMiddleware):
 
 
 class ExitAnonOnCommandMiddleware(BaseMiddleware):
-    """Любая команда, кроме /anon, сбрасывает FSM (и выходит из анонимного режима).
-
-    raw_state тоже обнуляется: фильтры состояний читают именно его,
-    а не state.get_state(), поэтому одного state.clear() недостаточно.
-    """
 
     async def __call__(self, handler, event, data):
         text = getattr(event, "text", None)

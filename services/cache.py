@@ -1,10 +1,3 @@
-"""Кэш file_id отправленных медиа для повторного использования.
-
-Хранит соответствие: путь_к_файлу -> file_id (из Telegram).
-При первом запуске читается из SQLite, при записи — синхронизируется туда же,
-чтобы кэш переживал перезапуск бота.
-"""
-
 import logging
 import sqlite3
 import threading
@@ -41,7 +34,6 @@ def close() -> None:
 
 
 def _load_all() -> dict[str, str]:
-    """Загружает весь кэш из SQLite в память."""
     cache: dict[str, str] = {}
     try:
         rows = _get_conn().execute("SELECT filepath, file_id FROM media_cache").fetchall()
@@ -53,7 +45,6 @@ def _load_all() -> dict[str, str]:
 
 
 def _save_one(filepath: str, file_id: str) -> None:
-    """Сохраняет одну запись в SQLite."""
     try:
         conn = _get_conn()
         with conn:
@@ -67,7 +58,6 @@ def _save_one(filepath: str, file_id: str) -> None:
 
 
 def _remove_one(filepath: str) -> None:
-    """Удаляет запись из SQLite."""
     try:
         conn = _get_conn()
         with conn:
@@ -81,7 +71,6 @@ def _remove_one(filepath: str) -> None:
 
 
 class _MediaCache(dict[str, str]):
-    """dict[str, str] с автоматической синхронизацией в SQLite."""
 
     def __init__(self) -> None:
         super().__init__()

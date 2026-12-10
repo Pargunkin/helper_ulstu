@@ -1,5 +1,3 @@
-"""Клавиатуры анонимных вопросов."""
-
 from aiogram import types
 
 from data.emoji import (

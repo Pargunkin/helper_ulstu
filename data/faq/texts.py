@@ -1,5 +1,3 @@
-"""Тексты FAQ: сборка тематических модулей в один словарь."""
-
 from data.faq.academic import ACADEMIC_TEXTS
 from data.faq.slang import SLANG_TEXTS
 from data.faq.student_life import STUDENT_LIFE_TEXTS

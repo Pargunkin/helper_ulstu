@@ -1,5 +1,3 @@
-"""Главное меню."""
-
 from aiogram import types
 
 from data.emoji import (

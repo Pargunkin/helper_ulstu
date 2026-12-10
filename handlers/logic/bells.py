@@ -1,5 +1,3 @@
-"""Расписание звонков и статус до пары или перемены."""
-
 import logging
 
 from aiogram import F, Router, types
@@ -61,7 +59,6 @@ async def process_bell_now(callback: types.CallbackQuery) -> None:
 
 @router.callback_query(F.data == "bell_now_command", F.message.chat.type == "private")
 async def process_bell_now_command(callback: types.CallbackQuery) -> None:
-    """Обновление статуса по команде /bell: панель остаётся командной."""
     await send_text_menu(
         callback.message,
         status_text(),

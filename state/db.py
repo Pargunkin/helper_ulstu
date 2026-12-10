@@ -1,5 +1,3 @@
-"""Единый путь к базе и перенос старого файла из data/."""
-
 import logging
 import os
 import shutil
@@ -12,7 +10,6 @@ LEGACY_PATH = ROOT / "data" / "bot_state.db"
 
 
 def _migrate() -> None:
-    """Аккуратно переносит базу из data/ в state/ один раз при старте."""
     if not LEGACY_PATH.exists():
         return
 

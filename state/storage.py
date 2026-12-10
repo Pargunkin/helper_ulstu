@@ -1,19 +1,3 @@
-"""SQLite-хранилище для персистентных данных бота.
-
-Заменяет глобальные dict-ы: last_messages, anon_threads, anon_replies,
-saved_first_messages — на таблицы в SQLite.
-
-Интерфейс полностью совместим со старым dict API:
-    d[key] = value
-    d[key]
-    d.get(key, default)
-    d.pop(key, default)
-    key in d
-
-FSM-хранилище остаётся MemoryStorage (через aiogram),
-так как aiogram 3.x не имеет встроенного SQLiteStorage.
-"""
-
 import json
 import sqlite3
 import threading
@@ -61,12 +45,6 @@ def close_db() -> None:
 
 
 class SQLiteDict:
-    """Обёртка над таблицей bot_kv, имитирующая dict[int, int | list[int]].
-
-    namespace — имя таблицы (last_messages, anon_threads, …).
-    key и value — значение, сериализованное в JSON (для списков)
-    или plain int (для одиночных чисел).
-    """
 
     def __init__(self, namespace: str) -> None:
         self.namespace = namespace
@@ -141,7 +119,6 @@ anon_created = SQLiteDict("anon_created")
 
 
 def purge_old_anon(days: int = 30) -> int:
-    """Удаляет анонимные треды старше N дней."""
     limit = time.time() - days * 86400
     removed = 0
 

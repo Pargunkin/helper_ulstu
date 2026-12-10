@@ -1,5 +1,3 @@
-"""Карта кампуса: корпуса, этажи и площадки."""
-
 from aiogram import F, Router, types
 
 from data.navigation import (
@@ -35,7 +33,6 @@ async def send_navigation_media(
     text: str,
     keyboard,
 ) -> None:
-    """Одно фото, альбом или текст — в зависимости от того, что есть на диске."""
     if not images:
         await send_text_menu(message, text, keyboard)
     elif len(images) == 1:

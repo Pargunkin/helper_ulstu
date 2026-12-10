@@ -1,5 +1,3 @@
-"""Документы: меню и карточки."""
-
 from aiogram import types
 
 from data.emoji import (
@@ -52,7 +50,6 @@ def get_docs_menu():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 def get_docs_item_keyboard():
-    """Карточка документа: второй уровень вложенности."""
     kb = [
         [
             types.InlineKeyboardButton(
@@ -70,7 +67,6 @@ def get_docs_item_keyboard():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 def get_docs_sport_keyboard():
-    """Справка для физры: ссылка на секции + два возврата."""
     kb = [
         [
             types.InlineKeyboardButton(
@@ -95,7 +91,6 @@ def get_docs_sport_keyboard():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 def get_docs_pass_keyboard():
-    """Потеря пропуска: две ветки + возвраты."""
     kb = [
         [
             types.InlineKeyboardButton(
@@ -125,7 +120,6 @@ def get_docs_pass_keyboard():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 def get_docs_pass_branch_keyboard():
-    """Ветка внутри «Потери пропуска»: назад в пропуск и к первокурснику."""
     kb = [
         [
             types.InlineKeyboardButton(

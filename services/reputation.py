@@ -1,9 +1,3 @@
-"""Очки, серии и рейтинг пользователей.
-
-Данные лежат в той же SQLite-базе, что и кэш медиа (data/bot_state.db),
-но в отдельных таблицах. Все запросы параметризованы.
-"""
-
 import sqlite3
 import threading
 from datetime import date, datetime, timedelta, timezone
@@ -81,17 +75,14 @@ SAMARA_TZ = timezone(timedelta(hours=4))
 
 
 def now() -> datetime:
-    """Текущее время по Самаре (UTC+4)."""
     return datetime.now(SAMARA_TZ)
 
 
 def today() -> str:
-    """Текущая дата по Самаре в формате YYYY-MM-DD."""
     return now().date().isoformat()
 
 
 def touch(user_id: int, username: str | None, display_name: str | None) -> None:
-    """Создаёт пользователя или обновляет его ник."""
     conn = _conn()
     with conn:
         conn.execute(
@@ -190,7 +181,6 @@ def consume(
     max_per_day: int = 1,
     day: str | None = None,
 ) -> bool:
-    """Списывает одну попытку действия, если лимит не исчерпан."""
     day = day or today()
     conn = _conn()
     row = conn.execute(
@@ -211,7 +201,6 @@ def consume(
 
 
 def refund(user_id: int, action: str, day: str | None = None) -> None:
-    """Возвращает списанную попытку действия (при сбое отправки)."""
     day = day or today()
     conn = _conn()
     with conn:
@@ -229,7 +218,6 @@ def add_points(user_id: int, points: int) -> None:
 
 
 def _live_streak(streak: int, last_day: str | None) -> int:
-    """Серия «сгорает», если пользователь не заходил вчера или сегодня."""
     if not streak or not last_day:
         return streak or 0
     current = today()
@@ -238,11 +226,6 @@ def _live_streak(streak: int, last_day: str | None) -> int:
 
 
 def register_day(user_id: int, day: str | None = None) -> tuple[int, int]:
-    """Первое действие дня: +5 очков и бонус серии.
-
-    Серия растёт, если предыдущий визит был вчера, иначе начинается заново.
-    Возвращает (начислено, текущая серия).
-    """
     day = day or today()
     conn = _conn()
     row = conn.execute(
@@ -277,7 +260,6 @@ _cleaned_day: str | None = None
 
 
 def _cleanup_actions(conn: sqlite3.Connection, day: str) -> None:
-    """Раз в сутки удаляет старые записи действий."""
     global _cleaned_day
     if _cleaned_day == day:
         return
@@ -287,7 +269,6 @@ def _cleanup_actions(conn: sqlite3.Connection, day: str) -> None:
 
 
 def rank(user_id: int) -> int | None:
-    """Место пользователя среди всех по очкам (1 — лучший)."""
     conn = _conn()
     row = conn.execute(
         "SELECT points, user_id FROM users WHERE user_id = ?", (user_id,)
@@ -304,7 +285,6 @@ def rank(user_id: int) -> int | None:
 
 
 def top(limit: int, offset: int = 0) -> list[dict]:
-    """Топ публичных пользователей по очкам."""
     rows = _conn().execute(
         "SELECT user_id, username, display_name, points, streak, is_public, last_day, name_custom "
         "FROM users WHERE points > 0 "
@@ -326,7 +306,6 @@ def top(limit: int, offset: int = 0) -> list[dict]:
 
 
 def top_by_streak() -> dict | None:
-    """Лучший по серии дней, независимо от очков."""
     today_str = today()
     yesterday = (date.fromisoformat(today_str) - timedelta(days=1)).isoformat()
     row = _conn().execute(
@@ -349,7 +328,6 @@ def top_by_streak() -> dict | None:
 
 
 def ranked_count() -> int:
-    """Сколько пользователей вообще попадают в рейтинг."""
     return _conn().execute(
         "SELECT COUNT(*) FROM users WHERE points > 0"
     ).fetchone()[0]
@@ -362,8 +340,6 @@ def award_section(
     daily_cap: int = 10,
     day: str | None = None,
 ) -> int:
-    """Очко за новый раздел дня. Повторно за тот же раздел не начисляется,
-    всего за день — не больше daily_cap разделов."""
     day = day or today()
     conn = _conn()
     action = f"section:{section}"
@@ -405,7 +381,6 @@ SECTION_PREFIXES = (
 
 
 def section_for(callback_data: str | None) -> str | None:
-    """Раздел, к которому относится нажатие. None — очков не даём."""
     if not callback_data:
         return None
     for section, prefixes in SECTION_PREFIXES:

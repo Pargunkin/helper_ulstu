@@ -125,7 +125,6 @@ def _render_logo(reveal: int, shift: float, sweep: float | None) -> list[str]:
 
 
 class _Scene:
-    """Холст с клетками (символ, цвет); один кадр = одна строка вывода."""
 
     ROW_RULE_TOP = 1
     ROW_LOGO = 3
@@ -256,7 +255,6 @@ class _Scene:
 
 
 def _frames(scene: _Scene):
-    """Генератор кадров: (текст_кадра, пауза)."""
     total = 42
     for f in range(total + 1):
         t = f / total
@@ -401,7 +399,6 @@ def _gradient_rule(width: int, char: str = "═", shift: float = 0.0) -> str:
 
 
 def _section(title: str, width: int = PANEL_WIDTH) -> str:
-    """Градиентная линия с названием по центру."""
     label = f" {title} "
     start = max(0, (width - len(label)) // 2)
     parts = []
@@ -471,7 +468,6 @@ def _memory_mb() -> float | None:
 
 
 class _Stats:
-    """Счётчики сессии, которые наполняются из логов aiogram."""
 
     def __init__(self) -> None:
         self.updates = 0
@@ -526,7 +522,6 @@ class StatsFilter(logging.Filter):
 
 
 def _panel_rows(bot_info, extras) -> list[tuple[str, str | None, str | None]]:
-    """Строки панели: (готовый_префикс, значение, цвет_значения)."""
     rows: list[tuple[str, str | None, str | None]] = [
         (f"{Colors.YELLOW}{Colors.BOLD}>>> {Colors.REVERSE}🚀 Бот «Студпомощник» успешно запущен!{Colors.RESET}", None, None),
         ("", None, None),
@@ -570,7 +565,6 @@ def _edge_parts(corner: str, base_hue: float) -> list[str]:
 
 
 async def play_banner(bot_info=None, extras=None) -> int:
-    """Анимированная панель: логотип по строкам, рамка «рисуется», значения расшифровываются."""
     enable_ansi()
     rows = _panel_rows(bot_info, extras)
 
@@ -637,7 +631,6 @@ def print_goodbye():
 
 
 class StatusBar:
-    """Живая панель внизу консоли: логи прокручиваются выше неё."""
 
     SPARK = "▁▂▃▄▅▆▇█"
 
@@ -700,7 +693,6 @@ class StatusBar:
 
     @staticmethod
     def _console_columns() -> int | None:
-        """Реальная ширина окна консоли Windows (shutil иногда отдаёт запасные 80)."""
         if os.name != "nt":
             return None
         try:
@@ -832,7 +824,6 @@ def _bg_badge(text: str, background: tuple, foreground: tuple, width: int = 5) -
 
 
 class ColorFormatter(logging.Formatter):
-    """Цветной формат логов: полоса уровня, время, бейдж, источник › сообщение."""
 
     DARK_TEXT = (12, 12, 18)
     LIGHT_TEXT = (255, 255, 255)

@@ -1,9 +1,3 @@
-"""Реестр текстов карточек разделов.
-
-Сами тексты лежат в data/<домен>/texts.py, здесь только сборка —
-обработчику достаточно одного словаря STUB_TEXTS.
-"""
-
 from data.docs.texts import (
     DOCS_MILITARY_TEXT,
     DOCS_PASS_APP_TEXT,

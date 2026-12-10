@@ -1,5 +1,3 @@
-"""Одна HTTP-сессия для запросов погоды."""
-
 import aiohttp
 
 _TIMEOUT = aiohttp.ClientTimeout(total=10)

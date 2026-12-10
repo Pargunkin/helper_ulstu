@@ -1,8 +1,3 @@
-"""Поиск преподавателей по ФИО.
-
-Данные лежат в teachers.json и собраны с официальной страницы ППС УлГТУ.
-"""
-
 import difflib
 import json
 import re
@@ -21,7 +16,6 @@ def normalize(text: str) -> str:
 
 @lru_cache(maxsize=1)
 def _load_cached(mtime: float) -> tuple[dict, ...]:
-    """Кэш привязан к дате изменения файла, а не к процессу."""
     raw = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     return tuple(
         person
@@ -83,7 +77,6 @@ def _score(query: str, name: str) -> float:
 
 
 def search(query: str, limit: int = 5) -> list[dict]:
-    """Возвращает до limit преподавателей, похожих на запрос."""
     prepared = normalize(query)
     if len(prepared) < MIN_QUERY:
         return []

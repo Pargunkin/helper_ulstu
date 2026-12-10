@@ -1,5 +1,3 @@
-"""Клавиатуры карты кампуса."""
-
 from aiogram import types
 
 from data.emoji import (
@@ -84,7 +82,6 @@ def get_floor_keyboard(
     per_row: int = 2,
     with_auditoriums: bool = False,
 ):
-    """Клавиатура этажа: сразу все этажи, текущий отмечен галочкой."""
     kb = []
     if with_auditoriums:
         kb.append(

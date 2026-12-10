@@ -1,5 +1,3 @@
-"""Клавиатуры разделов учёбы, жизни и кампуса."""
-
 from aiogram import types
 
 from data.emoji import (

@@ -1,5 +1,3 @@
-"""Ресурсы: меню и карточки."""
-
 from aiogram import types
 
 from data.emoji import (
@@ -41,7 +39,6 @@ def get_resources_menu():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 def get_resources_item_keyboard():
-    """Карточка ресурса: второй уровень вложенности."""
     kb = [
         [
             types.InlineKeyboardButton(
