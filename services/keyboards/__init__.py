@@ -1,5 +1,3 @@
-"""Клавиатуры бота, разложенные по разделам."""
-
 from services.keyboards.main import get_main_menu
 from services.keyboards.leaders import (
     get_leaders_keyboard,

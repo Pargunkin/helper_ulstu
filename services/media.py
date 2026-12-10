@@ -1,5 +1,3 @@
-"""Функции отправки медиа с кэшированием file_id."""
-
 import logging
 
 from aiogram import types
@@ -76,7 +74,6 @@ async def send_cached_album(
     caption: str,
     keyboard,
 ) -> None:
-    """Отправляет альбом из нескольких фото с кэшированием file_id."""
     await delete_previous_bot_message(message.bot, message.chat.id)
 
     try:
@@ -141,7 +138,6 @@ async def send_cached_video(
     caption: str,
     keyboard,
 ) -> None:
-    """Отправляет видео с подписью, кэшируя file_id."""
     await delete_previous_bot_message(message.bot, message.chat.id)
 
     try:

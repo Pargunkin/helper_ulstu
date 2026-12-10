@@ -1,8 +1,3 @@
-"""Расписание звонков и шуточные статусы.
-
-Время пар — в списке PAIRS. Его можно поправить в одном месте.
-"""
-
 import random
 from datetime import datetime, time
 
@@ -10,7 +5,6 @@ from services.reputation import now as samara_now, today as samara_today
 
 
 def samara_today_date():
-    """Дата по Самаре (UTC+4)."""
     return datetime.fromisoformat(samara_today())
 
 PAIRS: tuple[tuple[int, str, str], ...] = (
@@ -106,7 +100,6 @@ def _break_line(minutes: int, emoji_pair: tuple[str, str]) -> str:
 
 
 def _break_emojis(count: int) -> list[tuple[str, str]]:
-    """Разные эмодзи еды на каждую перемену: без повторов в одном расписании."""
     if count <= 0:
         return []
     if count <= len(FOOD_EMOJI):

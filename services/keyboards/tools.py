@@ -1,5 +1,3 @@
-"""Клавиатуры расписания звонков."""
-
 from aiogram import types
 
 from data.emoji import (
@@ -46,7 +44,6 @@ def get_bell_keyboard(with_breaks: bool = False):
 
 
 def get_bell_status_keyboard():
-    """Статус, открытый из раздела «Звонки»."""
     kb = [
         [
             types.InlineKeyboardButton(
@@ -72,7 +69,6 @@ def get_bell_status_keyboard():
 
 
 def get_bell_command_keyboard():
-    """Статус по команде /bell: панель при обновлении не меняется."""
     kb = [
         [
             types.InlineKeyboardButton(
@@ -111,7 +107,6 @@ def get_weather_keyboard():
 
 
 def get_weather_result_keyboard():
-    """Результат погоды, открытый из раздела «Погода»."""
     kb = [
         [
             types.InlineKeyboardButton(
@@ -130,7 +125,6 @@ def get_weather_result_keyboard():
 
 
 def get_weather_command_keyboard():
-    """Результат погоды по команде /weather: панель не меняется."""
     kb = [
         [
             types.InlineKeyboardButton(
@@ -203,7 +197,6 @@ def get_tools_menu():
 
 
 def get_weather_error_keyboard():
-    """Ошибка погоды, открытой из раздела «Инструменты»."""
     kb = [
         [
             types.InlineKeyboardButton(
@@ -222,7 +215,6 @@ def get_weather_error_keyboard():
 
 
 def get_weather_error_command_keyboard():
-    """Ошибка погоды по команде /weather."""
     kb = [
         [
             types.InlineKeyboardButton(

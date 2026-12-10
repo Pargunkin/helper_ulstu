@@ -1,5 +1,3 @@
-"""Общие кнопки возврата."""
-
 from aiogram import types
 
 from data.emoji import (

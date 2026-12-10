@@ -55,7 +55,7 @@ router = Router()
 
 
 class CityNotFound(Exception):
-    """Город не найден геокодером — отдельная ветка без общего текста ошибки."""
+    pass
 
 
 
@@ -238,7 +238,6 @@ async def _weather_flow(
     from_command: bool,
     user_id: int,
 ) -> None:
-    """Погода: city=None — около УлГТУ, иначе — по названию города."""
     is_default = city is None
 
     left = cooldown_left(user_id, "weather", 30)

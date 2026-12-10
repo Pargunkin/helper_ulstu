@@ -1,5 +1,3 @@
-"""Все тексты домена «Погода». Здесь и только здесь."""
-
 from data.emoji import WEATHER_EMOJIS
 
 

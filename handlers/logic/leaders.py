@@ -1,5 +1,3 @@
-"""Экран «Лидеры»: согласие на публичность и страницы топа."""
-
 import html
 import re
 
@@ -60,7 +58,6 @@ def _short(text: str, limit: int = MAX_NAME) -> str:
 
 
 def _legend_name(row: dict) -> str:
-    """Имя для блока «Лучшая серия» — без обрезки, но с экранированием."""
     username = row["username"]
     if row["is_public"] and username:
         return (

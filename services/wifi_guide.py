@@ -1,5 +1,3 @@
-"""Сборка сообщений пошаговой инструкции по Wi-Fi."""
-
 from data.emoji import ICON_GUIDE
 from data.faq.wifi_guide import (
     OS_ORDER,
@@ -18,7 +16,6 @@ def _step_emoji(emoji: str, emoji_id: str) -> str:
 
 
 def step_text(os_key: str, number: int) -> str:
-    """Текст шага инструкции. number — с единицы."""
     steps = WIFI_GUIDES[os_key]
     total = len(steps)
     index = max(0, min(total - 1, number - 1))

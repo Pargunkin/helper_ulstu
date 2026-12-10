@@ -63,7 +63,6 @@ _cooldowns: dict[tuple[int, str], float] = {}
 
 
 def cooldown_left(key_id: int, name: str, seconds: float) -> int:
-    """Возвращает остаток кулдауна в секундах; 0 — действие разрешено."""
     now = time.monotonic()
     last = _cooldowns.get((key_id, name), 0.0)
     left = seconds - (now - last)
@@ -74,7 +73,6 @@ def cooldown_left(key_id: int, name: str, seconds: float) -> int:
 
 
 def cleanup_cooldowns(max_age: float = 3600) -> int:
-    """Удаляет старые записи кулдаунов."""
     now = time.monotonic()
     stale = [k for k, t in _cooldowns.items() if now - t > max_age]
     for key in stale:
@@ -83,5 +81,4 @@ def cleanup_cooldowns(max_age: float = 3600) -> int:
 
 
 def cooldown_reset(key_id: int, name: str) -> None:
-    """Снимает кулдаун (например, если запрос не дошёл до сервиса)."""
     _cooldowns.pop((key_id, name), None)

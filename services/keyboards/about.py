@@ -1,5 +1,3 @@
-"""«О боте» и «Разработчики»."""
-
 from aiogram import types
 
 from data.emoji import (

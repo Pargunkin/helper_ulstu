@@ -1,5 +1,3 @@
-"""Общие помощники отправки меню."""
-
 from aiogram import types
 
 from services.keyboards import get_main_menu

@@ -102,7 +102,6 @@ async def process_faq_item(callback: types.CallbackQuery):
 
 
 async def _show_guide_view(callback: types.CallbackQuery, text: str, keyboard) -> None:
-    """Обновляет сообщение на месте, а если это подпись к фото — отправляет новое."""
     try:
         await callback.message.edit_text(
             text=text,

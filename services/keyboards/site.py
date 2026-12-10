@@ -1,5 +1,3 @@
-"""Карточки раздела «Сайт»."""
-
 from aiogram import types
 
 from data.emoji import (
@@ -12,7 +10,6 @@ from data.emoji import (
 
 
 def get_site_keyboard():
-    """Карточка «Сайт»: две ветки и возвраты как у карты."""
     kb = [
         [
             types.InlineKeyboardButton(
@@ -42,7 +39,6 @@ def get_site_keyboard():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 def get_site_branch_keyboard():
-    """Ветка внутри «Сайта»: назад в сайт и в навигацию."""
     kb = [
         [
             types.InlineKeyboardButton(

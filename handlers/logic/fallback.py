@@ -1,5 +1,3 @@
-"""Вежливый ответ на неизвестные callback_data."""
-
 from aiogram import F, Router, types
 
 from services.utils import safe_answer

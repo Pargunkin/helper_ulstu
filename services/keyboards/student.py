@@ -1,5 +1,3 @@
-"""Раздел «Я — первокурсник»: меню, секции."""
-
 from aiogram import types
 
 from data.emoji import (
@@ -84,7 +82,6 @@ def get_student_menu():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 def get_sport_keyboard():
-    """Секции: возврат и ссылка на справку."""
     kb = [
         [
             types.InlineKeyboardButton(

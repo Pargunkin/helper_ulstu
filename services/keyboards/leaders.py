@@ -1,5 +1,3 @@
-"""Клавиатуры раздела «Лидеры»."""
-
 from aiogram import types
 
 from data.emoji import (
