@@ -162,6 +162,17 @@ def _format_left(delta_seconds: int) -> str:
     return f"{seconds} с"
 
 
+def _pair_hint(left: int) -> str:
+    minutes = left // 60
+    if minutes >= 60:
+        return "<i>Время ещё есть — можно спокойно досидеть пару.</i>"
+    if minutes >= 30:
+        return "<i>Время пролетит незаметно — держитесь!</i>"
+    if minutes >= 10:
+        return "<i>Уже совсем скоро перемена!</i>"
+    return "<i>Осталось совсем чуть-чуть — финишная прямая!</i>"
+
+
 def status_text(now: datetime | None = None) -> str:
     now = now or samara_now()
     clock = now.time()
@@ -193,7 +204,7 @@ def status_text(now: datetime | None = None) -> str:
                 f"<tg-emoji emoji-id='5373098009640836781'>📚</tg-emoji> "
                 f"<b>Идёт {number} пара</b>\n\n"
                 f"<blockquote>До перемены: <b>{_format_left(left)}</b></blockquote>\n"
-                "<i>Держитесь, осталось <b>недолго</b>!</i>"
+                f"{_pair_hint(left)}"
             )
 
     for index in range(len(pairs) - 1):
