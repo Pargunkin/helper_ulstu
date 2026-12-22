@@ -1,6 +1,7 @@
 from aiogram import types
 
 from data.emoji import (
+    ICON_ANON,
     ICON_BACK_FAQ,
     ICON_BOOK,
     ICON_CHAT,
@@ -132,6 +133,13 @@ def get_faq_friends_keyboard():
 
 def get_faq_ask_admin_keyboard():
     kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Анонимный режим",
+                callback_data="anon_start",
+                icon_custom_emoji_id=ICON_ANON
+            )
+        ],
         [
             types.InlineKeyboardButton(
                 text="Назад в инструменты",

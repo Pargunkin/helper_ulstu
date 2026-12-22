@@ -5,7 +5,7 @@ import re
 
 from aiogram import F, Router, types
 from aiogram.filters import Command, StateFilter
-from aiogram.fsm.state import default_state
+from aiogram.fsm.state import State, StatesGroup, default_state
 
 from data.about.texts import ABOUT_TEXT
 from data.bells import status_text
@@ -27,6 +27,7 @@ from data.greetings import (
 )
 from data.quotes import QUOTE_EMOJIS, QUOTE_TEMPLATE, QUOTES
 from data.weather import WMO_CODES, texts as weather_texts
+from services import reputation
 from services.media import send_cached_photo
 from services.weather_client import get_session
 from services.keyboards import (
@@ -56,6 +57,10 @@ router = Router()
 
 class CityNotFound(Exception):
     pass
+
+
+class TeacherState(StatesGroup):
+    waiting_for_query = State()
 
 
 
@@ -125,69 +130,81 @@ async def cmd_fact(message: types.Message):
     sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS), disable_web_page_preview=True)
     bot_state.last_messages[message.chat.id] = sent_message.message_id
 
-@router.message(Command("teacher"), F.chat.type == "private")
-async def cmd_teacher(message: types.Message):
-    parts = message.text.split(maxsplit=1)
-    query = parts[1].strip() if len(parts) > 1 else ""
-
-    await safe_delete(message)
-    await delete_previous_bot_message(message.bot, message.chat.id)
-
+def _teacher_text(query: str) -> str:
     if len(query) < MIN_QUERY:
-        text = (
+        return (
             "<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск преподавателя</b>\n\n"
             "Напишите <b>фамилию</b> или <b>ФИО</b> после команды, например:\n"
             "<code>/teacher Иванов</code>\n"
             "<code>/teacher Абомелик</code>\n\n"
             f"<blockquote><tg-emoji emoji-id='5222079954421818267'>🆒</tg-emoji> В базе находится <b>{people_count()}</b> преподавателей!</blockquote>"
         )
-    else:
-        found = search_teachers(query)
-        by_surname_only = False
-        if not found and len(query.split()) > 1:
-            found = search_teachers(query.split()[0])
-            by_surname_only = bool(found)
-        if not found:
-            text = (
-                f"<tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> По запросу «<b>{html.escape(query)}</b>» никого не нашёл!\n\n"
-                "<i>Попробуйте только фамилию или проверьте написание...</i>"
+    found = search_teachers(query)
+    by_surname_only = False
+    if not found and len(query.split()) > 1:
+        found = search_teachers(query.split()[0])
+        by_surname_only = bool(found)
+    if not found:
+        return (
+            f"<tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> По запросу «<b>{html.escape(query)}</b>» никого не нашёл!\n\n"
+            "<i>Попробуйте только фамилию или проверьте написание...</i>"
+        )
+    blocks = [f"<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск: «{html.escape(query)}»</b>"]
+    for index, person in enumerate(found):
+        block = [f"<b>{html.escape(person['name'])}</b>"]
+        if person.get("position"):
+            block.append(html.escape(person["position"]))
+        extra = " · ".join(
+            html.escape(value)
+            for value in (person.get("degree"), person.get("rank"))
+            if value
+        )
+        if extra:
+            block.append(f"<i>{extra}</i>")
+        if person.get("url"):
+            block.append(
+                f"<a href='{html.escape(person['url'])}'>"
+                "Профиль на сайте</a>"
             )
-        else:
-            blocks = [f"<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск: «{html.escape(query)}»</b>"]
-            for index, person in enumerate(found):
-                block = [f"<b>{html.escape(person['name'])}</b>"]
-                if person.get("position"):
-                    block.append(html.escape(person["position"]))
-                extra = " · ".join(
-                    html.escape(value)
-                    for value in (person.get("degree"), person.get("rank"))
-                    if value
-                )
-                if extra:
-                    block.append(f"<i>{extra}</i>")
-                if person.get("url"):
-                    block.append(
-                    f"<a href='{html.escape(person['url'])}'>"
-                    "Профиль на сайте</a>"
-                )
-                block_text = "\n".join(block)
-                if index == 0:
-                    block_text = f"<blockquote>{block_text}</blockquote>"
-                blocks.append(block_text)
-            if by_surname_only:
-                blocks.append(
-                    "<blockquote><tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> Точного совпадения <b>по имени</b> нет — показаны люди с такой фамилией.</blockquote>"
-                )
-            if len(found) == 5:
-                blocks.append("<blockquote><tg-emoji emoji-id='5397782960512444700'>📌</tg-emoji> Показаны <b>первые 5</b>. Уточните запрос, если это не то...</blockquote>")
-            text = "\n\n".join(blocks)
+        block_text = "\n".join(block)
+        if index == 0:
+            block_text = f"<blockquote>{block_text}</blockquote>"
+        blocks.append(block_text)
+    if by_surname_only:
+        blocks.append(
+            "<blockquote><tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> Точного совпадения <b>по имени</b> нет — показаны люди с такой фамилией.</blockquote>"
+        )
+    if len(found) == 5:
+        blocks.append("<blockquote><tg-emoji emoji-id='5397782960512444700'>📌</tg-emoji> Показаны <b>первые 5</b>. Уточните запрос, если это не то...</blockquote>")
+    return "\n\n".join(blocks)
 
+
+async def _reply_teacher(message: types.Message, query: str):
+    await safe_delete(message)
+    await delete_previous_bot_message(message.bot, message.chat.id)
     sent_message = await message.answer(
-        text=text,
+        text=_teacher_text(query),
         reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS),
         disable_web_page_preview=True,
     )
     bot_state.last_messages[message.chat.id] = sent_message.message_id
+
+
+@router.message(Command("teacher"), F.chat.type == "private")
+async def cmd_teacher(message: types.Message):
+    parts = message.text.split(maxsplit=1)
+    query = parts[1].strip() if len(parts) > 1 else ""
+    await _reply_teacher(message, query)
+
+
+@router.message(
+    TeacherState.waiting_for_query,
+    F.chat.type == "private",
+    F.text,
+    ~F.text.startswith("/"),
+)
+async def process_teacher_query(message: types.Message):
+    await _reply_teacher(message, (message.text or "").strip())
 
 
 @router.message(Command("bell"), F.chat.type == "private")
@@ -240,19 +257,20 @@ async def _weather_flow(
 ) -> None:
     is_default = city is None
 
-    left = cooldown_left(user_id, "weather", 30)
-    if left:
-        await delete_previous_bot_message(message.bot, message.chat.id)
-        sent_message = await message.answer(
-            text=weather_texts.WEATHER_COOLDOWN.format(seconds=left),
-            reply_markup=(
-                get_weather_error_command_keyboard() if from_command
-                else get_weather_error_keyboard()
-            ),
-            disable_web_page_preview=True,
-        )
-        bot_state.last_messages[message.chat.id] = sent_message.message_id
-        return
+    if not reputation.has_unlimited(user_id):
+        left = cooldown_left(user_id, "weather", 30)
+        if left:
+            await delete_previous_bot_message(message.bot, message.chat.id)
+            sent_message = await message.answer(
+                text=weather_texts.WEATHER_COOLDOWN.format(seconds=left),
+                reply_markup=(
+                    get_weather_error_command_keyboard() if from_command
+                    else get_weather_error_keyboard()
+                ),
+                disable_web_page_preview=True,
+            )
+            bot_state.last_messages[message.chat.id] = sent_message.message_id
+            return
 
     await delete_previous_bot_message(message.bot, message.chat.id)
 
