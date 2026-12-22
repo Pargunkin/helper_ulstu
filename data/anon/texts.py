@@ -39,9 +39,7 @@ ANON_REPLY = (
 
 ANON_DELIVERY_ERROR = "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> <b>Ошибка:</b> возможно, пользователь заблокировал бота"
 ANON_READ_DONE = "Сообщение было успешно удалено"
-ANON_END_DELETE_ERROR = (
-    "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> Не удалось удалить вопрос (<i>возможно, прошло больше 48 часов</i>)"
-)
+ANON_END_DELETE_ERROR = "⚠️ Не удалось удалить вопрос (возможно, прошло больше 48 часов)"
 ANON_END_DONE = "✅ Диалог завершён, чат очищен!"
 
 ANON_LIMIT_REACHED = (
