@@ -141,6 +141,16 @@ async def process_tool_weather(callback: types.CallbackQuery) -> None:
     await safe_answer(callback)
 
 
+@router.callback_query(F.data == "tool_schedule", F.message.chat.type == "private")
+async def process_tool_schedule(callback: types.CallbackQuery) -> None:
+    await send_text_menu(
+        callback.message,
+        STUB_FALLBACK_TEXT,
+        get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS),
+    )
+    await safe_answer(callback)
+
+
 @router.callback_query(F.data == "tool_teacher", F.message.chat.type == "private")
 async def process_tool_teacher(callback: types.CallbackQuery, state: FSMContext) -> None:
     from handlers.commands import TeacherState
