@@ -148,6 +148,13 @@ def get_nickname_error_keyboard():
                 callback_data="leaders_board",
                 icon_custom_emoji_id=ICON_LEADERS_BACK,
             ),
-        ]
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK,
+            ),
+        ],
     ]
     return types.InlineKeyboardMarkup(inline_keyboard=kb)

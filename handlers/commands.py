@@ -39,6 +39,7 @@ from services.keyboards import (
     get_weather_error_command_keyboard,
     get_weather_error_keyboard,
     get_weather_result_keyboard,
+    get_teacher_error_keyboard,
     get_back_menu,
     get_bell_command_keyboard,
 )
@@ -130,14 +131,15 @@ async def cmd_fact(message: types.Message):
     sent_message = await message.answer(text=text, reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS), disable_web_page_preview=True)
     bot_state.last_messages[message.chat.id] = sent_message.message_id
 
-def _teacher_text(query: str) -> str:
+def _teacher_text(query: str) -> tuple[str, bool]:
     if len(query) < MIN_QUERY:
         return (
             "<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск преподавателя</b>\n\n"
             "Напишите <b>фамилию</b> или <b>ФИО</b> после команды, например:\n"
             "<code>/teacher Иванов</code>\n"
             "<code>/teacher Абомелик</code>\n\n"
-            f"<blockquote><tg-emoji emoji-id='5222079954421818267'>🆒</tg-emoji> В базе находится <b>{people_count()}</b> преподавателей!</blockquote>"
+            f"<blockquote><tg-emoji emoji-id='5222079954421818267'>🆒</tg-emoji> В базе находится <b>{people_count()}</b> преподавателей!</blockquote>",
+            False,
         )
     found = search_teachers(query)
     by_surname_only = False
@@ -147,7 +149,8 @@ def _teacher_text(query: str) -> str:
     if not found:
         return (
             f"<tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> По запросу «<b>{html.escape(query)}</b>» никого не нашёл!\n\n"
-            "<i>Попробуйте только фамилию или проверьте написание...</i>"
+            "<i>Попробуйте только фамилию или проверьте написание...</i>",
+            True,
         )
     blocks = [f"<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск: «{html.escape(query)}»</b>"]
     for index, person in enumerate(found):
@@ -176,15 +179,20 @@ def _teacher_text(query: str) -> str:
         )
     if len(found) == 5:
         blocks.append("<blockquote><tg-emoji emoji-id='5397782960512444700'>📌</tg-emoji> Показаны <b>первые 5</b>. Уточните запрос, если это не то...</blockquote>")
-    return "\n\n".join(blocks)
+    return "\n\n".join(blocks), False
 
 
 async def _reply_teacher(message: types.Message, query: str):
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
+    text, is_error = _teacher_text(query)
     sent_message = await message.answer(
-        text=_teacher_text(query),
-        reply_markup=get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS),
+        text=text,
+        reply_markup=(
+            get_teacher_error_keyboard()
+            if is_error
+            else get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS)
+        ),
         disable_web_page_preview=True,
     )
     bot_state.last_messages[message.chat.id] = sent_message.message_id

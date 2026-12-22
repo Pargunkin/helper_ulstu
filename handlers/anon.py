@@ -119,10 +119,8 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
             reputation.refund(user_id, "anon_day")
 
         try:
-            await message.answer(
-                ANON_SERVER_ERROR,
-                disable_web_page_preview=True,
-            )
+            await safe_delete(message)
+            await send_text_menu(message, ANON_SERVER_ERROR, get_back_menu())
         except Exception:
             logging.exception("Не удалось сообщить пользователю об ошибке отправки вопроса.")
 
@@ -137,9 +135,8 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
         if not unlimited:
             reputation.refund(user_id, slot_key)
             reputation.refund(user_id, "anon_day")
-        await message.answer(
-            ANON_SERVER_ERROR, disable_web_page_preview=True
-        )
+        await safe_delete(message)
+        await send_text_menu(message, ANON_SERVER_ERROR, get_back_menu())
         return
 
     try:
@@ -173,10 +170,8 @@ async def handle_unexpected_anon_input(
     state: FSMContext,
 ) -> None:
     try:
-        await message.answer(
-            ANON_TEXT_ONLY,
-            disable_web_page_preview=True,
-        )
+        await safe_delete(message)
+        await send_text_menu(message, ANON_TEXT_ONLY, get_back_menu())
     except Exception:
         logging.exception(
             "Не удалось попросить пользователя отправить текстовый анонимный вопрос."
