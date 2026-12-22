@@ -8,6 +8,7 @@ from data.emoji import (
     ICON_NAV,
     ICON_QUOTE,
     ICON_REFRESH,
+    ICON_SCHEDULE,
     ICON_SEARCH,
     ICON_TOOLS,
     ICON_WEATHER,
@@ -158,9 +159,9 @@ def get_tools_menu():
         ],
         [
             types.InlineKeyboardButton(
-                text="Звонки",
-                callback_data="student_bell",
-                icon_custom_emoji_id=ICON_BELL
+                text="Расписание",
+                callback_data="tool_schedule",
+                icon_custom_emoji_id=ICON_SCHEDULE
             ),
             types.InlineKeyboardButton(
                 text="Поиск преподавателя",
