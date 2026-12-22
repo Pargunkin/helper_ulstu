@@ -118,6 +118,7 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
             reputation.refund(user_id, slot_key)
             reputation.refund(user_id, "anon_day")
 
+        await state.clear()
         try:
             await safe_delete(message)
             await send_text_menu(message, ANON_SERVER_ERROR, get_back_menu())
@@ -135,6 +136,7 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
         if not unlimited:
             reputation.refund(user_id, slot_key)
             reputation.refund(user_id, "anon_day")
+        await state.clear()
         await safe_delete(message)
         await send_text_menu(message, ANON_SERVER_ERROR, get_back_menu())
         return
@@ -169,6 +171,7 @@ async def handle_unexpected_anon_input(
     message: types.Message,
     state: FSMContext,
 ) -> None:
+    await state.clear()
     try:
         await safe_delete(message)
         await send_text_menu(message, ANON_TEXT_ONLY, get_back_menu())
