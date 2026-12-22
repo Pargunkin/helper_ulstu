@@ -284,6 +284,39 @@ def rank(user_id: int) -> int | None:
     return ahead + 1
 
 
+def has_unlimited(user_id: int) -> bool:
+    conn = _conn()
+    row = conn.execute(
+        "SELECT points, streak, last_day FROM users WHERE user_id = ?",
+        (user_id,),
+    ).fetchone()
+    if row is None:
+        return False
+
+    points, raw_streak, last_day = row
+    if points > 0:
+        ahead = conn.execute(
+            "SELECT COUNT(*) FROM users "
+            "WHERE points > ? OR (points = ? AND user_id < ?)",
+            (points, points, user_id),
+        ).fetchone()[0]
+        if ahead == 0:
+            return True
+
+    streak = _live_streak(raw_streak, last_day)
+    if streak <= 0:
+        return False
+
+    today_str = today()
+    yesterday = (date.fromisoformat(today_str) - timedelta(days=1)).isoformat()
+    best = conn.execute(
+        "SELECT MAX(streak) FROM users "
+        "WHERE streak > 0 AND last_day IN (?, ?)",
+        (today_str, yesterday),
+    ).fetchone()[0]
+    return best is not None and streak >= best
+
+
 def top(limit: int, offset: int = 0) -> list[dict]:
     rows = _conn().execute(
         "SELECT user_id, username, display_name, points, streak, is_public, last_day, name_custom "

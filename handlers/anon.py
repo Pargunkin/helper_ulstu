@@ -24,7 +24,12 @@ from data.anon.texts import (
 )
 from services import reputation
 from handlers.logic.common import send_text_menu
-from services.keyboards import get_back_menu, get_end_dialog_button, get_read_button
+from services.keyboards import (
+    get_anon_welcome_keyboard,
+    get_back_menu,
+    get_end_dialog_button,
+    get_read_button,
+)
 from services.utils import delete_previous_bot_message, safe_delete
 from state import storage as bot_state
 from system import config
@@ -44,11 +49,25 @@ async def cmd_anon(message: types.Message, state: FSMContext) -> None:
 
     sent_message = await message.answer(
         text=ANON_WELCOME,
-        reply_markup=get_back_menu(),
+        reply_markup=get_anon_welcome_keyboard(),
         disable_web_page_preview=True,
     )
     bot_state.last_messages[message.chat.id] = sent_message.message_id
     await state.set_state(AnonState.waiting_for_question)
+
+
+@router.callback_query(F.data == "anon_start", F.message.chat.type == "private")
+async def process_anon_start(callback: types.CallbackQuery, state: FSMContext) -> None:
+    await delete_previous_bot_message(callback.bot, callback.message.chat.id)
+
+    sent_message = await callback.message.answer(
+        text=ANON_WELCOME,
+        reply_markup=get_anon_welcome_keyboard(faq_link=True),
+        disable_web_page_preview=True,
+    )
+    bot_state.last_messages[callback.message.chat.id] = sent_message.message_id
+    await state.set_state(AnonState.waiting_for_question)
+    await safe_answer(callback)
 
 
 @router.message(
@@ -66,21 +85,24 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
         await send_text_menu(message, ANON_TOO_SHORT, get_back_menu())
         return
 
-    now = reputation.now()
-    slot = "00" if now.minute < 30 else "30"
-    slot_key = f"anon_slot:{now.strftime('%Y-%m-%dT%H')}:{slot}"
-    if not reputation.consume(user_id, slot_key, 1):
-        await state.clear()
-        await safe_delete(message)
-        await send_text_menu(message, ANON_LIMIT_REACHED, get_back_menu())
-        return
+    unlimited = reputation.has_unlimited(user_id)
+    slot_key = None
+    if not unlimited:
+        now = reputation.now()
+        slot = "00" if now.minute < 30 else "30"
+        slot_key = f"anon_slot:{now.strftime('%Y-%m-%dT%H')}:{slot}"
+        if not reputation.consume(user_id, slot_key, 1):
+            await state.clear()
+            await safe_delete(message)
+            await send_text_menu(message, ANON_LIMIT_REACHED, get_back_menu())
+            return
 
-    if not reputation.consume(user_id, "anon_day", 3):
-        reputation.refund(user_id, slot_key)
-        await state.clear()
-        await safe_delete(message)
-        await send_text_menu(message, ANON_LIMIT_REACHED, get_back_menu())
-        return
+        if not reputation.consume(user_id, "anon_day", 3):
+            reputation.refund(user_id, slot_key)
+            await state.clear()
+            await safe_delete(message)
+            await send_text_menu(message, ANON_LIMIT_REACHED, get_back_menu())
+            return
 
     user_question = html.escape((message.text or "")[:1000])
 
@@ -92,8 +114,9 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
         )
     except Exception:
         logging.exception("Не удалось отправить анонимный вопрос в группу разработчиков.")
-        reputation.refund(user_id, slot_key)
-        reputation.refund(user_id, "anon_day")
+        if not unlimited:
+            reputation.refund(user_id, slot_key)
+            reputation.refund(user_id, "anon_day")
 
         try:
             await message.answer(
@@ -111,8 +134,9 @@ async def process_anon_question(message: types.Message, state: FSMContext) -> No
         bot_state.anon_replies[group_msg.message_id] = []
     except Exception:
         logging.exception("Не удалось сохранить тред анонимного вопроса")
-        reputation.refund(user_id, slot_key)
-        reputation.refund(user_id, "anon_day")
+        if not unlimited:
+            reputation.refund(user_id, slot_key)
+            reputation.refund(user_id, "anon_day")
         await message.answer(
             ANON_SERVER_ERROR, disable_web_page_preview=True
         )

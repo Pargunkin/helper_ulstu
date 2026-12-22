@@ -73,7 +73,11 @@ from services.keyboards.tools import (
     get_weather_error_command_keyboard,
 )
 
-from services.keyboards.anon import get_read_button, get_end_dialog_button
+from services.keyboards.anon import (
+    get_read_button,
+    get_end_dialog_button,
+    get_anon_welcome_keyboard,
+)
 
 __all__ = [
     "get_main_menu",
@@ -129,4 +133,5 @@ __all__ = [
     "get_weather_error_command_keyboard",
     "get_read_button",
     "get_end_dialog_button",
+    "get_anon_welcome_keyboard",
 ]
