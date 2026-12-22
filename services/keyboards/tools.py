@@ -225,3 +225,21 @@ def get_weather_error_command_keyboard():
         ]
     ]
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_teacher_error_keyboard():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в инструменты",
+                callback_data="menu_tools",
+                icon_custom_emoji_id=ICON_TOOLS
+            ),
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
