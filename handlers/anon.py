@@ -30,7 +30,7 @@ from services.keyboards import (
     get_end_dialog_button,
     get_read_button,
 )
-from services.utils import delete_previous_bot_message, safe_delete
+from services.utils import delete_previous_bot_message, safe_answer, safe_delete
 from state import storage as bot_state
 from system import config
 
