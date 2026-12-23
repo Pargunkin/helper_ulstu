@@ -52,13 +52,13 @@ def get_pairs_menu():
             _button(TEACHERS, "teacher", icon=ICON_TEACHERS),
         ],
         [
+            _tools(),
             InlineKeyboardButton(
                 text=BELLS,
                 callback_data="student_bell",
                 icon_custom_emoji_id=ICON_BELL,
-            )
+            ),
         ],
-        [_tools()],
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
