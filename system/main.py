@@ -20,6 +20,7 @@ from data.menu import MAIN_MENU_TEXT
 from data.onboarding.texts import ONBOARDING_TEXT
 from services import reputation
 from services.cache import close as close_media_cache
+from services.timetable_client import timetable
 from services.weather_client import close_session as close_weather
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 
@@ -165,7 +166,7 @@ class ClearStaleStateMiddleware(BaseMiddleware):
         state = data.get("state")
         callback_data = getattr(event, "data", "") or ""
         if state is not None and not callback_data.startswith(
-            ("leaders_", "anon_read")
+            ("leaders_", "anon_read", "pairs:")
         ):
             await state.clear()
             data["raw_state"] = None
@@ -328,6 +329,7 @@ async def main() -> None:
                 logging.exception("Ошибка периодической очистки")
 
     cleanup_task = asyncio.create_task(periodic_cleanup())
+    timetable_task = asyncio.create_task(timetable.run())
 
     status_bar = StatusBar()
     try:
@@ -355,6 +357,8 @@ async def main() -> None:
         except asyncio.CancelledError:
             pass
         cleanup_task.cancel()
+        timetable_task.cancel()
+        await asyncio.gather(timetable_task, return_exceptions=True)
         try:
             await cleanup_task
         except asyncio.CancelledError:

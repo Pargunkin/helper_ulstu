@@ -29,6 +29,9 @@ from services.keyboards.about import (
 )
 
 from services.keyboards.common import get_back_menu, get_back_keyboard
+from services.keyboards.timetable import (
+    PairsAction, get_pairs_menu, get_pairs_search, get_pairs_day,
+)
 from services.keyboards.onboarding import get_onboarding_keyboard
 
 from services.keyboards.navigation import (
@@ -84,6 +87,10 @@ from services.keyboards.anon import (
 
 __all__ = [
     "get_main_menu",
+    "PairsAction",
+    "get_pairs_menu",
+    "get_pairs_search",
+    "get_pairs_day",
     "get_leaders_keyboard",
     "get_consent_keyboard",
     "get_rename_keyboard",

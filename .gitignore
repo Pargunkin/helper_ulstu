@@ -31,6 +31,7 @@ htmlcov/
 *.db
 *.db-wal
 *.db-shm
+state/timetable.json*
 
 # исходники видео для нарезки — боту не нужны
 media/navigation/_originals/

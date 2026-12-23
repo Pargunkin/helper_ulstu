@@ -25,6 +25,7 @@
     <Content Include=".env.example" />
     <Content Include="data\teachers.json" />
     <Compile Include="data\emoji.py" />
+    <Compile Include="data\timetable.py" />
     <Compile Include="data\teachers\__init__.py" />
     <Compile Include="data\teachers\data.py" />
     <Compile Include="data\teachers\texts.py" />
@@ -93,15 +94,19 @@
     <Compile Include="services\keyboards\faq.py" />
     <Compile Include="services\keyboards\navigation.py" />
     <Compile Include="services\keyboards\tools.py" />
+    <Compile Include="services\keyboards\timetable.py" />
     <Compile Include="services\keyboards\wifi.py" />
     <Compile Include="services\media.py" />
     <Compile Include="services\reputation.py" />
     <Compile Include="services\wifi_guide.py" />
     <Compile Include="services\weather_client.py" />
+    <Compile Include="services\timetable_client.py" />
+    <Compile Include="services\timetable.py" />
     <Compile Include="handlers\logic\__init__.py" />
     <Compile Include="handlers\logic\bells.py" />
     <Compile Include="handlers\logic\common.py" />
     <Compile Include="handlers\logic\menu.py" />
+    <Compile Include="handlers\logic\timetable.py" />
     <Compile Include="handlers\logic\leaders.py" />
     <Compile Include="handlers\logic\fallback.py" />
     <Compile Include="handlers\logic\navigation.py" />
