@@ -3,10 +3,22 @@ from datetime import date, timedelta
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from data.emoji import ICON_NEXT, ICON_PAIRS, ICON_PREV, ICON_SEARCH, ICON_TOOLS
+from data.emoji import (
+    ICON_DAY_SELECTED,
+    ICON_GROUPS,
+    ICON_IDEAL_MATCH,
+    ICON_NEXT,
+    ICON_PAIRS,
+    ICON_PREV,
+    ICON_SEARCH,
+    ICON_TEACHERS,
+    ICON_TODAY,
+    ICON_TOOLS,
+)
 from data.timetable import GROUPS, PAGE_SIZE, SHORT_DAYS, TEACHERS
 from services.keyboards.tools import get_schedule_back_keyboard
 from services.reputation import now
+from services.timetable import is_exact_match
 from services.timetable_client import monday
 
 
@@ -26,17 +38,28 @@ def _tools():
                                 icon_custom_emoji_id=ICON_TOOLS)
 
 
+def _pairs():
+    return InlineKeyboardButton(text="Назад в пары", callback_data="schedule_pairs",
+                                icon_custom_emoji_id=ICON_PAIRS)
+
+
 def get_pairs_menu():
-    rows = [[_button(GROUPS, "group", icon=ICON_SEARCH)],
-            [_button(TEACHERS, "teacher", icon=ICON_SEARCH)]]
+    rows = [[_button(GROUPS, "group", icon=ICON_GROUPS),
+             _button(TEACHERS, "teacher", icon=ICON_TEACHERS)]]
     return InlineKeyboardMarkup(inline_keyboard=rows + get_schedule_back_keyboard().inline_keyboard)
 
 
-def get_pairs_search(kind: str, matches: list, page: int):
+def get_pairs_search_back_keyboard():
+    return InlineKeyboardMarkup(inline_keyboard=[[_pairs(), _tools()]])
+
+
+def get_pairs_search(kind: str, matches: list, page: int, query: str = ""):
     start = page * PAGE_SIZE
     width = 2 if kind == "group" else 1
-    choices = [_button(label, "day", i, icon=ICON_PAIRS)
-               for i, (_, label) in enumerate(matches[start:start + PAGE_SIZE], start)]
+    choices = []
+    for i, (name, label) in enumerate(matches[start:start + PAGE_SIZE], start):
+        icon = ICON_IDEAL_MATCH if i == 0 and is_exact_match(kind, query, name, label) else None
+        choices.append(_button(label, "day", i, icon=icon))
     rows = [choices[i:i + width] for i in range(0, len(choices), width)]
     nav = []
     if page:
@@ -45,8 +68,7 @@ def get_pairs_search(kind: str, matches: list, page: int):
         nav.append(_button("Далее", "page", page + 1, icon=ICON_NEXT))
     if nav:
         rows.append(nav)
-    rows.append([InlineKeyboardButton(text="Назад в пары", callback_data="schedule_pairs",
-                                      icon_custom_emoji_id=ICON_PAIRS), _tools()])
+    rows.append([_pairs(), _tools()])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -57,9 +79,8 @@ def get_pairs_day(index: int, day: date, days: dict):
     buttons = []
     for current in week:
         label = f"{SHORT_DAYS[current.weekday()]} {current:%d.%m}"
-        if current == day:
-            label = f"[{label}]"
-        buttons.append(_button(label, "day", index, current.isoformat()))
+        icon = ICON_DAY_SELECTED if current == day else None
+        buttons.append(_button(label, "day", index, current.isoformat(), icon))
     rows = [buttons[:3], buttons[3:]]
     weeks = sorted({monday(date.fromisoformat(k)) for k in days} | {monday(today)})
     nav = []
@@ -67,7 +88,7 @@ def get_pairs_day(index: int, day: date, days: dict):
         previous = max(w for w in weeks if w < start)
         nav.append(_button(f"С {previous:%d.%m}", "day", index, previous.isoformat(), ICON_PREV))
     if day != today:
-        nav.append(_button("Сегодня", "day", index, today.isoformat()))
+        nav.append(_button("Сегодня", "day", index, today.isoformat(), ICON_TODAY))
     if weeks[-1] > start:
         following = min(w for w in weeks if w > start)
         nav.append(_button(f"С {following:%d.%m}", "day", index, following.isoformat(), ICON_NEXT))

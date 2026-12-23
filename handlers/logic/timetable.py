@@ -6,9 +6,14 @@ from aiogram.fsm.state import State, StatesGroup
 
 from data import timetable as texts
 from handlers.logic.common import send_text_menu
-from services.keyboards import PairsAction, get_back_menu, get_pairs_day, get_pairs_search
+from services.keyboards import (
+    PairsAction,
+    get_pairs_day,
+    get_pairs_search,
+    get_pairs_search_back_keyboard,
+)
 from services.reputation import now
-from services.timetable import day_text, search, search_text
+from services.timetable import day_text, no_match_text, prompt_text, search, search_text
 from services.timetable_client import timetable
 from services.utils import safe_answer, safe_delete
 
@@ -22,7 +27,7 @@ class PairsState(StatesGroup):
 
 async def _error(message: types.Message, state: FSMContext, text: str) -> None:
     await state.clear()
-    await send_text_menu(message, text, get_back_menu())
+    await send_text_menu(message, text, get_pairs_search_back_keyboard())
 
 
 async def _results(message: types.Message, state: FSMContext, kind: str, query: str, page: int) -> None:
@@ -32,7 +37,7 @@ async def _results(message: types.Message, state: FSMContext, kind: str, query: 
         return
     matches = search(kind, query)
     if not matches:
-        await _error(message, state, texts.NO_MATCH)
+        await _error(message, state, no_match_text(query))
         return
     if not 0 <= page * texts.PAGE_SIZE < len(matches):
         await _error(message, state, texts.EXPIRED)
@@ -41,7 +46,11 @@ async def _results(message: types.Message, state: FSMContext, kind: str, query: 
     await state.set_state(PairsState.searching)
     await state.set_data({"kind": kind, "query": query, "start": start,
                           "choices": matches[start:start + texts.PAGE_SIZE]})
-    await send_text_menu(message, search_text(kind, page, len(matches)), get_pairs_search(kind, matches, page))
+    await send_text_menu(
+        message,
+        search_text(kind, page, len(matches)),
+        get_pairs_search(kind, matches, page, query),
+    )
 
 
 @router.message(PairsState.searching, F.chat.type == "private")
@@ -49,7 +58,7 @@ async def process_pairs_query(message: types.Message, state: FSMContext) -> None
     data = await state.get_data()
     await safe_delete(message)
     if not message.text or not message.text.strip():
-        await _error(message, state, texts.NO_MATCH)
+        await _error(message, state, no_match_text(""))
         return
     await _results(message, state, data["kind"], message.text.strip(), 0)
 
@@ -60,8 +69,9 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
     message = callback.message
     action, index = callback_data.action, callback_data.index
     if action in {"group", "teacher"}:
-        await state.clear()
-        await _results(message, state, action, "", 0)
+        await state.set_state(PairsState.searching)
+        await state.set_data({"kind": action})
+        await send_text_menu(message, prompt_text(action), get_pairs_search_back_keyboard())
         return
     data = await state.get_data()
     if await state.get_state() not in {PairsState.searching.state, PairsState.viewing.state}:

@@ -11,9 +11,29 @@ from services.reputation import now
 from services.timetable_client import monday, timetable
 
 
+def format_teacher_name(name: str) -> str:
+    parts = name.split()
+    initials = 0
+    while initials < len(parts) and initials < 2:
+        token = parts[-1 - initials].rstrip(".")
+        if len(token) == 1 and token.isalpha() and token.isupper():
+            initials += 1
+        else:
+            break
+    if not initials:
+        return " ".join(parts)
+    head = parts[:-initials]
+    tail = [f"{part.rstrip('.')}." for part in parts[-initials:]]
+    return " ".join(head + tail)
+
+
+def format_subject(subject: str) -> str:
+    return re.sub(r"\s*[–—-]\s*(?=\d+\s*п/г)", " — ", subject)
+
+
 def search(kind: str, query: str) -> list[tuple[str, str]]:
     words = normalize(query).split()
-    if query and (not words or len(query) > 100):
+    if not words or (query and len(query) > 100):
         return []
     if kind == "group":
         needle = "".join(words)
@@ -22,17 +42,16 @@ def search(kind: str, query: str) -> list[tuple[str, str]]:
             code = name.lower().replace("-", "")
             short = re.sub(r"[бм]д-", "", name).lower()
             if needle in code or needle in short:
-                matches.append((name, name))
-        return matches
+                exact = needle == code or needle == short
+                matches.append((0 if exact else 1, name))
+        return [(name, name) for _, name in sorted(matches)]
 
     full = names_by_initials()
     scored = []
     for name in timetable.snapshot["teachers"]:
-        label = full.get(normalize(name)) or name
+        label = full.get(normalize(name)) or format_teacher_name(name)
         parts = normalize(label).split()
-        if not words:
-            score = 1
-        elif len(words) <= min(len(parts), 4) and any(
+        if len(words) <= min(len(parts), 4) and any(
             all(part.startswith(word) for part, word in zip(order, words))
             for order in permutations(parts, len(words))
         ):
@@ -47,13 +66,37 @@ def search(kind: str, query: str) -> list[tuple[str, str]]:
     return [(name, label) for _, label, name in sorted(scored)]
 
 
-def search_text(kind: str, page: int, count: int) -> str:
-    title, prompt = (texts.GROUPS, texts.GROUP_PROMPT) if kind == "group" else (
-        texts.TEACHERS, texts.TEACHER_PROMPT,
+def is_exact_match(kind: str, query: str, name: str, label: str) -> bool:
+    words = normalize(query).split()
+    if not words:
+        return False
+    if kind == "group":
+        needle = "".join(words)
+        code = name.lower().replace("-", "")
+        short = re.sub(r"[бм]д-", "", name).lower()
+        return needle == code or needle == short
+    label_words = normalize(label).split()
+    name_words = normalize(name).split()
+    if words == label_words:
+        return True
+    return len(words) <= len(name_words) and words == name_words[:len(words)]
+
+
+def prompt_text(kind: str) -> str:
+    title, prompt = (texts.GROUPS_TITLE, texts.GROUP_PROMPT) if kind == "group" else (
+        texts.TEACHERS_TITLE, texts.TEACHER_PROMPT,
     )
+    return f"{title}\n\n{prompt}"
+
+
+def search_text(kind: str, page: int, count: int) -> str:
     pages = (count + texts.PAGE_SIZE - 1) // texts.PAGE_SIZE
-    footer = texts.RESULTS.format(count=count, page=page + 1, pages=pages)
-    return f"<b>{title}</b>\n\n{prompt}\n\n{footer}"
+    footer = texts.RESULTS.format(page=page + 1, pages=pages)
+    return f"{prompt_text(kind)}\n\n{footer}"
+
+
+def no_match_text(query: str) -> str:
+    return texts.NO_MATCH.format(query=escape(query))
 
 
 def day_text(label: str, kind: str, days: dict, day: date) -> str:
@@ -71,16 +114,17 @@ def day_text(label: str, kind: str, days: dict, day: date) -> str:
             lines.append(texts.NEAREST.format(date=date.fromisoformat(nearest).strftime("%d.%m"), time=start))
     slots = {}
     for number, subject, teacher, room, group in lessons or ():
-        key = (subject, room)
+        key = (format_subject(subject), room)
         people = slots.setdefault(number, {}).setdefault(key, [])
-        person = teacher if kind == "group" else group
+        person = format_teacher_name(teacher) if kind == "group" else group
         if person and person not in people:
             people.append(person)
     for number, entries in slots.items():
         _, start, end = PAIRS[number - 1]
-        section = [texts.SLOT.format(number=number, start=start, end=end)]
+        suffix = "ья" if number == 3 else "ая"
+        section = [texts.SLOT.format(number=number, suffix=suffix, start=start, end=end)]
         for (subject, room), people in entries.items():
             section.append(escape(subject))
-            section.append(" · ".join(escape(t) for t in (room, ", ".join(people)) if t))
+            section.append(" • ".join(escape(t) for t in (room, ", ".join(people)) if t))
         lines.append("\n".join(section))
     return "\n\n".join(lines)
