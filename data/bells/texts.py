@@ -122,7 +122,7 @@ INTRO = (
 def schedule_text(with_breaks: bool = False) -> str:
     pairs = _pairs()
     lines = [
-        "<tg-emoji emoji-id='5458603043203327669'>🔔</tg-emoji> <b>Расписание звонков</b>",
+        "<tg-emoji emoji-id='5458603043203327669'>🔔</tg-emoji> <b>Звонки</b>",
         "",
         INTRO,
         "",

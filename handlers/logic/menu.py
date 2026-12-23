@@ -2,7 +2,7 @@ from aiogram import F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 
-from data.emoji import ICON_SCHEDULE, ICON_STUDENT, ICON_TOOLS
+from data.emoji import ICON_STUDENT, ICON_TOOLS
 from data.weather.texts import TOOL_WEATHER_TEXT
 from data.teachers.texts import TEACHER_TOOL_TEXT
 from data.menu import (
@@ -28,6 +28,7 @@ from services.keyboards import (
     get_site_branch_keyboard,
     get_weather_keyboard,
     get_schedule_menu,
+    get_schedule_back_keyboard,
     get_docs_item_keyboard,
     get_docs_sport_keyboard,
     get_sport_keyboard,
@@ -158,7 +159,7 @@ async def process_schedule_pairs(callback: types.CallbackQuery) -> None:
     await send_text_menu(
         callback.message,
         STUB_FALLBACK_TEXT,
-        get_back_keyboard("Назад в расписание", "tool_schedule", ICON_SCHEDULE),
+        get_schedule_back_keyboard(),
     )
     await safe_answer(callback)
 
