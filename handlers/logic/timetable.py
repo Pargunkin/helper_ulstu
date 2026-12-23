@@ -127,10 +127,15 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
     try:
         if action not in {"day", "unfavorite"}:
             await respond()
-        if action == "teacher":
+        if action in {"teacher", "search_teacher"}:
             await state.set_state(PairsState.searching)
             await state.set_data({"kind": "teacher", "pick_favorite": False})
             await send_text_menu(message, prompt_text("teacher"), get_pairs_search_back_keyboard())
+            return
+        if action == "search_group":
+            await state.set_state(PairsState.searching)
+            await state.set_data({"kind": "group", "pick_favorite": False})
+            await send_text_menu(message, prompt_text("group"), get_pairs_group_keyboard())
             return
         if action == "favorite":
             await state.set_state(PairsState.searching)
@@ -220,7 +225,13 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
         await respond(texts.FAVORITE_ADDED.format(name=label) if picking else None)
         await state.set_state(PairsState.viewing)
         text = day_text(label, data["kind"], days, day)
-        keyboard = get_pairs_day(index, day, days, favorite=data["kind"] == "group" and _favorite(chat_id) == name)
+        keyboard = get_pairs_day(
+            index,
+            day,
+            days,
+            favorite=data["kind"] == "group" and _favorite(chat_id) == name,
+            kind=data["kind"],
+        )
         if callback_data.day:
             await edit_text_menu(message, text, keyboard)
         else:

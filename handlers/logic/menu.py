@@ -13,7 +13,6 @@ from data.menu import (
     MAIN_MENU_TEXT,
     NAVIGATION_MENU_TEXT,
     RESOURCES_MENU_TEXT,
-    SCHEDULE_MENU_TEXT,
     STUDENT_MENU_TEXT,
     TOOLS_MENU_TEXT,
 )
@@ -28,7 +27,6 @@ from services.keyboards import (
     get_site_keyboard,
     get_site_branch_keyboard,
     get_weather_keyboard,
-    get_schedule_menu,
     get_pairs_menu,
     get_docs_item_keyboard,
     get_docs_sport_keyboard,
@@ -145,18 +143,11 @@ async def process_tool_weather(callback: types.CallbackQuery) -> None:
     await safe_answer(callback)
 
 
-@router.callback_query(F.data == "tool_schedule", F.message.chat.type == "private")
+@router.callback_query(
+    F.data.in_({"tool_schedule", "schedule_pairs"}),
+    F.message.chat.type == "private",
+)
 async def process_tool_schedule(callback: types.CallbackQuery) -> None:
-    await send_text_menu(
-        callback.message,
-        SCHEDULE_MENU_TEXT,
-        get_schedule_menu(),
-    )
-    await safe_answer(callback)
-
-
-@router.callback_query(F.data == "schedule_pairs", F.message.chat.type == "private")
-async def process_schedule_pairs(callback: types.CallbackQuery) -> None:
     await send_text_menu(
         callback.message,
         PAIRS_MENU,
