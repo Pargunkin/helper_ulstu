@@ -10,9 +10,8 @@ TEACHER_TOOL_TEXT = (
 
 TEACHER_HELP_TEXT = (
     "<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск преподавателя</b>\n\n"
-    "Напишите <b>фамилию</b> или <b>ФИО</b> после команды, например:\n"
-    "<code>/teacher Иванов</code>\n"
-    "<code>/teacher Абомелик</code>\n\n"
+    "Пустая команда <b><u>НЕ</u></b> сработает! Напишите <b>фамилию</b> или <b>ФИО</b> после команды, например: "
+    "<code>/teacher Иванов</code> или <code>/teacher Абомелик</code>\n\n"
     "<blockquote><tg-emoji emoji-id='5222079954421818267'>🆒</tg-emoji> В базе находится <b>{count}</b> преподавателей!</blockquote>"
 )
 TEACHER_NOT_FOUND = (
