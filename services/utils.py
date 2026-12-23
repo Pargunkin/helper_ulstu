@@ -27,9 +27,12 @@ async def safe_delete(message: types.Message) -> None:
         )
 
 
-async def safe_answer(callback: types.CallbackQuery) -> None:
+async def safe_answer(callback: types.CallbackQuery, text: str | None = None) -> None:
     try:
-        await callback.answer()
+        if text is None:
+            await callback.answer()
+        else:
+            await callback.answer(text=text)
     except Exception:
         logging.debug("Не удалось ответить на callback.", exc_info=True)
 

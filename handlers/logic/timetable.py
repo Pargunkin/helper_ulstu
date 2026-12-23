@@ -10,6 +10,7 @@ from services.keyboards import (
     PairsAction,
     get_pairs_day,
     get_pairs_group_keyboard,
+    get_pairs_menu,
     get_pairs_search,
     get_pairs_search_back_keyboard,
 )
@@ -109,77 +110,93 @@ async def process_pairs_query(message: types.Message, state: FSMContext) -> None
 
 @router.callback_query(PairsAction.filter(), F.message.chat.type == "private")
 async def process_pairs_action(callback: types.CallbackQuery, callback_data: PairsAction, state: FSMContext) -> None:
-    await safe_answer(callback)
     message = callback.message
     chat_id = message.chat.id
     action, index = callback_data.action, callback_data.index
-    if action == "teacher":
-        await state.set_state(PairsState.searching)
-        await state.set_data({"kind": "teacher", "pick_favorite": False})
-        await send_text_menu(message, prompt_text("teacher"), get_pairs_search_back_keyboard())
-        return
-    if action == "favorite":
-        await state.set_state(PairsState.searching)
-        await state.set_data({"kind": "group", "pick_favorite": True})
-        await send_text_menu(message, texts.FAVORITE_PROMPT, get_pairs_search_back_keyboard())
-        return
-    if action == "group":
-        favorite = _favorite(chat_id)
-        if favorite:
-            if not timetable.snapshot:
-                text = texts.UNAVAILABLE if timetable.failed else texts.LOADING
-                await _error(message, state, text)
-                return
-            if favorite in timetable.snapshot["groups"]:
-                days = await timetable.schedule(favorite)
-                if days is None:
-                    await _error(message, state, texts.UNAVAILABLE)
+    answered = False
+
+    async def respond(text: str | None = None) -> None:
+        nonlocal answered
+        if answered:
+            return
+        answered = True
+        await safe_answer(callback, text)
+
+    try:
+        if action not in {"day", "unfavorite"}:
+            await respond()
+        if action == "teacher":
+            await state.set_state(PairsState.searching)
+            await state.set_data({"kind": "teacher", "pick_favorite": False})
+            await send_text_menu(message, prompt_text("teacher"), get_pairs_search_back_keyboard())
+            return
+        if action == "favorite":
+            await state.set_state(PairsState.searching)
+            await state.set_data({"kind": "group", "pick_favorite": True})
+            await send_text_menu(message, texts.FAVORITE_PROMPT, get_pairs_search_back_keyboard())
+            return
+        if action == "group":
+            favorite = _favorite(chat_id)
+            if favorite:
+                if not timetable.snapshot:
+                    text = texts.UNAVAILABLE if timetable.failed else texts.LOADING
+                    await _error(message, state, text)
                     return
-                today = now().date()
-                label = format_group_name(favorite)
-                await state.set_state(PairsState.viewing)
-                await state.set_data({
-                    "kind": "group",
-                    "query": label,
-                    "start": 0,
-                    "choices": [(favorite, label)],
-                    "pick_favorite": False,
-                })
-                await send_text_menu(
-                    message,
-                    day_text(label, "group", days, today),
-                    get_pairs_day(0, today, days, favorite=True),
-                )
-                return
-            app_state.favorite_groups.pop(chat_id, None)
-        await state.set_state(PairsState.searching)
-        await state.set_data({"kind": "group", "pick_favorite": False})
-        await send_text_menu(message, prompt_text("group"), get_pairs_group_keyboard())
-        return
-    data = await state.get_data()
-    if await state.get_state() not in {PairsState.searching.state, PairsState.viewing.state}:
-        await _error(message, state, texts.EXPIRED)
-        return
-    if not {"kind", "query", "start", "choices"} <= data.keys():
-        await _error(message, state, texts.EXPIRED)
-        return
-    if action == "page":
-        await _results(
-            message,
-            state,
-            data["kind"],
-            data["query"],
-            index,
-            data.get("pick_favorite", False),
-        )
-        return
-    if action == "unfavorite":
-        app_state.favorite_groups.pop(chat_id, None)
-        data["pick_favorite"] = False
-        await state.set_data(data)
+                if favorite in timetable.snapshot["groups"]:
+                    days = await timetable.schedule(favorite)
+                    if days is None:
+                        await _error(message, state, texts.UNAVAILABLE)
+                        return
+                    today = now().date()
+                    label = format_group_name(favorite)
+                    await state.set_state(PairsState.viewing)
+                    await state.set_data({
+                        "kind": "group",
+                        "query": label,
+                        "start": 0,
+                        "choices": [(favorite, label)],
+                        "pick_favorite": False,
+                    })
+                    await send_text_menu(
+                        message,
+                        day_text(label, "group", days, today),
+                        get_pairs_day(0, today, days, favorite=True),
+                    )
+                    return
+                app_state.favorite_groups.pop(chat_id, None)
+            await state.set_state(PairsState.searching)
+            await state.set_data({"kind": "group", "pick_favorite": False})
+            await send_text_menu(message, prompt_text("group"), get_pairs_group_keyboard())
+            return
+        data = await state.get_data()
+        if await state.get_state() not in {PairsState.searching.state, PairsState.viewing.state}:
+            await _error(message, state, texts.EXPIRED)
+            return
+        if not {"kind", "query", "start", "choices"} <= data.keys():
+            await _error(message, state, texts.EXPIRED)
+            return
+        if action == "page":
+            await _results(
+                message,
+                state,
+                data["kind"],
+                data["query"],
+                index,
+                data.get("pick_favorite", False),
+            )
+            return
         offset = index - data["start"]
-        day = _parse_day(callback_data.day)
-        if not 0 <= offset < len(data["choices"]) or day is None:
+        if action == "unfavorite":
+            if not 0 <= offset < len(data["choices"]):
+                await _error(message, state, texts.EXPIRED)
+                return
+            _, label = data["choices"][offset]
+            app_state.favorite_groups.pop(chat_id, None)
+            await respond(texts.FAVORITE_REMOVED.format(name=label))
+            await state.clear()
+            await send_text_menu(message, texts.PAIRS_MENU, get_pairs_menu())
+            return
+        if action != "day" or not 0 <= offset < len(data["choices"]):
             await _error(message, state, texts.EXPIRED)
             return
         name, label = data["choices"][offset]
@@ -189,32 +206,22 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
         if days is None:
             await _error(message, state, texts.UNAVAILABLE)
             return
+        day = _parse_day(callback_data.day)
+        if day is None:
+            await _error(message, state, texts.EXPIRED)
+            return
+        picking = bool(data.get("pick_favorite") and data["kind"] == "group")
+        if picking:
+            app_state.favorite_groups[chat_id] = name
+            data["pick_favorite"] = False
+            await state.set_data(data)
+        await respond(texts.FAVORITE_ADDED.format(name=label) if picking else None)
         await state.set_state(PairsState.viewing)
-        await edit_text_menu(message, day_text(label, data["kind"], days, day), get_pairs_day(index, day, days))
-        return
-    offset = index - data["start"]
-    if action != "day" or not 0 <= offset < len(data["choices"]):
-        await _error(message, state, texts.EXPIRED)
-        return
-    name, label = data["choices"][offset]
-    days = await timetable.schedule(name)
-    if await state.get_data() != data:
-        return
-    if days is None:
-        await _error(message, state, texts.UNAVAILABLE)
-        return
-    day = _parse_day(callback_data.day)
-    if day is None:
-        await _error(message, state, texts.EXPIRED)
-        return
-    if data.get("pick_favorite") and data["kind"] == "group":
-        app_state.favorite_groups[chat_id] = name
-        data["pick_favorite"] = False
-        await state.set_data(data)
-    await state.set_state(PairsState.viewing)
-    text = day_text(label, data["kind"], days, day)
-    keyboard = get_pairs_day(index, day, days, favorite=data["kind"] == "group" and _favorite(chat_id) == name)
-    if callback_data.day:
-        await edit_text_menu(message, text, keyboard)
-    else:
-        await send_text_menu(message, text, keyboard)
+        text = day_text(label, data["kind"], days, day)
+        keyboard = get_pairs_day(index, day, days, favorite=data["kind"] == "group" and _favorite(chat_id) == name)
+        if callback_data.day:
+            await edit_text_menu(message, text, keyboard)
+        else:
+            await send_text_menu(message, text, keyboard)
+    finally:
+        await respond()

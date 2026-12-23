@@ -105,5 +105,8 @@ def get_pairs_day(index: int, day: date, days: dict, favorite: bool = False):
         rows.append(nav)
     if favorite:
         rows.append([_button(UNFAVORITE, "unfavorite", index, day.isoformat(), ICON_UNFAVORITE)])
-    rows.append([_button("Назад в поиск", "page", index // PAGE_SIZE, icon=ICON_SEARCH), _tools()])
+        back = _pairs()
+    else:
+        back = _button("Назад в поиск", "page", index // PAGE_SIZE, icon=ICON_SEARCH)
+    rows.append([back, _tools()])
     return InlineKeyboardMarkup(inline_keyboard=rows)
