@@ -6,6 +6,7 @@ from data.emoji import (
     ICON_FACT,
     ICON_FAQ,
     ICON_NAV,
+    ICON_PAIRS,
     ICON_QUOTE,
     ICON_REFRESH,
     ICON_SCHEDULE,
@@ -191,6 +192,31 @@ def get_tools_menu():
                 text="Стесняюсь спросить",
                 callback_data="faq_ask_admin",
                 icon_custom_emoji_id=ICON_FAQ
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_schedule_menu():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Пары",
+                callback_data="schedule_pairs",
+                icon_custom_emoji_id=ICON_PAIRS
+            ),
+            types.InlineKeyboardButton(
+                text="Звонки",
+                callback_data="student_bell",
+                icon_custom_emoji_id=ICON_BELL
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Назад в инструменты",
+                callback_data="menu_tools",
+                icon_custom_emoji_id=ICON_TOOLS
             )
         ]
     ]

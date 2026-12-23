@@ -2,7 +2,7 @@ from aiogram import F, Router, types
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 
-from data.emoji import ICON_STUDENT, ICON_TOOLS
+from data.emoji import ICON_SCHEDULE, ICON_STUDENT, ICON_TOOLS
 from data.weather.texts import TOOL_WEATHER_TEXT
 from data.teachers.texts import TEACHER_TOOL_TEXT
 from data.menu import (
@@ -12,6 +12,7 @@ from data.menu import (
     MAIN_MENU_TEXT,
     NAVIGATION_MENU_TEXT,
     RESOURCES_MENU_TEXT,
+    SCHEDULE_MENU_TEXT,
     STUDENT_MENU_TEXT,
     TOOLS_MENU_TEXT,
 )
@@ -26,6 +27,7 @@ from services.keyboards import (
     get_site_keyboard,
     get_site_branch_keyboard,
     get_weather_keyboard,
+    get_schedule_menu,
     get_docs_item_keyboard,
     get_docs_sport_keyboard,
     get_sport_keyboard,
@@ -145,8 +147,18 @@ async def process_tool_weather(callback: types.CallbackQuery) -> None:
 async def process_tool_schedule(callback: types.CallbackQuery) -> None:
     await send_text_menu(
         callback.message,
+        SCHEDULE_MENU_TEXT,
+        get_schedule_menu(),
+    )
+    await safe_answer(callback)
+
+
+@router.callback_query(F.data == "schedule_pairs", F.message.chat.type == "private")
+async def process_schedule_pairs(callback: types.CallbackQuery) -> None:
+    await send_text_menu(
+        callback.message,
         STUB_FALLBACK_TEXT,
-        get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS),
+        get_back_keyboard("Назад в расписание", "tool_schedule", ICON_SCHEDULE),
     )
     await safe_answer(callback)
 
