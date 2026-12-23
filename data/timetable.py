@@ -24,10 +24,6 @@ TEACHER_PROMPT = (
 )
 RESULTS = "Страница <b>{page}</b> из <b>{pages}</b>"
 SEARCH_TITLE = "<b>Поиск: «{query}»</b>"
-TEACHER_FOUND = (
-    "<blockquote><tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> "
-    "Найдено <b>{count}</b> совпадений...</blockquote>"
-)
 NO_MATCH = (
     "<tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> По запросу «<b>{query}</b>» никого не нашёл!\n\n"
     "<i>Попробуйте только фамилию или проверьте написание...</i>"

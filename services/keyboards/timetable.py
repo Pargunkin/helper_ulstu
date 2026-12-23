@@ -54,31 +54,25 @@ def get_pairs_search_back_keyboard():
 
 
 def get_pairs_search(kind: str, matches: list, page: int, query: str = ""):
-    if kind == "group":
-        start = page * PAGE_SIZE
-        shown = matches[start:start + PAGE_SIZE]
-    else:
-        start = 0
-        shown = matches
+    start = page * PAGE_SIZE
     width = 2 if kind == "group" else 1
     choices = []
-    for i, (name, label) in enumerate(shown, start):
+    for i, (name, label) in enumerate(matches[start:start + PAGE_SIZE], start):
         icon = ICON_IDEAL_MATCH if i == 0 and is_exact_match(kind, query, name, label) else None
         choices.append(_button(label, "day", i, icon=icon))
     rows = [choices[i:i + width] for i in range(0, len(choices), width)]
     nav = []
-    if kind == "group":
-        if page:
-            nav.append(_button("Назад", "page", page - 1, icon=ICON_PREV))
-        if start + PAGE_SIZE < len(matches):
-            nav.append(_button("Далее", "page", page + 1, icon=ICON_NEXT))
+    if page:
+        nav.append(_button("Назад", "page", page - 1, icon=ICON_PREV))
+    if start + PAGE_SIZE < len(matches):
+        nav.append(_button("Далее", "page", page + 1, icon=ICON_NEXT))
     if nav:
         rows.append(nav)
     rows.append([_pairs(), _tools()])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def get_pairs_day(index: int, day: date, days: dict, kind: str = "group"):
+def get_pairs_day(index: int, day: date, days: dict):
     today = now().date()
     start = monday(day)
     week = [start + timedelta(days=i) for i in range(7)]
@@ -100,8 +94,5 @@ def get_pairs_day(index: int, day: date, days: dict, kind: str = "group"):
         nav.append(_button(f"С {following:%d.%m}", "day", index, following.isoformat(), ICON_NEXT))
     if nav:
         rows.append(nav)
-    rows.append([
-        _button("Назад в поиск", "page", 0 if kind == "teacher" else index // PAGE_SIZE, icon=ICON_SEARCH),
-        _tools(),
-    ])
+    rows.append([_button("Назад в поиск", "page", index // PAGE_SIZE, icon=ICON_SEARCH), _tools()])
     return InlineKeyboardMarkup(inline_keyboard=rows)
