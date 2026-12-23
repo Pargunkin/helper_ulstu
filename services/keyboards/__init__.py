@@ -64,6 +64,7 @@ from services.keyboards.wifi import (
 from services.keyboards.tools import (
     get_tools_menu,
     get_schedule_menu,
+    get_schedule_back_keyboard,
     get_bell_keyboard,
     get_bell_status_keyboard,
     get_bell_command_keyboard,
@@ -126,6 +127,7 @@ __all__ = [
     "get_wifi_step_keyboard",
     "get_tools_menu",
     "get_schedule_menu",
+    "get_schedule_back_keyboard",
     "get_bell_keyboard",
     "get_bell_status_keyboard",
     "get_bell_command_keyboard",

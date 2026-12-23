@@ -36,6 +36,29 @@ def get_bell_keyboard(with_breaks: bool = False):
         ],
         [
             types.InlineKeyboardButton(
+                text="Назад в расписание",
+                callback_data="tool_schedule",
+                icon_custom_emoji_id=ICON_SCHEDULE
+            ),
+            types.InlineKeyboardButton(
+                text="Назад в инструменты",
+                callback_data="menu_tools",
+                icon_custom_emoji_id=ICON_TOOLS
+            )
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_schedule_back_keyboard():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в расписание",
+                callback_data="tool_schedule",
+                icon_custom_emoji_id=ICON_SCHEDULE
+            ),
+            types.InlineKeyboardButton(
                 text="Назад в инструменты",
                 callback_data="menu_tools",
                 icon_custom_emoji_id=ICON_TOOLS
@@ -56,7 +79,7 @@ def get_bell_status_keyboard():
         ],
         [
             types.InlineKeyboardButton(
-                text="Назад в расписание",
+                text="Назад в звонки",
                 callback_data="student_bell",
                 icon_custom_emoji_id=ICON_BELL
             ),
