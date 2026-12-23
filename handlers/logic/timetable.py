@@ -11,6 +11,7 @@ from services.keyboards import (
     get_pairs_day,
     get_pairs_group_keyboard,
     get_pairs_menu,
+    get_pairs_no_match_keyboard,
     get_pairs_search,
     get_pairs_search_back_keyboard,
 )
@@ -51,9 +52,9 @@ def _parse_day(raw: str) -> date | None:
         return None
 
 
-async def _error(message: types.Message, state: FSMContext, text: str) -> None:
+async def _error(message: types.Message, state: FSMContext, text: str, keyboard=None) -> None:
     await state.clear()
-    await send_text_menu(message, text, get_pairs_search_back_keyboard())
+    await send_text_menu(message, text, keyboard or get_pairs_search_back_keyboard())
 
 
 async def _results(
@@ -70,7 +71,7 @@ async def _results(
         return
     matches = search(kind, query)
     if not matches:
-        await _error(message, state, no_match_text(query))
+        await _error(message, state, no_match_text(kind, query), get_pairs_no_match_keyboard(kind))
         return
     if not 0 <= page * texts.PAGE_SIZE < len(matches):
         await _error(message, state, texts.EXPIRED)
@@ -96,7 +97,8 @@ async def process_pairs_query(message: types.Message, state: FSMContext) -> None
     data = await state.get_data()
     await safe_delete(message)
     if not message.text or not message.text.strip():
-        await _error(message, state, no_match_text(""))
+        kind = data["kind"]
+        await _error(message, state, no_match_text(kind, ""), get_pairs_no_match_keyboard(kind))
         return
     await _results(
         message,

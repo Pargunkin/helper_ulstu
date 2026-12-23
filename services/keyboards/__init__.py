@@ -31,7 +31,7 @@ from services.keyboards.about import (
 from services.keyboards.common import get_back_menu, get_back_keyboard
 from services.keyboards.timetable import (
     PairsAction, get_pairs_menu, get_pairs_search, get_pairs_search_back_keyboard,
-    get_pairs_group_keyboard, get_pairs_day,
+    get_pairs_no_match_keyboard, get_pairs_group_keyboard, get_pairs_day,
 )
 from services.keyboards.onboarding import get_onboarding_keyboard
 
@@ -92,6 +92,7 @@ __all__ = [
     "get_pairs_menu",
     "get_pairs_search",
     "get_pairs_search_back_keyboard",
+    "get_pairs_no_match_keyboard",
     "get_pairs_group_keyboard",
     "get_pairs_day",
     "get_leaders_keyboard",
