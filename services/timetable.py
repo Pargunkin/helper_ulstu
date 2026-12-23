@@ -1,4 +1,5 @@
 import difflib
+import random
 import re
 from datetime import date, datetime
 from html import escape
@@ -9,6 +10,10 @@ from data.bells.texts import PAIRS
 from data.teachers.data import names_by_initials, normalize
 from services.reputation import now
 from services.timetable_client import monday, timetable
+
+
+def format_group_name(name: str) -> str:
+    return name.replace("-", "–")
 
 
 def format_teacher_name(name: str) -> str:
@@ -44,7 +49,7 @@ def search(kind: str, query: str) -> list[tuple[str, str]]:
             if needle in code or needle in short:
                 exact = needle == code or needle == short
                 matches.append((0 if exact else 1, name))
-        return [(name, name) for _, name in sorted(matches)]
+        return [(name, format_group_name(name)) for _, name in sorted(matches)]
 
     full = names_by_initials()
     scored = []
@@ -89,10 +94,16 @@ def prompt_text(kind: str) -> str:
     return f"{title}\n\n{prompt}"
 
 
-def search_text(kind: str, page: int, count: int) -> str:
-    pages = (count + texts.PAGE_SIZE - 1) // texts.PAGE_SIZE
-    footer = texts.RESULTS.format(page=page + 1, pages=pages)
-    return f"{prompt_text(kind)}\n\n{footer}"
+def results_text(kind: str, query: str, page: int, count: int) -> str:
+    header = texts.SEARCH_TITLE.format(query=escape(query))
+    if kind == "group":
+        prompt = texts.GROUP_PROMPT
+        pages = (count + texts.PAGE_SIZE - 1) // texts.PAGE_SIZE
+        footer = texts.RESULTS.format(page=page + 1, pages=pages)
+    else:
+        prompt = texts.TEACHER_PROMPT
+        footer = texts.TEACHER_FOUND.format(count=count)
+    return f"{header}\n\n{prompt}\n\n{footer}"
 
 
 def no_match_text(query: str) -> str:
@@ -100,6 +111,8 @@ def no_match_text(query: str) -> str:
 
 
 def day_text(label: str, kind: str, days: dict, day: date) -> str:
+    if kind == "group":
+        label = format_group_name(label)
     lines = [texts.DAY_HEADER.format(name=escape(label), weekday=texts.WEEKDAYS[day.weekday()],
                                      date=day.strftime("%d.%m.%Y"))]
     if kind == "group" and (timetable.failed or timetable.snapshot["monday"] != monday(now().date()).isoformat()):
@@ -107,22 +120,24 @@ def day_text(label: str, kind: str, days: dict, day: date) -> str:
         lines.append(texts.STALE.format(date=updated.strftime("%d.%m.%Y")))
     lessons = days.get(day.isoformat())
     if not lessons:
-        lines.append(texts.NO_WEEK if lessons is None else texts.NO_LESSONS)
+        warning = texts.NO_WEEK if lessons is None else texts.NO_LESSONS
         nearest = next((d for d in sorted(days) if d > day.isoformat() and days[d]), None)
         if nearest:
             start = PAIRS[days[nearest][0][0] - 1][1]
-            lines.append(texts.NEAREST.format(date=date.fromisoformat(nearest).strftime("%d.%m"), time=start))
+            warning += "\n" + texts.NEAREST.format(date=date.fromisoformat(nearest).strftime("%d.%m"), time=start)
+        lines.append(warning)
     slots = {}
     for number, subject, teacher, room, group in lessons or ():
         key = (format_subject(subject), room)
         people = slots.setdefault(number, {}).setdefault(key, [])
-        person = format_teacher_name(teacher) if kind == "group" else group
+        person = format_teacher_name(teacher) if kind == "group" else format_group_name(group)
         if person and person not in people:
             people.append(person)
-    for number, entries in slots.items():
+    emojis = random.sample(texts.PAIR_EMOJIS, len(slots))
+    for (number, entries), emoji_id in zip(slots.items(), emojis):
         _, start, end = PAIRS[number - 1]
         suffix = "ья" if number == 3 else "ая"
-        section = [texts.SLOT.format(number=number, suffix=suffix, start=start, end=end)]
+        section = [texts.SLOT.format(number=number, suffix=suffix, start=start, end=end, emoji_id=emoji_id)]
         for (subject, room), people in entries.items():
             section.append(escape(subject))
             section.append(" • ".join(escape(t) for t in (room, ", ".join(people)) if t))

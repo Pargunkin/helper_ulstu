@@ -1,4 +1,5 @@
 from aiogram import types
+from aiogram.exceptions import TelegramBadRequest
 
 from services.keyboards import get_main_menu
 from services.media import send_cached_photo
@@ -20,6 +21,24 @@ async def send_text_menu(
         disable_web_page_preview=disable_web_page_preview,
     )
     app_state.last_messages[message.chat.id] = sent_message.message_id
+
+
+async def edit_text_menu(
+    message: types.Message,
+    text: str,
+    keyboard,
+    disable_web_page_preview: bool = True,
+) -> None:
+    try:
+        await message.edit_text(
+            text=text,
+            reply_markup=keyboard,
+            disable_web_page_preview=disable_web_page_preview,
+        )
+    except TelegramBadRequest as error:
+        if "message is not modified" not in str(error).lower():
+            raise
+    app_state.last_messages[message.chat.id] = message.message_id
 
 
 async def send_main_menu(message: types.Message, text: str) -> None:

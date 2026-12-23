@@ -5,7 +5,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
 from data import timetable as texts
-from handlers.logic.common import send_text_menu
+from handlers.logic.common import edit_text_menu, send_text_menu
 from services.keyboards import (
     PairsAction,
     get_pairs_day,
@@ -13,7 +13,7 @@ from services.keyboards import (
     get_pairs_search_back_keyboard,
 )
 from services.reputation import now
-from services.timetable import day_text, no_match_text, prompt_text, search, search_text
+from services.timetable import day_text, no_match_text, prompt_text, results_text, search
 from services.timetable_client import timetable
 from services.utils import safe_answer, safe_delete
 
@@ -39,16 +39,21 @@ async def _results(message: types.Message, state: FSMContext, kind: str, query: 
     if not matches:
         await _error(message, state, no_match_text(query))
         return
-    if not 0 <= page * texts.PAGE_SIZE < len(matches):
-        await _error(message, state, texts.EXPIRED)
-        return
-    start = page * texts.PAGE_SIZE
+    if kind == "group":
+        if not 0 <= page * texts.PAGE_SIZE < len(matches):
+            await _error(message, state, texts.EXPIRED)
+            return
+        start = page * texts.PAGE_SIZE
+        choices = matches[start:start + texts.PAGE_SIZE]
+    else:
+        page = 0
+        start = 0
+        choices = matches
     await state.set_state(PairsState.searching)
-    await state.set_data({"kind": kind, "query": query, "start": start,
-                          "choices": matches[start:start + texts.PAGE_SIZE]})
+    await state.set_data({"kind": kind, "query": query, "start": start, "choices": choices})
     await send_text_menu(
         message,
-        search_text(kind, page, len(matches)),
+        results_text(kind, query, page, len(matches)),
         get_pairs_search(kind, matches, page, query),
     )
 
@@ -100,4 +105,9 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
         await _error(message, state, texts.EXPIRED)
         return
     await state.set_state(PairsState.viewing)
-    await send_text_menu(message, day_text(label, data["kind"], days, day), get_pairs_day(index, day, days))
+    text = day_text(label, data["kind"], days, day)
+    keyboard = get_pairs_day(index, day, days, data["kind"])
+    if callback_data.day:
+        await edit_text_menu(message, text, keyboard)
+    else:
+        await send_text_menu(message, text, keyboard)
