@@ -115,6 +115,7 @@ anon_threads = SQLiteDict("anon_threads")
 anon_replies = SQLiteDict("anon_replies")
 saved_first_messages = SQLiteDict("saved_first_messages")
 bell_breaks = SQLiteDict("bell_breaks")
+favorite_groups = SQLiteDict("favorite_groups")
 anon_created = SQLiteDict("anon_created")
 
 
