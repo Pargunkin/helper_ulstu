@@ -39,18 +39,13 @@ async def _results(message: types.Message, state: FSMContext, kind: str, query: 
     if not matches:
         await _error(message, state, no_match_text(query))
         return
-    if kind == "group":
-        if not 0 <= page * texts.PAGE_SIZE < len(matches):
-            await _error(message, state, texts.EXPIRED)
-            return
-        start = page * texts.PAGE_SIZE
-        choices = matches[start:start + texts.PAGE_SIZE]
-    else:
-        page = 0
-        start = 0
-        choices = matches
+    if not 0 <= page * texts.PAGE_SIZE < len(matches):
+        await _error(message, state, texts.EXPIRED)
+        return
+    start = page * texts.PAGE_SIZE
     await state.set_state(PairsState.searching)
-    await state.set_data({"kind": kind, "query": query, "start": start, "choices": choices})
+    await state.set_data({"kind": kind, "query": query, "start": start,
+                          "choices": matches[start:start + texts.PAGE_SIZE]})
     await send_text_menu(
         message,
         results_text(kind, query, page, len(matches)),
@@ -106,7 +101,7 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
         return
     await state.set_state(PairsState.viewing)
     text = day_text(label, data["kind"], days, day)
-    keyboard = get_pairs_day(index, day, days, data["kind"])
+    keyboard = get_pairs_day(index, day, days)
     if callback_data.day:
         await edit_text_menu(message, text, keyboard)
     else:

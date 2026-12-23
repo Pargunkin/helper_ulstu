@@ -96,13 +96,9 @@ def prompt_text(kind: str) -> str:
 
 def results_text(kind: str, query: str, page: int, count: int) -> str:
     header = texts.SEARCH_TITLE.format(query=escape(query))
-    if kind == "group":
-        prompt = texts.GROUP_PROMPT
-        pages = (count + texts.PAGE_SIZE - 1) // texts.PAGE_SIZE
-        footer = texts.RESULTS.format(page=page + 1, pages=pages)
-    else:
-        prompt = texts.TEACHER_PROMPT
-        footer = texts.TEACHER_FOUND.format(count=count)
+    prompt = texts.GROUP_PROMPT if kind == "group" else texts.TEACHER_PROMPT
+    pages = (count + texts.PAGE_SIZE - 1) // texts.PAGE_SIZE
+    footer = texts.RESULTS.format(page=page + 1, pages=pages)
     return f"{header}\n\n{prompt}\n\n{footer}"
 
 
