@@ -102,8 +102,9 @@ def results_text(kind: str, query: str, page: int, count: int) -> str:
     return f"{header}\n\n{prompt}\n\n{footer}"
 
 
-def no_match_text(query: str) -> str:
-    return texts.NO_MATCH.format(query=escape(query))
+def no_match_text(kind: str, query: str) -> str:
+    template = texts.GROUP_NO_MATCH if kind == "group" else texts.NO_MATCH
+    return template.format(query=escape(query))
 
 
 def day_text(label: str, kind: str, days: dict, day: date) -> str:

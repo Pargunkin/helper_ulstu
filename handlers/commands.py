@@ -9,7 +9,15 @@ from aiogram.fsm.state import State, StatesGroup, default_state
 
 from data.about.texts import ABOUT_TEXT
 from data.bells import status_text
-from data.teachers import MIN_QUERY, people_count, search as search_teachers
+from data.teachers import people_count, search as search_teachers
+from data.teachers.texts import (
+    TEACHER_BY_SURNAME_NOTE,
+    TEACHER_FIRST_FIVE_NOTE,
+    TEACHER_HELP_TEXT,
+    TEACHER_NOT_FOUND,
+    TEACHER_PROFILE_LINK,
+    TEACHER_RESULTS_TITLE,
+)
 from data.emoji import ICON_TOOLS
 from data.developers import DEVELOPERS_TEXT
 from data.facts import FACT_TEMPLATE, FACTS
@@ -132,27 +140,16 @@ async def cmd_fact(message: types.Message):
     bot_state.last_messages[message.chat.id] = sent_message.message_id
 
 def _teacher_text(query: str) -> tuple[str, bool]:
-    if len(query) < MIN_QUERY:
-        return (
-            "<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск преподавателя</b>\n\n"
-            "Напишите <b>фамилию</b> или <b>ФИО</b> после команды, например:\n"
-            "<code>/teacher Иванов</code>\n"
-            "<code>/teacher Абомелик</code>\n\n"
-            f"<blockquote><tg-emoji emoji-id='5222079954421818267'>🆒</tg-emoji> В базе находится <b>{people_count()}</b> преподавателей!</blockquote>",
-            False,
-        )
+    if not query:
+        return TEACHER_HELP_TEXT.format(count=people_count()), False
     found = search_teachers(query)
     by_surname_only = False
     if not found and len(query.split()) > 1:
         found = search_teachers(query.split()[0])
         by_surname_only = bool(found)
     if not found:
-        return (
-            f"<tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> По запросу «<b>{html.escape(query)}</b>» никого не нашёл!\n\n"
-            "<i>Попробуйте только фамилию или проверьте написание...</i>",
-            True,
-        )
-    blocks = [f"<tg-emoji emoji-id='5379999674193172777'>🔎</tg-emoji> <b>Поиск: «{html.escape(query)}»</b>"]
+        return TEACHER_NOT_FOUND.format(query=html.escape(query)), True
+    blocks = [TEACHER_RESULTS_TITLE.format(query=html.escape(query))]
     for index, person in enumerate(found):
         block = [f"<b>{html.escape(person['name'])}</b>"]
         if person.get("position"):
@@ -165,20 +162,15 @@ def _teacher_text(query: str) -> tuple[str, bool]:
         if extra:
             block.append(f"<i>{extra}</i>")
         if person.get("url"):
-            block.append(
-                f"<a href='{html.escape(person['url'])}'>"
-                "Профиль на сайте</a>"
-            )
+            block.append(TEACHER_PROFILE_LINK.format(url=html.escape(person["url"])))
         block_text = "\n".join(block)
         if index == 0:
             block_text = f"<blockquote>{block_text}</blockquote>"
         blocks.append(block_text)
     if by_surname_only:
-        blocks.append(
-            "<blockquote><tg-emoji emoji-id='5440660757194744323'>‼️</tg-emoji> Точного совпадения <b>по имени</b> нет — показаны люди с такой фамилией.</blockquote>"
-        )
+        blocks.append(TEACHER_BY_SURNAME_NOTE)
     if len(found) == 5:
-        blocks.append("<blockquote><tg-emoji emoji-id='5397782960512444700'>📌</tg-emoji> Показаны <b>первые 5</b>. Уточните запрос, если это не то...</blockquote>")
+        blocks.append(TEACHER_FIRST_FIVE_NOTE)
     return "\n\n".join(blocks), False
 
 

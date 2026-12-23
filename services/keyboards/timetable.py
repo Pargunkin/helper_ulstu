@@ -55,6 +55,14 @@ def get_pairs_search_back_keyboard():
     return InlineKeyboardMarkup(inline_keyboard=[[_pairs(), _tools()]])
 
 
+def get_pairs_no_match_keyboard(kind: str):
+    if kind == "group":
+        back = _button("Назад в группы", "group", icon=ICON_GROUPS)
+    else:
+        back = _button("Назад к преподу", "teacher", icon=ICON_TEACHERS)
+    return InlineKeyboardMarkup(inline_keyboard=[[back, _tools()]])
+
+
 def get_pairs_group_keyboard():
     return InlineKeyboardMarkup(inline_keyboard=[
         [_button(FAVORITE, "favorite", icon=ICON_FAVORITE)],
