@@ -174,17 +174,19 @@ def _teacher_text(query: str) -> tuple[str, bool]:
     return "\n\n".join(blocks), False
 
 
-async def _reply_teacher(message: types.Message, query: str):
+async def _reply_teacher(message: types.Message, query: str, from_command: bool = False):
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
     text, is_error = _teacher_text(query)
+    if from_command:
+        keyboard = get_back_menu()
+    elif is_error:
+        keyboard = get_teacher_error_keyboard()
+    else:
+        keyboard = get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS)
     sent_message = await message.answer(
         text=text,
-        reply_markup=(
-            get_teacher_error_keyboard()
-            if is_error
-            else get_back_keyboard("Назад в инструменты", "menu_tools", ICON_TOOLS)
-        ),
+        reply_markup=keyboard,
         disable_web_page_preview=True,
     )
     bot_state.last_messages[message.chat.id] = sent_message.message_id
@@ -194,7 +196,7 @@ async def _reply_teacher(message: types.Message, query: str):
 async def cmd_teacher(message: types.Message):
     parts = message.text.split(maxsplit=1)
     query = parts[1].strip() if len(parts) > 1 else ""
-    await _reply_teacher(message, query)
+    await _reply_teacher(message, query, from_command=True)
 
 
 @router.message(
