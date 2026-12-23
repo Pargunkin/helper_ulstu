@@ -121,7 +121,7 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
     if action == "favorite":
         await state.set_state(PairsState.searching)
         await state.set_data({"kind": "group", "pick_favorite": True})
-        await send_text_menu(message, prompt_text("group"), get_pairs_search_back_keyboard())
+        await send_text_menu(message, texts.FAVORITE_PROMPT, get_pairs_search_back_keyboard())
         return
     if action == "group":
         favorite = _favorite(chat_id)
