@@ -17,28 +17,40 @@ from data.emoji import (
 )
 
 
-def get_bell_keyboard(with_breaks: bool = False):
+def get_bell_keyboard(with_breaks: bool = False, from_pairs: bool = False):
     toggle_text = "Выключить перемены" if with_breaks else "Включить перемены"
     toggle_icon = "5411225014148014586" if with_breaks else "5416081784641168838"
+    if from_pairs:
+        back_text = "Назад в пары"
+        back_callback = "schedule_pairs"
+        back_icon = ICON_PAIRS
+        toggle_callback = "pairs_bell_breaks_toggle"
+        now_callback = "pairs_bell_now"
+    else:
+        back_text = "Назад в расписание"
+        back_callback = "tool_schedule"
+        back_icon = ICON_SCHEDULE
+        toggle_callback = "bell_breaks_toggle"
+        now_callback = "bell_now"
 
     kb = [
         [
             types.InlineKeyboardButton(
                 text=toggle_text,
-                callback_data="bell_breaks_toggle",
+                callback_data=toggle_callback,
                 icon_custom_emoji_id=toggle_icon
             ),
             types.InlineKeyboardButton(
                 text="Сколько осталось?",
-                callback_data="bell_now",
+                callback_data=now_callback,
                 icon_custom_emoji_id=ICON_BELL
             )
         ],
         [
             types.InlineKeyboardButton(
-                text="Назад в расписание",
-                callback_data="tool_schedule",
-                icon_custom_emoji_id=ICON_SCHEDULE
+                text=back_text,
+                callback_data=back_callback,
+                icon_custom_emoji_id=back_icon
             ),
             types.InlineKeyboardButton(
                 text="Назад в инструменты",
@@ -68,19 +80,19 @@ def get_schedule_back_keyboard():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 
-def get_bell_status_keyboard():
+def get_bell_status_keyboard(from_pairs: bool = False):
     kb = [
         [
             types.InlineKeyboardButton(
                 text="Обновить статус",
-                callback_data="bell_now",
+                callback_data="pairs_bell_now" if from_pairs else "bell_now",
                 icon_custom_emoji_id=ICON_REFRESH
             )
         ],
         [
             types.InlineKeyboardButton(
                 text="Назад в звонки",
-                callback_data="student_bell",
+                callback_data="pairs_bell" if from_pairs else "student_bell",
                 icon_custom_emoji_id=ICON_BELL
             ),
             types.InlineKeyboardButton(

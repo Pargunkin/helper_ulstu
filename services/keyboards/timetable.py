@@ -4,6 +4,7 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from data.emoji import (
+    ICON_BELL,
     ICON_DAY_SELECTED,
     ICON_FAVORITE,
     ICON_GROUPS,
@@ -17,7 +18,7 @@ from data.emoji import (
     ICON_TOOLS,
     ICON_UNFAVORITE,
 )
-from data.timetable import FAVORITE, GROUPS, PAGE_SIZE, SHORT_DAYS, TEACHERS, UNFAVORITE
+from data.timetable import BELLS, FAVORITE, GROUPS, PAGE_SIZE, SHORT_DAYS, TEACHERS, UNFAVORITE
 from services.keyboards.tools import get_schedule_back_keyboard
 from services.reputation import now
 from services.timetable import is_exact_match
@@ -46,8 +47,19 @@ def _pairs():
 
 
 def get_pairs_menu():
-    rows = [[_button(GROUPS, "group", icon=ICON_GROUPS),
-             _button(TEACHERS, "teacher", icon=ICON_TEACHERS)]]
+    rows = [
+        [
+            _button(GROUPS, "group", icon=ICON_GROUPS),
+            _button(TEACHERS, "teacher", icon=ICON_TEACHERS),
+        ],
+        [
+            InlineKeyboardButton(
+                text=BELLS,
+                callback_data="pairs_bell",
+                icon_custom_emoji_id=ICON_BELL,
+            )
+        ],
+    ]
     return InlineKeyboardMarkup(inline_keyboard=rows + get_schedule_back_keyboard().inline_keyboard)
 
 
