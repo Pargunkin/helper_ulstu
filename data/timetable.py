@@ -12,6 +12,8 @@ PAIRS_MENU = (
 )
 GROUPS = "Группы"
 TEACHERS = "Преподавателя"
+FAVORITE = "Избранная"
+UNFAVORITE = "Удалить из избранных"
 GROUPS_TITLE = "<tg-emoji emoji-id='5388670457249552219'>👥</tg-emoji> <b>Группы</b>"
 TEACHERS_TITLE = "<tg-emoji emoji-id='5463335865235288297'>🤬</tg-emoji> <b>Преподавателя</b>"
 GROUP_PROMPT = (

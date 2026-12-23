@@ -5,6 +5,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from data.emoji import (
     ICON_DAY_SELECTED,
+    ICON_FAVORITE,
     ICON_GROUPS,
     ICON_IDEAL_MATCH,
     ICON_NEXT,
@@ -14,8 +15,9 @@ from data.emoji import (
     ICON_TEACHERS,
     ICON_TODAY,
     ICON_TOOLS,
+    ICON_UNFAVORITE,
 )
-from data.timetable import GROUPS, PAGE_SIZE, SHORT_DAYS, TEACHERS
+from data.timetable import FAVORITE, GROUPS, PAGE_SIZE, SHORT_DAYS, TEACHERS, UNFAVORITE
 from services.keyboards.tools import get_schedule_back_keyboard
 from services.reputation import now
 from services.timetable import is_exact_match
@@ -53,6 +55,13 @@ def get_pairs_search_back_keyboard():
     return InlineKeyboardMarkup(inline_keyboard=[[_pairs(), _tools()]])
 
 
+def get_pairs_group_keyboard():
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [_button(FAVORITE, "favorite", icon=ICON_FAVORITE)],
+        [_pairs(), _tools()],
+    ])
+
+
 def get_pairs_search(kind: str, matches: list, page: int, query: str = ""):
     start = page * PAGE_SIZE
     width = 2 if kind == "group" else 1
@@ -72,7 +81,7 @@ def get_pairs_search(kind: str, matches: list, page: int, query: str = ""):
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def get_pairs_day(index: int, day: date, days: dict):
+def get_pairs_day(index: int, day: date, days: dict, favorite: bool = False):
     today = now().date()
     start = monday(day)
     week = [start + timedelta(days=i) for i in range(7)]
@@ -94,5 +103,7 @@ def get_pairs_day(index: int, day: date, days: dict):
         nav.append(_button(f"С {following:%d.%m}", "day", index, following.isoformat(), ICON_NEXT))
     if nav:
         rows.append(nav)
+    if favorite:
+        rows.append([_button(UNFAVORITE, "unfavorite", index, day.isoformat(), ICON_UNFAVORITE)])
     rows.append([_button("Назад в поиск", "page", index // PAGE_SIZE, icon=ICON_SEARCH), _tools()])
     return InlineKeyboardMarkup(inline_keyboard=rows)
