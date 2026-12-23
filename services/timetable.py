@@ -88,10 +88,9 @@ def is_exact_match(kind: str, query: str, name: str, label: str) -> bool:
 
 
 def prompt_text(kind: str) -> str:
-    title, prompt = (texts.GROUPS_TITLE, texts.GROUP_PROMPT) if kind == "group" else (
-        texts.TEACHERS_TITLE, texts.TEACHER_PROMPT,
-    )
-    return f"{title}\n\n{prompt}"
+    if kind == "group":
+        return f"{texts.GROUPS_TITLE}\n\n{texts.GROUP_PROMPT}\n\n{texts.GROUP_FAVORITE_HINT}"
+    return f"{texts.TEACHERS_TITLE}\n\n{texts.TEACHER_PROMPT}"
 
 
 def results_text(kind: str, query: str, page: int, count: int) -> str:
