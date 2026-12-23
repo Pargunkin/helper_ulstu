@@ -10,8 +10,8 @@ from data.emoji import (
     ICON_GROUPS,
     ICON_IDEAL_MATCH,
     ICON_NEXT,
-    ICON_PAIRS,
     ICON_PREV,
+    ICON_SCHEDULE,
     ICON_SEARCH,
     ICON_TEACHERS,
     ICON_TODAY,
@@ -19,7 +19,6 @@ from data.emoji import (
     ICON_UNFAVORITE,
 )
 from data.timetable import BELLS, FAVORITE, GROUPS, PAGE_SIZE, SHORT_DAYS, TEACHERS, UNFAVORITE
-from services.keyboards.tools import get_schedule_back_keyboard
 from services.reputation import now
 from services.timetable import is_exact_match
 from services.timetable_client import monday
@@ -42,8 +41,8 @@ def _tools():
 
 
 def _pairs():
-    return InlineKeyboardButton(text="Назад в пары", callback_data="schedule_pairs",
-                                icon_custom_emoji_id=ICON_PAIRS)
+    return InlineKeyboardButton(text="Назад в расписание", callback_data="tool_schedule",
+                                icon_custom_emoji_id=ICON_SCHEDULE)
 
 
 def get_pairs_menu():
@@ -55,12 +54,13 @@ def get_pairs_menu():
         [
             InlineKeyboardButton(
                 text=BELLS,
-                callback_data="pairs_bell",
+                callback_data="student_bell",
                 icon_custom_emoji_id=ICON_BELL,
             )
         ],
+        [_tools()],
     ]
-    return InlineKeyboardMarkup(inline_keyboard=rows + get_schedule_back_keyboard().inline_keyboard)
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def get_pairs_search_back_keyboard():
@@ -101,7 +101,7 @@ def get_pairs_search(kind: str, matches: list, page: int, query: str = ""):
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def get_pairs_day(index: int, day: date, days: dict, favorite: bool = False):
+def get_pairs_day(index: int, day: date, days: dict, favorite: bool = False, kind: str = "group"):
     today = now().date()
     start = monday(day)
     week = [start + timedelta(days=i) for i in range(7)]
@@ -127,6 +127,7 @@ def get_pairs_day(index: int, day: date, days: dict, favorite: bool = False):
         rows.append([_button(UNFAVORITE, "unfavorite", index, day.isoformat(), ICON_UNFAVORITE)])
         back = _pairs()
     else:
-        back = _button("Назад в поиск", "page", index // PAGE_SIZE, icon=ICON_SEARCH)
+        action = "search_group" if kind == "group" else "search_teacher"
+        back = _button("Назад в поиск", action, icon=ICON_SEARCH)
     rows.append([back, _tools()])
     return InlineKeyboardMarkup(inline_keyboard=rows)
