@@ -53,6 +53,8 @@ def load_dotenv(path: str | os.PathLike[str] | None = None) -> None:
 load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip() or None
+LK_LOGIN = os.getenv("LK_LOGIN", "").strip()
+LK_PASSWORD = os.getenv("LK_PASSWORD", "")
 
 _ADMIN_GROUP_ID_RAW = os.getenv("ADMIN_GROUP_ID", "").strip()
 _ADMIN_GROUP_ID_ERROR: str | None = None

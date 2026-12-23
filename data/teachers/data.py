@@ -39,6 +39,17 @@ def people_count() -> int:
     return len(_load())
 
 
+def names_by_initials() -> dict[str, str]:
+    matches = {}
+    for person in _load():
+        parts = normalize(person["name"]).split()
+        if len(parts) != 3:
+            continue
+        key = f"{parts[0]} {parts[1][0]} {parts[2][0]}"
+        matches[key] = person["name"] if key not in matches else ""
+    return matches
+
+
 def _score(query: str, name: str) -> float:
     parts = name.split()
     surname = parts[0]

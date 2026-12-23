@@ -5,6 +5,7 @@ from aiogram.fsm.context import FSMContext
 from data.emoji import ICON_STUDENT, ICON_TOOLS
 from data.weather.texts import TOOL_WEATHER_TEXT
 from data.teachers.texts import TEACHER_TOOL_TEXT
+from data.timetable import PAIRS_MENU
 from data.menu import (
     STUB_FALLBACK_TEXT,
     DOCS_MENU_TEXT,
@@ -28,7 +29,7 @@ from services.keyboards import (
     get_site_branch_keyboard,
     get_weather_keyboard,
     get_schedule_menu,
-    get_schedule_back_keyboard,
+    get_pairs_menu,
     get_docs_item_keyboard,
     get_docs_sport_keyboard,
     get_sport_keyboard,
@@ -158,8 +159,8 @@ async def process_tool_schedule(callback: types.CallbackQuery) -> None:
 async def process_schedule_pairs(callback: types.CallbackQuery) -> None:
     await send_text_menu(
         callback.message,
-        STUB_FALLBACK_TEXT,
-        get_schedule_back_keyboard(),
+        PAIRS_MENU,
+        get_pairs_menu(),
     )
     await safe_answer(callback)
 
