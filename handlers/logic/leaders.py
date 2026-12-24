@@ -7,7 +7,14 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
+from data.emoji import ICON_TARGET_ARROW
 from data.leaders.texts import (
+    ADMIN_POINTS_CHANGED,
+    ADMIN_POINTS_USAGE,
+    ADMIN_STREAK_CHANGED,
+    ADMIN_STREAK_USAGE,
+    ADMIN_USER_NOT_FOUND,
+    ADMIN_VALUE_INVALID,
     CONSENT_TEXT,
     LEADERS_EMPTY,
     LEADERS_HEADER,
@@ -25,6 +32,8 @@ from data.leaders.texts import (
 from handlers.logic.common import send_text_menu
 from services import reputation
 from services.keyboards import (
+    get_admin_result_keyboard,
+    get_back_menu,
     get_consent_keyboard,
     get_leaders_keyboard,
     get_rename_keyboard,
@@ -32,6 +41,7 @@ from services.keyboards import (
     get_rules_keyboard,
 )
 from services.utils import delete_previous_bot_message, safe_answer, safe_delete
+from state import storage as bot_state
 
 router = Router()
 
@@ -42,6 +52,7 @@ class RenameState(StatesGroup):
 PER_PAGE = 10
 MAX_NAME = 14
 NAME_RE = re.compile(r"^[\w \-]{2,14}$")
+_result_targets: dict[int, int] = {}
 
 
 def _streak_badge(streak: int) -> str:
@@ -83,7 +94,9 @@ def _name_of(row: dict) -> str:
     return html.escape(_short(name)) if name else "Аноним"
 
 
-def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
+def _board_text(
+    page: int, user_id: int, highlight_user_id: int | None = None
+) -> tuple[str, object, int]:
     total = reputation.ranked_count()
     total_pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
     page = max(0, min(page, total_pages - 1))
@@ -116,7 +129,12 @@ def _board_text(page: int, user_id: int) -> tuple[str, object, int]:
             if row["streak"] >= 14:
                 plain = line.replace("<b>", "").replace("</b>", "")
                 line = f"<b>{plain}</b>"
-            if row["user_id"] == user_id:
+            is_highlight = row["user_id"] == highlight_user_id
+            if is_highlight:
+                line += (
+                    f" <tg-emoji emoji-id='{ICON_TARGET_ARROW}'>⬅️</tg-emoji>"
+                )
+            if row["user_id"] == user_id or is_highlight:
                 line = f"<blockquote>{line}</blockquote>"
             lines.append(line)
         text = "\n".join(lines)
@@ -149,8 +167,14 @@ async def _show(message: types.Message, user_id: int, page: int = 0) -> None:
     await send_text_menu(message, text, keyboard)
 
 
-async def _edit_board(callback: types.CallbackQuery, page: int) -> None:
-    text, keyboard, _ = _board_text(page, callback.from_user.id)
+async def _edit_board(
+    callback: types.CallbackQuery,
+    page: int,
+    highlight_user_id: int | None = None,
+) -> None:
+    text, keyboard, _ = _board_text(
+        page, callback.from_user.id, highlight_user_id=highlight_user_id
+    )
     try:
         await callback.message.edit_text(
             text=text,
@@ -247,4 +271,140 @@ async def process_consent_yes(callback: types.CallbackQuery, state: FSMContext) 
 async def process_leaders_board(callback: types.CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     await _show(callback.message, callback.from_user.id)
+    await safe_answer(callback)
+
+
+def _is_admin_message(message: types.Message) -> bool:
+    return bool(
+        message.from_user
+        and reputation.is_admin_username(message.from_user.username)
+    )
+
+
+def _admin_user_label(user: dict) -> str:
+    username = user.get("username")
+    if username:
+        return f"@{html.escape(username)}"
+    name = (user.get("display_name") or "").strip()
+    return html.escape(name) if name else str(user["user_id"])
+
+
+def _admin_args(message: types.Message) -> tuple[str | None, str | None]:
+    parts = (message.text or "").split()
+    if len(parts) == 3:
+        return parts[1], parts[2]
+    if (
+        len(parts) == 2
+        and message.reply_to_message is not None
+        and message.reply_to_message.from_user is not None
+    ):
+        target = (
+            getattr(message.reply_to_message, "forward_from", None)
+            or message.reply_to_message.from_user
+        )
+        if not target.is_bot:
+            return str(target.id), parts[1]
+    return None, None
+
+
+def _admin_value(raw: str | None) -> int | None:
+    if not raw or not raw.isdecimal():
+        return None
+    value = int(raw)
+    if value > 1_000_000_000:
+        return None
+    return value
+
+
+async def _admin_error(message: types.Message, text: str) -> None:
+    await safe_delete(message)
+    await delete_previous_bot_message(message.bot, message.chat.id)
+    sent_message = await message.answer(
+        text=text,
+        reply_markup=get_back_menu(),
+        disable_web_page_preview=True,
+    )
+    bot_state.last_messages[message.chat.id] = sent_message.message_id
+
+
+async def _admin_result(
+    message: types.Message, text: str, target_id: int
+) -> None:
+    await safe_delete(message)
+    await delete_previous_bot_message(message.bot, message.chat.id)
+    sent_message = await message.answer(
+        text=text,
+        reply_markup=get_admin_result_keyboard(),
+        disable_web_page_preview=True,
+    )
+    _result_targets[sent_message.message_id] = target_id
+    bot_state.last_messages[message.chat.id] = sent_message.message_id
+
+
+@router.message(Command("points"), F.chat.type == "private", _is_admin_message)
+async def cmd_points(message: types.Message) -> None:
+    target_raw, value_raw = _admin_args(message)
+    if target_raw is None:
+        await _admin_error(message, ADMIN_POINTS_USAGE)
+        return
+    value = _admin_value(value_raw)
+    if value is None:
+        await _admin_error(message, ADMIN_VALUE_INVALID)
+        return
+    user = reputation.find_user(target_raw)
+    if user is None:
+        await _admin_error(
+            message,
+            ADMIN_USER_NOT_FOUND.format(target=html.escape(target_raw)),
+        )
+        return
+    old = user["points"]
+    reputation.set_points(user["user_id"], value)
+    text = ADMIN_POINTS_CHANGED.format(
+        user=_admin_user_label(user), old=old, new=value
+    )
+    await _admin_result(message, text, user["user_id"])
+
+
+@router.message(Command("streak"), F.chat.type == "private", _is_admin_message)
+async def cmd_streak(message: types.Message) -> None:
+    target_raw, value_raw = _admin_args(message)
+    if target_raw is None:
+        await _admin_error(message, ADMIN_STREAK_USAGE)
+        return
+    value = _admin_value(value_raw)
+    if value is None:
+        await _admin_error(message, ADMIN_VALUE_INVALID)
+        return
+    user = reputation.find_user(target_raw)
+    if user is None:
+        await _admin_error(
+            message,
+            ADMIN_USER_NOT_FOUND.format(target=html.escape(target_raw)),
+        )
+        return
+    old = user["streak"]
+    reputation.set_streak(user["user_id"], value)
+    text = ADMIN_STREAK_CHANGED.format(
+        user=_admin_user_label(user), old=old, new=value
+    )
+    await _admin_result(message, text, user["user_id"])
+
+
+@router.callback_query(F.data == "leaders_result", F.message.chat.type == "private")
+async def process_leaders_result(
+    callback: types.CallbackQuery, state: FSMContext
+) -> None:
+    await state.clear()
+    target_id = _result_targets.pop(callback.message.message_id, None)
+    if target_id is None:
+        await _edit_board(callback, 0)
+        await safe_answer(callback)
+        return
+    target = reputation.get(target_id)
+    page = 0
+    if target is not None and target["points"] > 0:
+        rank = reputation.rank(target_id) or 1
+        page = (rank - 1) // PER_PAGE
+    await _edit_board(callback, page, highlight_user_id=target_id)
     await safe_answer(callback)

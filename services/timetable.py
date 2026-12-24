@@ -84,6 +84,8 @@ def is_exact_match(kind: str, query: str, name: str, label: str) -> bool:
     name_words = normalize(name).split()
     if words == label_words:
         return True
+    if len(words) <= len(label_words) and words == label_words[:len(words)]:
+        return True
     return len(words) <= len(name_words) and words == name_words[:len(words)]
 
 

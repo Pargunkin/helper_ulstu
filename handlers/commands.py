@@ -20,7 +20,7 @@ from data.teachers.texts import (
 )
 from data.emoji import ICON_TOOLS
 from data.developers import DEVELOPERS_TEXT
-from data.facts import FACT_TEMPLATE, FACTS
+from data.facts import FACT_EMOJIS, FACT_TEMPLATE, FACTS
 from data.greetings import (
     GOODBYE,
     GOODBYE_REPLY,
@@ -107,15 +107,28 @@ async def process_developers_screen(callback: types.CallbackQuery):
     await safe_answer(callback)
 
 
+def _random_by_theme(items: dict[str, list[str]]) -> str:
+    themes = [values for values in items.values() if values]
+    if not themes:
+        return ""
+    return random.choice(random.choice(themes))
+
+
+def _without_trailing_dot(text: str) -> str:
+    return text[:-1] if text.endswith(".") else text
+
+
 @router.message(Command("quote"), F.chat.type == "private")
 async def cmd_quote(message: types.Message):
 
-    quote = random.choice(QUOTES)
+    quote = _without_trailing_dot(_random_by_theme(QUOTES))
     random_emoji_id, fallback_emoji = random.choice(QUOTE_EMOJIS)
 
-    text = (
-        f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> "
-        + QUOTE_TEMPLATE.format(quote=quote)
+    text = QUOTE_TEMPLATE.format(
+        quote=(
+            f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> "
+            + quote
+        )
     )
 
     await safe_delete(message)
@@ -126,12 +139,14 @@ async def cmd_quote(message: types.Message):
 @router.message(Command("fact"), F.chat.type == "private")
 async def cmd_fact(message: types.Message):
 
-    fact = random.choice(FACTS)
-    random_emoji_id, fallback_emoji = random.choice(QUOTE_EMOJIS)
+    fact = _without_trailing_dot(_random_by_theme(FACTS))
+    random_emoji_id, fallback_emoji = random.choice(FACT_EMOJIS)
 
-    text = (
-        f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> "
-        + FACT_TEMPLATE.format(fact=fact)
+    text = FACT_TEMPLATE.format(
+        fact=(
+            f"<tg-emoji emoji-id='{random_emoji_id}'>{fallback_emoji}</tg-emoji> "
+            + fact
+        )
     )
 
     await safe_delete(message)
