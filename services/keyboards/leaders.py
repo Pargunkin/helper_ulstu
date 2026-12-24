@@ -9,6 +9,7 @@ from data.emoji import (
     ICON_LEADERS_SHOW,
     ICON_NEXT,
     ICON_PREV,
+    ICON_RESULT,
 )
 
 
@@ -129,6 +130,24 @@ def get_rename_keyboard():
                 text="Назад в меню",
                 callback_data="menu_main",
                 icon_custom_emoji_id=ICON_BACK,
+            ),
+        ]
+    ]
+    return types.InlineKeyboardMarkup(inline_keyboard=kb)
+
+
+def get_admin_result_keyboard():
+    kb = [
+        [
+            types.InlineKeyboardButton(
+                text="Назад в меню",
+                callback_data="menu_main",
+                icon_custom_emoji_id=ICON_BACK,
+            ),
+            types.InlineKeyboardButton(
+                text="Результат",
+                callback_data="leaders_result",
+                icon_custom_emoji_id=ICON_RESULT,
             ),
         ]
     ]

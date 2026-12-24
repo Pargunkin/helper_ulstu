@@ -27,11 +27,19 @@ CREATE TABLE IF NOT EXISTS actions (
     PRIMARY KEY (user_id, day, action)
 );
 
+CREATE TABLE IF NOT EXISTS once_actions (
+    user_id INTEGER NOT NULL,
+    action  TEXT NOT NULL,
+    PRIMARY KEY (user_id, action)
+);
+
 DROP INDEX IF EXISTS idx_users_points;
 CREATE INDEX IF NOT EXISTS idx_users_top ON users(points DESC, user_id);
 CREATE INDEX IF NOT EXISTS idx_users_streak ON users(streak DESC, points DESC);
 CREATE INDEX IF NOT EXISTS idx_actions_day ON actions(day);
 """
+
+ADMIN_USERNAME = "daikuuu"
 
 
 def _conn() -> sqlite3.Connection:
@@ -215,6 +223,135 @@ def add_points(user_id: int, points: int) -> None:
     conn = _conn()
     with conn:
         _bump_points(conn, user_id, points)
+
+
+def set_points(user_id: int, points: int) -> None:
+    conn = _conn()
+    with conn:
+        conn.execute(
+            "UPDATE users SET points = ? WHERE user_id = ?",
+            (points, user_id),
+        )
+
+
+def set_streak(user_id: int, streak: int) -> None:
+    conn = _conn()
+    with conn:
+        conn.execute(
+            "UPDATE users SET streak = ?, last_day = ? WHERE user_id = ?",
+            (streak, today() if streak > 0 else None, user_id),
+        )
+
+
+def find_user(target: str) -> dict | None:
+    target = target.strip()
+    if not target:
+        return None
+    conn = _conn()
+    if target.isdecimal():
+        row = conn.execute(
+            "SELECT user_id FROM users WHERE user_id = ?", (int(target),)
+        ).fetchone()
+    else:
+        username = target.lstrip("@")
+        if not username:
+            return None
+        row = conn.execute(
+            "SELECT user_id FROM users WHERE LOWER(username) = LOWER(?)",
+            (username,),
+        ).fetchone()
+    if row is None:
+        return None
+    return get(row[0])
+
+
+def is_admin_username(username: str | None) -> bool:
+    return bool(username) and username.lstrip("@").lower() == ADMIN_USERNAME
+
+
+def can_save(user_id: int, username: str | None = None) -> bool:
+    if is_admin_username(username):
+        return True
+    user = get(user_id)
+    if user is None:
+        return False
+    return user["streak"] >= 3 or user["points"] > 20
+
+
+def award_once(user_id: int, action: str, points: int) -> int:
+    conn = _conn()
+    with conn:
+        cursor = conn.execute(
+            "INSERT OR IGNORE INTO once_actions (user_id, action) VALUES (?, ?)",
+            (user_id, action),
+        )
+        if cursor.rowcount <= 0:
+            return 0
+        _bump_points(conn, user_id, points)
+    return points
+
+
+def award_limited(
+    user_id: int,
+    prefix: str,
+    key: str,
+    points: int,
+    daily_limit: int,
+    day: str | None = None,
+) -> int:
+    day = day or today()
+    action = f"{prefix}:{key}"
+    conn = _conn()
+    row = conn.execute(
+        "SELECT count FROM actions WHERE user_id = ? AND day = ? AND action = ?",
+        (user_id, day, action),
+    ).fetchone()
+    if row is not None and row[0] > 0:
+        return 0
+    total = conn.execute(
+        "SELECT COALESCE(SUM(count), 0) FROM actions "
+        "WHERE user_id = ? AND day = ? AND action LIKE ?",
+        (user_id, day, f"{prefix}:%"),
+    ).fetchone()[0]
+    if total >= daily_limit:
+        return 0
+    with conn:
+        conn.execute(
+            "INSERT INTO actions (user_id, day, action, count) VALUES (?, ?, ?, 1) "
+            "ON CONFLICT(user_id, day, action) DO UPDATE SET count = count + 1",
+            (user_id, day, action),
+        )
+        _bump_points(conn, user_id, points)
+    return points
+
+
+TIMETABLE_FAVORITE_POINTS = 5
+TIMETABLE_SEARCH_POINTS = 2
+TIMETABLE_SEARCH_DAILY_LIMIT = 3
+
+
+def award_timetable_favorite(user_id: int) -> int:
+    return award_once(user_id, "timetable_favorite", TIMETABLE_FAVORITE_POINTS)
+
+
+def award_timetable_search(user_id: int, kind: str, name: str) -> int:
+    if kind == "group":
+        return award_limited(
+            user_id,
+            "timetable_group",
+            name,
+            TIMETABLE_SEARCH_POINTS,
+            TIMETABLE_SEARCH_DAILY_LIMIT,
+        )
+    if kind == "teacher":
+        return award_limited(
+            user_id,
+            "timetable_teacher",
+            name,
+            TIMETABLE_SEARCH_POINTS,
+            TIMETABLE_SEARCH_DAILY_LIMIT,
+        )
+    return 0
 
 
 def _live_streak(streak: int, last_day: str | None) -> int:

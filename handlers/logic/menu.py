@@ -13,15 +13,18 @@ from data.menu import (
     MAIN_MENU_TEXT,
     NAVIGATION_MENU_TEXT,
     RESOURCES_MENU_TEXT,
+    SAVE_UNAVAILABLE,
     STUDENT_MENU_TEXT,
     TOOLS_MENU_TEXT,
 )
 from handlers.logic.stubs import STUB_TEXTS
 from handlers.logic.common import send_main_menu, send_text_menu
+from services import reputation
 from services.media import send_cached_photo, send_cached_video
 from system import config
 from services.keyboards import (
     get_back_keyboard,
+    get_back_menu,
     get_docs_pass_keyboard,
     get_docs_pass_branch_keyboard,
     get_site_keyboard,
@@ -49,6 +52,17 @@ async def cmd_start(message: types.Message, state: FSMContext) -> None:
     await state.clear()
     await safe_delete(message)
     await send_main_menu(message, MAIN_MENU_TEXT)
+
+
+@router.message(Command("save"), F.chat.type == "private")
+async def cmd_save(message: types.Message, state: FSMContext) -> None:
+    await state.clear()
+    await safe_delete(message)
+    user = message.from_user
+    if user is None or not reputation.can_save(user.id, user.username):
+        await send_text_menu(message, SAVE_UNAVAILABLE, get_back_menu())
+        return
+    await send_main_menu(message, MAIN_MENU_TEXT, keep_previous=True)
 
 
 @router.callback_query(F.data == "menu_student", F.message.chat.type == "private")

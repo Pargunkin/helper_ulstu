@@ -1,3 +1,4 @@
+import logging
 from datetime import date
 
 from aiogram import F, Router, types
@@ -15,6 +16,7 @@ from services.keyboards import (
     get_pairs_search,
     get_pairs_search_back_keyboard,
 )
+from services import reputation
 from services.reputation import now
 from services.timetable import (
     day_text,
@@ -222,6 +224,16 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
             app_state.favorite_groups[chat_id] = name
             data["pick_favorite"] = False
             await state.set_data(data)
+            try:
+                reputation.award_timetable_favorite(callback.from_user.id)
+            except Exception:
+                logging.exception("Не удалось начислить очки за избранную группу")
+        try:
+            reputation.award_timetable_search(
+                callback.from_user.id, data["kind"], name
+            )
+        except Exception:
+            logging.exception("Не удалось начислить очки за расписание")
         await respond(texts.FAVORITE_ADDED.format(name=label) if picking else None)
         await state.set_state(PairsState.viewing)
         text = day_text(label, data["kind"], days, day)

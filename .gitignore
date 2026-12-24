@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+*.pem
+ubuntu-STD2-1-1-20GB-689NK1ze.pem
 
 # python
 __pycache__/

@@ -28,8 +28,10 @@ async def send_cached_photo(
     filename: str,
     caption: str,
     keyboard,
+    keep_previous: bool = False,
 ) -> None:
-    await delete_previous_bot_message(message.bot, message.chat.id)
+    if not keep_previous:
+        await delete_previous_bot_message(message.bot, message.chat.id)
 
     try:
         sent_message = None

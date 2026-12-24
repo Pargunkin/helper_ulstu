@@ -41,5 +41,13 @@ async def edit_text_menu(
     app_state.last_messages[message.chat.id] = message.message_id
 
 
-async def send_main_menu(message: types.Message, text: str) -> None:
-    await send_cached_photo(message, config.IMG_BANNER, text, get_main_menu())
+async def send_main_menu(
+    message: types.Message, text: str, keep_previous: bool = False
+) -> None:
+    await send_cached_photo(
+        message,
+        config.IMG_BANNER,
+        text,
+        get_main_menu(),
+        keep_previous=keep_previous,
+    )

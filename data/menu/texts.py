@@ -69,3 +69,8 @@ TOOLS_MENU_TEXT = (
 )
 
 STUB_FALLBACK_TEXT = "Этот раздел в разработке."
+
+SAVE_UNAVAILABLE = (
+    "Команда <code>/save</code> доступна при серии от <b>3 дней</b> "
+    "или балансе <b>больше 20 очков</b>."
+)
