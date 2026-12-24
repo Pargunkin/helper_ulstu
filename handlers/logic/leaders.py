@@ -7,12 +7,13 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
-from data.emoji import ICON_TARGET_ARROW
+from data.emoji import ICON_RESULT_MARK_1, ICON_RESULT_MARK_2
 from data.leaders.texts import (
     ADMIN_POINTS_CHANGED,
     ADMIN_POINTS_USAGE,
     ADMIN_STREAK_CHANGED,
     ADMIN_STREAK_USAGE,
+    ADMIN_USER_INFO,
     ADMIN_USER_NOT_FOUND,
     ADMIN_VALUE_INVALID,
     CONSENT_TEXT,
@@ -60,6 +61,13 @@ def _streak_badge(streak: int) -> str:
         if streak >= threshold:
             return f" <tg-emoji emoji-id='{emoji_id}'>{fallback}</tg-emoji>"
     return ""
+
+
+def _result_marks() -> str:
+    return (
+        f" <tg-emoji emoji-id='{ICON_RESULT_MARK_1}'>⬅️</tg-emoji>"
+        f"<tg-emoji emoji-id='{ICON_RESULT_MARK_2}'>⬅️</tg-emoji>"
+    )
 
 
 def _short(text: str, limit: int = MAX_NAME) -> str:
@@ -131,9 +139,7 @@ def _board_text(
                 line = f"<b>{plain}</b>"
             is_highlight = row["user_id"] == highlight_user_id
             if is_highlight:
-                line += (
-                    f" <tg-emoji emoji-id='{ICON_TARGET_ARROW}'>⬅️</tg-emoji>"
-                )
+                line += _result_marks()
             if row["user_id"] == user_id or is_highlight:
                 line = f"<blockquote>{line}</blockquote>"
             lines.append(line)
@@ -291,19 +297,19 @@ def _admin_user_label(user: dict) -> str:
 
 def _admin_args(message: types.Message) -> tuple[str | None, str | None]:
     parts = (message.text or "").split()
-    if len(parts) == 3:
+    if len(parts) >= 3:
         return parts[1], parts[2]
-    if (
-        len(parts) == 2
-        and message.reply_to_message is not None
-        and message.reply_to_message.from_user is not None
-    ):
-        target = (
-            getattr(message.reply_to_message, "forward_from", None)
-            or message.reply_to_message.from_user
-        )
-        if not target.is_bot:
-            return str(target.id), parts[1]
+    if len(parts) == 2:
+        reply = message.reply_to_message
+        if (
+            reply is not None
+            and reply.from_user is not None
+            and parts[1].isdecimal()
+        ):
+            target = getattr(reply, "forward_from", None) or reply.from_user
+            if not target.is_bot:
+                return str(target.id), parts[1]
+        return parts[1], None
     return None, None
 
 
@@ -316,7 +322,7 @@ def _admin_value(raw: str | None) -> int | None:
     return value
 
 
-async def _admin_error(message: types.Message, text: str) -> None:
+async def _admin_reply(message: types.Message, text: str) -> None:
     await safe_delete(message)
     await delete_previous_bot_message(message.bot, message.chat.id)
     sent_message = await message.answer(
@@ -345,50 +351,70 @@ async def _admin_result(
 async def cmd_points(message: types.Message) -> None:
     target_raw, value_raw = _admin_args(message)
     if target_raw is None:
-        await _admin_error(message, ADMIN_POINTS_USAGE)
-        return
-    value = _admin_value(value_raw)
-    if value is None:
-        await _admin_error(message, ADMIN_VALUE_INVALID)
+        await _admin_reply(message, ADMIN_POINTS_USAGE)
         return
     user = reputation.find_user(target_raw)
     if user is None:
-        await _admin_error(
+        await _admin_reply(
             message,
             ADMIN_USER_NOT_FOUND.format(target=html.escape(target_raw)),
         )
+        return
+    if value_raw is None:
+        await _admin_reply(
+            message,
+            ADMIN_USER_INFO.format(
+                user=_admin_user_label(user),
+                points=user["points"],
+                streak=user["streak"],
+            ),
+        )
+        return
+    value = _admin_value(value_raw)
+    if value is None:
+        await _admin_reply(message, ADMIN_VALUE_INVALID)
         return
     old = user["points"]
     reputation.set_points(user["user_id"], value)
     text = ADMIN_POINTS_CHANGED.format(
         user=_admin_user_label(user), old=old, new=value
     )
-    await _admin_result(message, text, user["user_id"])
+    await _admin_result(message, text + _result_marks(), user["user_id"])
 
 
 @router.message(Command("streak"), F.chat.type == "private", _is_admin_message)
 async def cmd_streak(message: types.Message) -> None:
     target_raw, value_raw = _admin_args(message)
     if target_raw is None:
-        await _admin_error(message, ADMIN_STREAK_USAGE)
-        return
-    value = _admin_value(value_raw)
-    if value is None:
-        await _admin_error(message, ADMIN_VALUE_INVALID)
+        await _admin_reply(message, ADMIN_STREAK_USAGE)
         return
     user = reputation.find_user(target_raw)
     if user is None:
-        await _admin_error(
+        await _admin_reply(
             message,
             ADMIN_USER_NOT_FOUND.format(target=html.escape(target_raw)),
         )
+        return
+    if value_raw is None:
+        await _admin_reply(
+            message,
+            ADMIN_USER_INFO.format(
+                user=_admin_user_label(user),
+                points=user["points"],
+                streak=user["streak"],
+            ),
+        )
+        return
+    value = _admin_value(value_raw)
+    if value is None:
+        await _admin_reply(message, ADMIN_VALUE_INVALID)
         return
     old = user["streak"]
     reputation.set_streak(user["user_id"], value)
     text = ADMIN_STREAK_CHANGED.format(
         user=_admin_user_label(user), old=old, new=value
     )
-    await _admin_result(message, text, user["user_id"])
+    await _admin_result(message, text + _result_marks(), user["user_id"])
 
 
 @router.callback_query(F.data == "leaders_result", F.message.chat.type == "private")
