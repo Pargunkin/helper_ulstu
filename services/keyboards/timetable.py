@@ -82,7 +82,13 @@ def get_pairs_group_keyboard():
     ])
 
 
-def get_pairs_search(kind: str, matches: list, page: int, query: str = ""):
+def get_pairs_search(
+    kind: str,
+    matches: list,
+    page: int,
+    query: str = "",
+    return_token: str | None = None,
+):
     start = page * PAGE_SIZE
     width = 2 if kind == "group" else 1
     choices = []
@@ -97,11 +103,22 @@ def get_pairs_search(kind: str, matches: list, page: int, query: str = ""):
         nav.append(_button("Далее", "page", page + 1, icon=ICON_NEXT))
     if nav:
         rows.append(nav)
-    rows.append([_pairs(), _tools()])
+    if kind == "teacher" and return_token:
+        back = _button("Назад к группе", "return_group", day=return_token, icon=ICON_GROUPS)
+    else:
+        back = _pairs()
+    rows.append([back, _tools()])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def get_pairs_day(index: int, day: date, days: dict, favorite: bool = False, kind: str = "group"):
+def get_pairs_day(
+    index: int,
+    day: date,
+    days: dict,
+    favorite: bool = False,
+    kind: str = "group",
+    return_token: str | None = None,
+):
     today = now().date()
     start = monday(day)
     week = [start + timedelta(days=i) for i in range(7)]
@@ -126,6 +143,8 @@ def get_pairs_day(index: int, day: date, days: dict, favorite: bool = False, kin
     if favorite:
         rows.append([_button(UNFAVORITE, "unfavorite", index, day.isoformat(), ICON_UNFAVORITE)])
         back = _pairs()
+    elif kind == "teacher" and return_token:
+        back = _button("Назад к группе", "return_group", day=return_token, icon=ICON_GROUPS)
     else:
         action = "search_group" if kind == "group" else "search_teacher"
         back = _button("Назад в поиск", action, icon=ICON_SEARCH)

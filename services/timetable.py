@@ -1,4 +1,5 @@
 import difflib
+import hashlib
 import random
 import re
 from datetime import date, datetime
@@ -6,15 +7,71 @@ from html import escape
 from itertools import permutations
 
 from data import timetable as texts
-from data.bells.texts import PAIRS, group_no_week_text, status_text
+from data.bells.texts import (
+    PAIRS,
+    favorite_note,
+    group_no_week_text,
+    status_text,
+)
 from data.teachers.data import names_by_initials, normalize
 from services.reputation import now
 from services.timetable_client import monday, timetable
 from state import storage as app_state
 
+BOT_START_URL = "https://t.me/helper_ulstu_bot?start="
+LINK_TTL = 30 * 86400
+_links_cleaned_day: str | None = None
+
 
 def format_group_name(name: str) -> str:
     return name.replace("-", "–")
+
+
+def _link_key(token: str) -> int:
+    return int(token, 16)
+
+
+def _cleanup_links(cutoff: int) -> None:
+    global _links_cleaned_day
+    day = now().date().isoformat()
+    if _links_cleaned_day == day:
+        return
+    _links_cleaned_day = day
+    for key in app_state.timetable_links.keys():
+        value = app_state.timetable_links.get(key)
+        if not isinstance(value, dict) or int(value.get("created", 0)) < cutoff:
+            app_state.timetable_links.pop(key, None)
+
+
+def teacher_link(display: str, teacher: str, group: str, day: date) -> str:
+    raw = f"{teacher}|{group}|{day.isoformat()}".encode("utf-8")
+    token = hashlib.sha256(raw).hexdigest()[:12]
+    timestamp = int(now().timestamp())
+    _cleanup_links(timestamp - LINK_TTL)
+    app_state.timetable_links[_link_key(token)] = {
+        "teacher": teacher,
+        "group": group,
+        "day": day.isoformat(),
+        "created": timestamp,
+    }
+    return (
+        f"<a href='{BOT_START_URL}tr_{token}'>"
+        f"{escape(display)}</a>"
+    )
+
+
+def resolve_teacher_link(token: str) -> dict | None:
+    if len(token) != 12 or any(c not in "0123456789abcdef" for c in token):
+        return None
+    value = app_state.timetable_links.get(_link_key(token))
+    if not isinstance(value, dict):
+        return None
+    fields = ("teacher", "group", "day")
+    if not all(isinstance(value.get(field), str) for field in fields):
+        return None
+    if int(value.get("created", 0)) < int(now().timestamp()) - LINK_TTL:
+        return None
+    return value
 
 
 async def bell_status_text(chat_id: int) -> str:
@@ -27,10 +84,15 @@ async def bell_status_text(chat_id: int) -> str:
     day = now().date()
     label = format_group_name(favorite)
     lessons = days.get(day.isoformat())
+    note = favorite_note(label)
     if lessons is None:
-        return group_no_week_text(label)
+        return group_no_week_text(label) + "\n\n" + note
     pair_numbers = {entry[0] for entry in lessons}
-    return status_text(pair_numbers=pair_numbers, group_name=label)
+    return (
+        status_text(pair_numbers=pair_numbers, group_name=label)
+        + "\n\n"
+        + note
+    )
 
 
 def format_teacher_name(name: str) -> str:
@@ -125,9 +187,16 @@ def no_match_text(kind: str, query: str) -> str:
     return template.format(query=escape(query))
 
 
-def day_text(label: str, kind: str, days: dict, day: date) -> str:
+def day_text(
+    label: str,
+    kind: str,
+    days: dict,
+    day: date,
+    group_key: str | None = None,
+) -> str:
     if kind == "group":
         label = format_group_name(label)
+        group_key = group_key or label.replace("–", "-")
     lines = [texts.DAY_HEADER.format(name=escape(label), weekday=texts.WEEKDAYS[day.weekday()],
                                      date=day.strftime("%d.%m.%Y"))]
     if kind == "group" and (timetable.failed or timetable.snapshot["monday"] != monday(now().date()).isoformat()):
@@ -145,9 +214,12 @@ def day_text(label: str, kind: str, days: dict, day: date) -> str:
     for number, subject, teacher, room, group in lessons or ():
         key = (format_subject(subject), room)
         people = slots.setdefault(number, {}).setdefault(key, [])
-        person = format_teacher_name(teacher) if kind == "group" else format_group_name(group)
-        if person and person not in people:
-            people.append(person)
+        if kind == "group":
+            display, raw_teacher = format_teacher_name(teacher), teacher
+        else:
+            display, raw_teacher = format_group_name(group), ""
+        if display and all(existing[0] != display for existing in people):
+            people.append((display, raw_teacher))
     emojis = random.sample(texts.PAIR_EMOJIS, len(slots))
     for (number, entries), emoji_id in zip(slots.items(), emojis):
         _, start, end = PAIRS[number - 1]
@@ -155,6 +227,28 @@ def day_text(label: str, kind: str, days: dict, day: date) -> str:
         section = [texts.SLOT.format(number=number, suffix=suffix, start=start, end=end, emoji_id=emoji_id)]
         for (subject, room), people in entries.items():
             section.append(escape(subject))
-            section.append(" • ".join(escape(t) for t in (room, ", ".join(people)) if t))
+            rendered_people = []
+            for display, raw_teacher in people:
+                if (
+                    kind == "group"
+                    and group_key
+                    and raw_teacher
+                    and raw_teacher not in texts.TEACHER_PLACEHOLDERS
+                ):
+                    rendered_people.append(
+                        teacher_link(display, raw_teacher, group_key, day)
+                    )
+                else:
+                    rendered_people.append(escape(display))
+            section.append(
+                " • ".join(
+                    part
+                    for part in (
+                        escape(room),
+                        ", ".join(rendered_people),
+                    )
+                    if part
+                )
+            )
         lines.append("\n".join(section))
     return "\n\n".join(lines)

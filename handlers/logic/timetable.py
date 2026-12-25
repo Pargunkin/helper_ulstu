@@ -23,6 +23,7 @@ from services.timetable import (
     format_group_name,
     no_match_text,
     prompt_text,
+    resolve_teacher_link,
     results_text,
     search,
 )
@@ -66,6 +67,7 @@ async def _results(
     query: str,
     page: int,
     pick_favorite: bool = False,
+    return_token: str | None = None,
 ) -> None:
     if not timetable.snapshot:
         text = texts.UNAVAILABLE if timetable.failed else texts.LOADING
@@ -86,11 +88,12 @@ async def _results(
         "start": start,
         "choices": matches[start:start + texts.PAGE_SIZE],
         "pick_favorite": pick_favorite,
+        "return_token": return_token,
     })
     await send_text_menu(
         message,
         results_text(kind, query, page, len(matches)),
-        get_pairs_search(kind, matches, page, query),
+        get_pairs_search(kind, matches, page, query, return_token),
     )
 
 
@@ -129,6 +132,45 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
     try:
         if action not in {"day", "unfavorite"}:
             await respond()
+        if action == "return_group":
+            link = resolve_teacher_link(callback_data.day)
+            if link is None:
+                await _error(message, state, texts.EXPIRED)
+                return
+            if not timetable.snapshot:
+                text = texts.UNAVAILABLE if timetable.failed else texts.LOADING
+                await _error(message, state, text)
+                return
+            group = link["group"]
+            label = format_group_name(group)
+            days = await timetable.schedule(group)
+            if days is None:
+                await _error(message, state, texts.UNAVAILABLE)
+                return
+            day = _parse_day(link["day"])
+            if day is None:
+                await _error(message, state, texts.EXPIRED)
+                return
+            await state.set_state(PairsState.viewing)
+            await state.set_data({
+                "kind": "group",
+                "query": label,
+                "start": 0,
+                "choices": [(group, label)],
+                "pick_favorite": False,
+            })
+            await edit_text_menu(
+                message,
+                day_text(label, "group", days, day, group_key=group),
+                get_pairs_day(
+                    0,
+                    day,
+                    days,
+                    favorite=_favorite(chat_id) == group,
+                    kind="group",
+                ),
+            )
+            return
         if action in {"teacher", "search_teacher"}:
             await state.set_state(PairsState.searching)
             await state.set_data({"kind": "teacher", "pick_favorite": False})
@@ -168,7 +210,7 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
                     })
                     await send_text_menu(
                         message,
-                        day_text(label, "group", days, today),
+                        day_text(label, "group", days, today, group_key=favorite),
                         get_pairs_day(0, today, days, favorite=True),
                     )
                     return
@@ -192,6 +234,7 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
                 data["query"],
                 index,
                 data.get("pick_favorite", False),
+                data.get("return_token"),
             )
             return
         offset = index - data["start"]
@@ -236,13 +279,20 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
             logging.exception("Не удалось начислить очки за расписание")
         await respond(texts.FAVORITE_ADDED.format(name=label) if picking else None)
         await state.set_state(PairsState.viewing)
-        text = day_text(label, data["kind"], days, day)
+        text = day_text(
+            label,
+            data["kind"],
+            days,
+            day,
+            group_key=name if data["kind"] == "group" else None,
+        )
         keyboard = get_pairs_day(
             index,
             day,
             days,
             favorite=data["kind"] == "group" and _favorite(chat_id) == name,
             kind=data["kind"],
+            return_token=data.get("return_token"),
         )
         if callback_data.day:
             await edit_text_menu(message, text, keyboard)
@@ -250,3 +300,57 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
             await send_text_menu(message, text, keyboard)
     finally:
         await respond()
+
+
+async def open_teacher_link(
+    message: types.Message,
+    state: FSMContext,
+    token: str,
+    link: dict,
+) -> None:
+    if not timetable.snapshot:
+        text = texts.UNAVAILABLE if timetable.failed else texts.LOADING
+        await _error(message, state, text)
+        return
+    query = link.get("teacher", "")
+    matches = search("teacher", query)
+    if not matches:
+        await _error(
+            message,
+            state,
+            no_match_text("teacher", query),
+            get_pairs_no_match_keyboard("teacher"),
+        )
+        return
+    if len(matches) > 1:
+        await _results(message, state, "teacher", query, 0, False, token)
+        return
+    name, label = matches[0]
+    days = await timetable.schedule(name)
+    if days is None:
+        await _error(message, state, texts.UNAVAILABLE)
+        return
+    day = _parse_day(link.get("day", ""))
+    if day is None:
+        day = now().date()
+    await state.set_state(PairsState.viewing)
+    await state.set_data({
+        "kind": "teacher",
+        "query": label,
+        "start": 0,
+        "choices": [(name, label)],
+        "pick_favorite": False,
+        "return_token": token,
+    })
+    await send_text_menu(
+        message,
+        day_text(label, "teacher", days, day),
+        get_pairs_day(
+            0,
+            day,
+            days,
+            favorite=False,
+            kind="teacher",
+            return_token=token,
+        ),
+    )
