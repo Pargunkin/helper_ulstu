@@ -159,7 +159,7 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
                 "choices": [(group, label)],
                 "pick_favorite": False,
             })
-            await edit_text_menu(
+            await send_text_menu(
                 message,
                 day_text(label, "group", days, day, group_key=group),
                 get_pairs_day(

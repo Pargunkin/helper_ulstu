@@ -86,12 +86,10 @@ async def bell_status_text(chat_id: int) -> str:
     lessons = days.get(day.isoformat())
     note = favorite_note(label)
     if lessons is None:
-        return group_no_week_text(label) + "\n\n" + note
+        return note + "\n\n" + group_no_week_text(label)
     pair_numbers = {entry[0] for entry in lessons}
-    return (
-        status_text(pair_numbers=pair_numbers, group_name=label)
-        + "\n\n"
-        + note
+    return note + "\n\n" + status_text(
+        pair_numbers=pair_numbers, group_name=label
     )
 
 
