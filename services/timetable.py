@@ -27,6 +27,10 @@ def format_group_name(name: str) -> str:
     return name.replace("-", "–")
 
 
+def format_room(name: str) -> str:
+    return name.replace("-", "–")
+
+
 def _link_key(token: str) -> int:
     return int(token, 16)
 
@@ -135,7 +139,7 @@ def group_pair_details(
     for number, subject, teacher, room, group in lessons or ():
         formatted_subject = format_subject(subject)
         raw_teacher = teacher or ""
-        room_text = (room or "").strip()
+        room_text = format_room((room or "").strip())
         teacher_html = (
             _teacher_html(
                 format_teacher_name(raw_teacher), raw_teacher, group_key, day
@@ -261,7 +265,8 @@ def day_text(
         lines.append(warning)
     slots = {}
     for number, subject, teacher, room, group in lessons or ():
-        key = (format_subject(subject), room)
+        room_text = format_room(room or "")
+        key = (format_subject(subject), room_text)
         people = slots.setdefault(number, {}).setdefault(key, [])
         if kind == "group":
             display, raw_teacher = format_teacher_name(teacher), teacher
