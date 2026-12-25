@@ -88,8 +88,11 @@ async def bell_status_text(chat_id: int) -> str:
     if lessons is None:
         return note + "\n\n" + group_no_week_text(label)
     pair_numbers = {entry[0] for entry in lessons}
+    pair_details = group_pair_details(lessons, favorite, day)
     return note + "\n\n" + status_text(
-        pair_numbers=pair_numbers, group_name=label
+        pair_numbers=pair_numbers,
+        group_name=label,
+        pair_details=pair_details,
     )
 
 
@@ -111,6 +114,49 @@ def format_teacher_name(name: str) -> str:
 
 def format_subject(subject: str) -> str:
     return re.sub(r"\s*[–—-]\s*(?=\d+\s*п/г)", " — ", subject)
+
+
+def _teacher_html(
+    display: str, raw_teacher: str, group_key: str, day: date
+) -> str:
+    if (
+        raw_teacher
+        and raw_teacher not in texts.TEACHER_PLACEHOLDERS
+    ):
+        return teacher_link(display, raw_teacher, group_key, day)
+    return escape(display)
+
+
+def group_pair_details(
+    lessons: list, group_key: str, day: date
+) -> dict[int, str]:
+    details: dict[int, list[str]] = {}
+    seen: dict[int, set[tuple[str, str]]] = {}
+    for number, subject, teacher, room, group in lessons or ():
+        formatted_subject = format_subject(subject)
+        raw_teacher = teacher or ""
+        teacher_html = (
+            _teacher_html(
+                format_teacher_name(raw_teacher), raw_teacher, group_key, day
+            )
+            if raw_teacher
+            else ""
+        )
+        key = (formatted_subject, raw_teacher)
+        pair_seen = seen.setdefault(number, set())
+        if key in pair_seen:
+            continue
+        pair_seen.add(key)
+        if formatted_subject and teacher_html:
+            piece = f"«{escape(formatted_subject)}» с {teacher_html}"
+        elif formatted_subject:
+            piece = f"«{escape(formatted_subject)}»"
+        elif teacher_html:
+            piece = teacher_html
+        else:
+            continue
+        details.setdefault(number, []).append(piece)
+    return {number: "; ".join(parts) for number, parts in details.items()}
 
 
 def search(kind: str, query: str) -> list[tuple[str, str]]:
@@ -227,14 +273,9 @@ def day_text(
             section.append(escape(subject))
             rendered_people = []
             for display, raw_teacher in people:
-                if (
-                    kind == "group"
-                    and group_key
-                    and raw_teacher
-                    and raw_teacher not in texts.TEACHER_PLACEHOLDERS
-                ):
+                if kind == "group" and group_key and raw_teacher:
                     rendered_people.append(
-                        teacher_link(display, raw_teacher, group_key, day)
+                        _teacher_html(display, raw_teacher, group_key, day)
                     )
                 else:
                     rendered_people.append(escape(display))

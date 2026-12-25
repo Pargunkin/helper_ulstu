@@ -63,8 +63,8 @@ GROUP_NO_LESSONS = (
     "В расписании группы <b>{group}</b> на сегодня пар нет"
 )
 FAVORITE_NOTE = (
-    "<tg-emoji emoji-id='5337080053119336309'>👍</tg-emoji> "
-    "Данная функция привязана к избранной группе <b>{group}</b>"
+    "<blockquote><i><tg-emoji emoji-id='5337080053119336309'>👍</tg-emoji> "
+    "Данная функция привязана к избранной группе <b>{group}</b></i></blockquote>"
 )
 
 
@@ -198,6 +198,7 @@ def status_text(
     now: datetime | None = None,
     pair_numbers: set[int] | None = None,
     group_name: str | None = None,
+    pair_details: dict[int, str] | None = None,
 ) -> str:
     now = now or samara_now()
     clock = now.time()
@@ -223,6 +224,12 @@ def status_text(
                 group=escape(group_name) if group_name else ""
             )
 
+    def detail(number: int) -> str:
+        if not pair_details:
+            return ""
+        value = pair_details.get(number)
+        return f" — {value}" if value else ""
+
     for number, start, end in pairs:
         if start <= clock < end:
             left = int(
@@ -234,7 +241,8 @@ def status_text(
             return (
                 f"<tg-emoji emoji-id='5373098009640836781'>📚</tg-emoji> "
                 f"<b>Идёт {number} пара</b>\n\n"
-                f"<blockquote>До перемены: <b>{_format_left(left)}</b></blockquote>\n"
+                f"<blockquote>До перемены: <b>{_format_left(left)}</b>"
+                f"{detail(number)}</blockquote>\n"
                 f"{_pair_hint(left)}"
             )
 
@@ -252,12 +260,13 @@ def status_text(
                 f"<tg-emoji emoji-id='5395463497783983254'>☕</tg-emoji> "
                 f"<b>Перемена</b>\n\n"
                 f"<blockquote>До <b>{next_number}</b> пары: "
-                f"<b>{_format_left(left)}</b></blockquote>\n"
+                f"<b>{_format_left(left)}</b>{detail(next_number)}</blockquote>\n"
                 "<i>Успейте добежать до автомата с кофе.</i>"
             )
 
     first_start = pairs[0][1]
     last_end = pairs[-1][2]
+    first_number = pairs[0][0]
 
     if clock < first_start:
         left = int(
@@ -268,7 +277,8 @@ def status_text(
         )
         return (
             f"{JOKE_BEFORE}\n\n"
-            f"<blockquote>До первой пары: <b>{_format_left(left)}</b></blockquote>"
+            f"<blockquote>До первой пары: <b>{_format_left(left)}</b>"
+            f"{detail(first_number)}</blockquote>"
         )
 
     if clock >= last_end:
