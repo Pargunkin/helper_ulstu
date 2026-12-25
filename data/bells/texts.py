@@ -1,5 +1,6 @@
 import random
 from datetime import datetime, time
+from html import escape
 
 from services.reputation import now as samara_now, today as samara_today
 
@@ -53,6 +54,18 @@ JOKE_AFTER = (
     "<tg-emoji emoji-id='5258409420626345095'>🏁</tg-emoji> <b>Пары закончились</b>\n\n"
     "Свобода наступила раньше, чем вы успели дойти до дома."
 )
+GROUP_NO_WEEK = (
+    "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> "
+    "Расписание группы <b>{group}</b> на сегодня не опубликовано"
+)
+GROUP_NO_LESSONS = (
+    "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> "
+    "В расписании группы <b>{group}</b> на сегодня пар нет"
+)
+
+
+def group_no_week_text(group_name: str) -> str:
+    return GROUP_NO_WEEK.format(group=escape(group_name))
 
 
 def _as_time(value: str) -> time:
@@ -173,7 +186,11 @@ def _pair_hint(left: int) -> str:
     return "Осталось <b>совсем чуть-чуть</b> — финишная прямая!"
 
 
-def status_text(now: datetime | None = None) -> str:
+def status_text(
+    now: datetime | None = None,
+    pair_numbers: set[int] | None = None,
+    group_name: str | None = None,
+) -> str:
     now = now or samara_now()
     clock = now.time()
 
@@ -191,6 +208,12 @@ def status_text(now: datetime | None = None) -> str:
         return JOKE_NIGHT
 
     pairs = _pairs()
+    if pair_numbers is not None:
+        pairs = [item for item in pairs if item[0] in pair_numbers]
+        if not pairs:
+            return GROUP_NO_LESSONS.format(
+                group=escape(group_name) if group_name else ""
+            )
 
     for number, start, end in pairs:
         if start <= clock < end:

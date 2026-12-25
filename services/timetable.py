@@ -6,14 +6,31 @@ from html import escape
 from itertools import permutations
 
 from data import timetable as texts
-from data.bells.texts import PAIRS
+from data.bells.texts import PAIRS, group_no_week_text, status_text
 from data.teachers.data import names_by_initials, normalize
 from services.reputation import now
 from services.timetable_client import monday, timetable
+from state import storage as app_state
 
 
 def format_group_name(name: str) -> str:
     return name.replace("-", "–")
+
+
+async def bell_status_text(chat_id: int) -> str:
+    favorite = app_state.favorite_groups.get(chat_id)
+    if not isinstance(favorite, str) or not favorite:
+        return status_text()
+    days = await timetable.schedule(favorite)
+    if days is None:
+        return status_text()
+    day = now().date()
+    label = format_group_name(favorite)
+    lessons = days.get(day.isoformat())
+    if lessons is None:
+        return group_no_week_text(label)
+    pair_numbers = {entry[0] for entry in lessons}
+    return status_text(pair_numbers=pair_numbers, group_name=label)
 
 
 def format_teacher_name(name: str) -> str:

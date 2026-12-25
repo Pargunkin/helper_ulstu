@@ -115,12 +115,12 @@ def get_pairs_day(index: int, day: date, days: dict, favorite: bool = False, kin
     nav = []
     if weeks[0] < start:
         previous = max(w for w in weeks if w < start)
-        nav.append(_button(f"С {previous:%d.%m}", "day", index, previous.isoformat(), ICON_PREV))
+        nav.append(_button("Пред. неделя", "day", index, previous.isoformat(), ICON_PREV))
     if day != today:
         nav.append(_button("Сегодня", "day", index, today.isoformat(), ICON_TODAY))
     if weeks[-1] > start:
         following = min(w for w in weeks if w > start)
-        nav.append(_button(f"С {following:%d.%m}", "day", index, following.isoformat(), ICON_NEXT))
+        nav.append(_button("След. неделя", "day", index, following.isoformat(), ICON_NEXT))
     if nav:
         rows.append(nav)
     if favorite:
