@@ -131,10 +131,11 @@ def group_pair_details(
     lessons: list, group_key: str, day: date
 ) -> dict[int, str]:
     details: dict[int, list[str]] = {}
-    seen: dict[int, set[tuple[str, str]]] = {}
+    seen: dict[int, set[tuple[str, str, str]]] = {}
     for number, subject, teacher, room, group in lessons or ():
         formatted_subject = format_subject(subject)
         raw_teacher = teacher or ""
+        room_text = (room or "").strip()
         teacher_html = (
             _teacher_html(
                 format_teacher_name(raw_teacher), raw_teacher, group_key, day
@@ -142,19 +143,23 @@ def group_pair_details(
             if raw_teacher
             else ""
         )
-        key = (formatted_subject, raw_teacher)
+        key = (formatted_subject, raw_teacher, room_text)
         pair_seen = seen.setdefault(number, set())
         if key in pair_seen:
             continue
         pair_seen.add(key)
-        if formatted_subject and teacher_html:
-            piece = f"«{escape(formatted_subject)}» с {teacher_html}"
-        elif formatted_subject:
-            piece = f"«{escape(formatted_subject)}»"
-        elif teacher_html:
-            piece = teacher_html
-        else:
+        if not formatted_subject and not room_text and not teacher_html:
             continue
+        parts = []
+        if formatted_subject:
+            parts.append(f"«<b>{escape(formatted_subject)}</b>»")
+        if room_text:
+            parts.append(f"в <b>{escape(room_text)}</b>")
+        if teacher_html:
+            parts.append(f"с <b>{teacher_html}</b>")
+        if not parts:
+            continue
+        piece = " ".join(parts)
         details.setdefault(number, []).append(piece)
     return {number: "; ".join(parts) for number, parts in details.items()}
 
