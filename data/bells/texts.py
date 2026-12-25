@@ -62,10 +62,19 @@ GROUP_NO_LESSONS = (
     "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> "
     "В расписании группы <b>{group}</b> на сегодня пар нет"
 )
+FAVORITE_NOTE = (
+    "<blockquote><tg-emoji emoji-id='5337080053119336309'>👍</tg-emoji> "
+    "Функция «Сколько осталось?» привязана к избранной группе "
+    "<b>{group}</b>.</blockquote>"
+)
 
 
 def group_no_week_text(group_name: str) -> str:
     return GROUP_NO_WEEK.format(group=escape(group_name))
+
+
+def favorite_note(group_name: str) -> str:
+    return FAVORITE_NOTE.format(group=escape(group_name))
 
 
 def _as_time(value: str) -> time:

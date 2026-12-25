@@ -110,6 +110,29 @@ class SQLiteDict:
 
 
 
+class JSONSQLiteDict(SQLiteDict):
+
+    def get(self, key: int, default=None):
+        row = self._fetchone(key)
+        if row is None:
+            return default
+        try:
+            return json.loads(row["value"])
+        except (TypeError, ValueError):
+            return default
+
+    def __setitem__(self, key: int, value) -> None:
+        serialized = json.dumps(value, ensure_ascii=False)
+        conn = _get_connection()
+        with conn:
+            conn.execute(
+                """INSERT INTO bot_kv (namespace, key, value)
+                   VALUES (?, ?, ?)
+                   ON CONFLICT(namespace, key) DO UPDATE SET value = excluded.value""",
+                (self.namespace, key, serialized),
+            )
+
+
 last_messages = SQLiteDict("last_messages")
 anon_threads = SQLiteDict("anon_threads")
 anon_replies = SQLiteDict("anon_replies")
@@ -117,6 +140,7 @@ saved_first_messages = SQLiteDict("saved_first_messages")
 bell_breaks = SQLiteDict("bell_breaks")
 favorite_groups = SQLiteDict("favorite_groups")
 anon_created = SQLiteDict("anon_created")
+timetable_links = JSONSQLiteDict("timetable_links")
 
 
 def purge_old_anon(days: int = 30) -> int:

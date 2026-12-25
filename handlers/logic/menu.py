@@ -49,8 +49,19 @@ router = Router()
 
 @router.message(Command("start"), F.chat.type == "private")
 async def cmd_start(message: types.Message, state: FSMContext) -> None:
+    parts = (message.text or "").split(maxsplit=1)
+    payload = parts[1].strip() if len(parts) > 1 else ""
     await state.clear()
     await safe_delete(message)
+    if payload.startswith("tr_"):
+        from handlers.logic.timetable import open_teacher_link
+        from services.timetable import resolve_teacher_link
+
+        token = payload[3:]
+        link = resolve_teacher_link(token)
+        if link is not None:
+            await open_teacher_link(message, state, token, link)
+            return
     await send_main_menu(message, MAIN_MENU_TEXT)
 
 
