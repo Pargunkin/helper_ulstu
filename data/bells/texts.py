@@ -63,9 +63,8 @@ GROUP_NO_LESSONS = (
     "В расписании группы <b>{group}</b> на сегодня пар нет"
 )
 FAVORITE_NOTE = (
-    "<blockquote><tg-emoji emoji-id='5337080053119336309'>👍</tg-emoji> "
-    "Функция «Сколько осталось?» привязана к избранной группе "
-    "<b>{group}</b>.</blockquote>"
+    "<tg-emoji emoji-id='5337080053119336309'>👍</tg-emoji> "
+    "Данная функция привязана к избранной группе <b>{group}</b>"
 )
 
 
