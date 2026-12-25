@@ -136,7 +136,7 @@ def get_rename_keyboard():
     return types.InlineKeyboardMarkup(inline_keyboard=kb)
 
 
-def get_admin_result_keyboard():
+def get_admin_result_keyboard(label: str = "Результат"):
     kb = [
         [
             types.InlineKeyboardButton(
@@ -145,7 +145,7 @@ def get_admin_result_keyboard():
                 icon_custom_emoji_id=ICON_BACK,
             ),
             types.InlineKeyboardButton(
-                text="Результат",
+                text=label,
                 callback_data="leaders_result",
                 icon_custom_emoji_id=ICON_RESULT,
             ),

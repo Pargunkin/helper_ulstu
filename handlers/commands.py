@@ -8,7 +8,6 @@ from aiogram.filters import Command, StateFilter
 from aiogram.fsm.state import State, StatesGroup, default_state
 
 from data.about.texts import ABOUT_TEXT
-from data.bells import status_text
 from data.teachers import people_count, search as search_teachers
 from data.teachers.texts import (
     TEACHER_BY_SURNAME_NOTE,
@@ -37,6 +36,7 @@ from data.quotes import QUOTE_EMOJIS, QUOTE_TEMPLATE, QUOTES
 from data.weather import WMO_CODES, texts as weather_texts
 from services import reputation
 from services.media import send_cached_photo
+from services.timetable import bell_status_text
 from services.weather_client import get_session
 from services.keyboards import (
     get_about_keyboard,
@@ -230,7 +230,7 @@ async def cmd_bell(message: types.Message):
     await delete_previous_bot_message(message.bot, message.chat.id)
 
     sent_message = await message.answer(
-        text=status_text(),
+        text=await bell_status_text(message.chat.id),
         reply_markup=get_bell_command_keyboard(),
             disable_web_page_preview=True,
         )

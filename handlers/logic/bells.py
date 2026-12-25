@@ -2,13 +2,14 @@ import logging
 
 from aiogram import F, Router, types
 
-from data.bells import schedule_text, status_text
+from data.bells import schedule_text
 from handlers.logic.common import send_text_menu
 from services.keyboards import (
     get_bell_command_keyboard,
     get_bell_keyboard,
     get_bell_status_keyboard,
 )
+from services.timetable import bell_status_text
 from services.utils import safe_answer
 from state import storage as app_state
 
@@ -51,7 +52,7 @@ async def process_bell_breaks_toggle(callback: types.CallbackQuery) -> None:
 async def process_bell_now(callback: types.CallbackQuery) -> None:
     await send_text_menu(
         callback.message,
-        status_text(),
+        await bell_status_text(callback.message.chat.id),
         get_bell_status_keyboard(),
     )
     await safe_answer(callback)
@@ -61,7 +62,7 @@ async def process_bell_now(callback: types.CallbackQuery) -> None:
 async def process_bell_now_command(callback: types.CallbackQuery) -> None:
     await send_text_menu(
         callback.message,
-        status_text(),
+        await bell_status_text(callback.message.chat.id),
         get_bell_command_keyboard(),
     )
     await safe_answer(callback)

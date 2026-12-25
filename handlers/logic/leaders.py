@@ -347,6 +347,20 @@ async def _admin_result(
     bot_state.last_messages[message.chat.id] = sent_message.message_id
 
 
+async def _admin_info(
+    message: types.Message, text: str, target_id: int
+) -> None:
+    await safe_delete(message)
+    await delete_previous_bot_message(message.bot, message.chat.id)
+    sent_message = await message.answer(
+        text=text,
+        reply_markup=get_admin_result_keyboard("Посмотреть"),
+        disable_web_page_preview=True,
+    )
+    _result_targets[sent_message.message_id] = target_id
+    bot_state.last_messages[message.chat.id] = sent_message.message_id
+
+
 @router.message(Command("points"), F.chat.type == "private", _is_admin_message)
 async def cmd_points(message: types.Message) -> None:
     target_raw, value_raw = _admin_args(message)
@@ -361,13 +375,14 @@ async def cmd_points(message: types.Message) -> None:
         )
         return
     if value_raw is None:
-        await _admin_reply(
+        await _admin_info(
             message,
             ADMIN_USER_INFO.format(
                 user=_admin_user_label(user),
                 points=user["points"],
                 streak=user["streak"],
             ),
+            user["user_id"],
         )
         return
     value = _admin_value(value_raw)
@@ -379,7 +394,7 @@ async def cmd_points(message: types.Message) -> None:
     text = ADMIN_POINTS_CHANGED.format(
         user=_admin_user_label(user), old=old, new=value
     )
-    await _admin_result(message, text + _result_marks(), user["user_id"])
+    await _admin_result(message, text, user["user_id"])
 
 
 @router.message(Command("streak"), F.chat.type == "private", _is_admin_message)
@@ -396,13 +411,14 @@ async def cmd_streak(message: types.Message) -> None:
         )
         return
     if value_raw is None:
-        await _admin_reply(
+        await _admin_info(
             message,
             ADMIN_USER_INFO.format(
                 user=_admin_user_label(user),
                 points=user["points"],
                 streak=user["streak"],
             ),
+            user["user_id"],
         )
         return
     value = _admin_value(value_raw)
@@ -414,7 +430,7 @@ async def cmd_streak(message: types.Message) -> None:
     text = ADMIN_STREAK_CHANGED.format(
         user=_admin_user_label(user), old=old, new=value
     )
-    await _admin_result(message, text + _result_marks(), user["user_id"])
+    await _admin_result(message, text, user["user_id"])
 
 
 @router.callback_query(F.data == "leaders_result", F.message.chat.type == "private")
@@ -424,7 +440,7 @@ async def process_leaders_result(
     await state.clear()
     target_id = _result_targets.pop(callback.message.message_id, None)
     if target_id is None:
-        await _edit_board(callback, 0)
+        await _show(callback.message, callback.from_user.id)
         await safe_answer(callback)
         return
     target = reputation.get(target_id)
@@ -432,5 +448,8 @@ async def process_leaders_result(
     if target is not None and target["points"] > 0:
         rank = reputation.rank(target_id) or 1
         page = (rank - 1) // PER_PAGE
-    await _edit_board(callback, page, highlight_user_id=target_id)
+    text, keyboard, _ = _board_text(
+        page, callback.from_user.id, highlight_user_id=target_id
+    )
+    await send_text_menu(callback.message, text, keyboard)
     await safe_answer(callback)
