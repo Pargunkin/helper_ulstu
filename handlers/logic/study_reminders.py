@@ -6,11 +6,13 @@ from services import study_reminders as study, reputation
 
 def receive_value(uid, draft, value):
     screen = draft["screen"]
-    if screen in ("groups", "results"):
+    if screen in ("groups", "results") or (
+        screen == "study" and not study.settings(uid)["group"]
+    ):
         if not study.matches(value):
             return "group"
         draft.update(query=value, study_page=0)
-        if screen == "groups":
+        if screen in ("study", "groups"):
             go(draft, "results")
     elif screen in ("pairs", "deadline_lead"):
         task = screen == "deadline_lead"
@@ -39,19 +41,28 @@ def receive_value(uid, draft, value):
 
 def choose(uid, draft, action):
     screen = draft["screen"]
+    if (
+        not study.settings(uid)["group"]
+        and action != "study"
+        and not (
+            action == "s_groups"
+            and screen == "study"
+            or screen in ("groups", "results")
+            and (action in ("s_next", "s_prev", "s_fav") or action.startswith("s_item"))
+        )
+    ):
+        reset(draft)
+        go(draft, "study")
+        return "group"
     if action == "study":
         go(draft, "study")
-    elif action in ("s_groups", "s_pairs", "s_summary", "s_changes", "s_deadlines"):
+    elif action in ("s_groups", "s_pairs", "s_summary", "s_deadlines"):
         draft["study_page"] = 0
         go(draft, action[2:])
     elif action in ("s_toggle", "s_empty"):
-        key = (
-            "empty"
-            if action == "s_empty"
-            else "enabled"
-            if screen == "study"
-            else screen
-        )
+        if screen not in ("pairs", "summary", "deadlines"):
+            return "stale"
+        key = "empty" if action == "s_empty" else screen
         p = study.settings(uid)
         study.change(uid, **{key: not p[key]})
     elif action == "s_clock":

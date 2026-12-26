@@ -1,4 +1,5 @@
 import asyncio
+from secrets import token_hex
 import json
 import logging
 import re
@@ -33,6 +34,7 @@ STUDY = "study_events"
 WIZARD = {
     "text",
     "date",
+    "ambiguous",
     "year",
     "month",
     "day",
@@ -102,6 +104,8 @@ def load_draft(uid):
     )
     if row:
         draft = json.loads(row[0])
+        if "parts" not in draft:
+            draft["parts"] = {k: draft[k] for k in ("year", "month") if k in draft}
         if "day" in draft:
             draft["day"] = date.fromisoformat(draft["day"])
         return draft
@@ -128,6 +132,25 @@ def transaction():
     with _get_connection() as db:
         db.execute("BEGIN IMMEDIATE")
         yield db
+
+
+def possible(parts):
+    today = reputation.now().date()
+    years = (parts["year"],) if "year" in parts else range(today.year, today.year + 9)
+    months = (parts["month"],) if "month" in parts else range(1, 13)
+    for year in years:
+        if not today.year <= year < 9999:
+            continue
+        for month in months:
+            try:
+                if "day" in parts:
+                    if date(year, month, parts["day"]) >= today:
+                        return True
+                elif 1 <= month <= 12 and (year, month) >= (today.year, today.month):
+                    return True
+            except ValueError:
+                continue
+    return False
 
 
 def parse_date(value):
@@ -204,6 +227,7 @@ def save(uid, key, body, due, period, version=0, entities="[]"):
                 (uid, key, body, entities, due, due, period),
             )
         if changed.rowcount:
+            revoke(db, uid, "personal", key)
             discard(db, uid, key)
             return "saved"
         return "stale"
@@ -211,12 +235,13 @@ def save(uid, key, body, due, period, version=0, entities="[]"):
 
 def remove(uid, key, version):
     with transaction() as db:
-        return bool(
-            db.execute(
-                "DELETE FROM reminders WHERE user_id=? AND id=? AND version=? AND status='active'",
-                (uid, key, version),
-            ).rowcount
+        deleted = db.execute(
+            "DELETE FROM reminders WHERE user_id=? AND id=? AND version=? AND status='active'",
+            (uid, key, version),
         )
+        if deleted.rowcount:
+            revoke(db, uid, "personal", key)
+        return bool(deleted.rowcount)
 
 
 def settings(uid):
@@ -252,6 +277,8 @@ def upcoming(uid, lead, clock, now):
 
 
 def schedule(db, uid, lead, clock, version, event):
+    if not event:
+        revoke(db, uid, "holiday")
     code, year, due = event or (None, None, None)
     db.execute(
         """INSERT INTO holiday_settings(user_id,lead,clock,version,code,year,due,ready,status)
@@ -281,6 +308,8 @@ def configure(uid, lead, clock, version, event):
             return False
         if event is not None and event != upcoming(uid, lead, clock, reputation.now()):
             return False
+        if current["lead"] != lead or current["clock"] != clock:
+            revoke(db, uid, "holiday")
         schedule(db, uid, lead, clock, version, event)
         return True
 
@@ -329,18 +358,19 @@ def advance(db, table, row, now, outcome):
     if table == STUDY:
         db.execute(f"UPDATE study_events SET status='done',body='' WHERE {where}", args)
         if outcome == "failed":
-            db.execute(
-                "UPDATE study_settings SET prefs=json_set(prefs,'$.enabled',json('false')),baseline='{}' WHERE user_id=?",
-                (uid,),
-            )
-            db.execute(
-                "DELETE FROM study_events WHERE user_id=? AND status='active'", (uid,)
-            )
+            from services import study_reminders as study
+
+            prefs = study.settings(uid)
+            kind = row["kind"]
+            prefs[kind] = False
+            revoke(db, uid, kind)
+            study.rebuild(db, uid, prefs)
         return
     if table == PERSONAL:
         step = row["period"] * DAY
         if not step or outcome == "failed":
-            db.execute(f"DELETE FROM reminders WHERE {where}", args)
+            if db.execute(f"DELETE FROM reminders WHERE {where}", args).rowcount:
+                revoke(db, uid, "personal", row["id"])
         else:
             elapsed = max(0, int(now.timestamp()) - row["due"])
             due = row["due"] + (elapsed // step + 1) * step
@@ -440,9 +470,94 @@ def invalid_markup(exc):
     )
 
 
+def revoke(db, uid, kind, ref=""):
+    db.execute(
+        "DELETE FROM reminder_controls WHERE user_id=? AND kind=? AND ref=?",
+        (uid, kind, ref),
+    )
+
+
+def controls(table, row):
+    from services.keyboards import get_notification_keyboard
+
+    uid = row["user_id"]
+    if table == PERSONAL:
+        if not row["period"]:
+            return get_notification_keyboard("once")
+        kind, ref = "personal", row["id"]
+    else:
+        kind, ref = ("holiday" if table == HOLIDAY else row["kind"]), ""
+    if kind == "deadlines":
+        return get_notification_keyboard(kind)
+    with transaction() as db:
+        db.execute(
+            "INSERT OR IGNORE INTO reminder_controls(user_id,kind,ref,token) VALUES(?,?,?,?)",
+            (uid, kind, ref, token_hex(12)),
+        )
+        token = db.execute(
+            "SELECT token FROM reminder_controls WHERE user_id=? AND kind=? AND ref=?",
+            (uid, kind, ref),
+        ).fetchone()[0]
+    return get_notification_keyboard(kind, token)
+
+
+def notification_action(uid, message_id, action, token):
+    from services import study_reminders as study
+
+    with transaction() as db:
+        if action == "ask":
+            row = db.execute(
+                "SELECT * FROM reminder_controls WHERE user_id=? AND token=?",
+                (uid, token),
+            ).fetchone()
+        else:
+            row = db.execute(
+                "SELECT * FROM reminder_controls WHERE user_id=? AND confirmation=? AND message_id=?",
+                (uid, token, message_id),
+            ).fetchone()
+        if not row:
+            return None
+        kind, ref = row["kind"], row["ref"]
+        if action in ("ask", "leave"):
+            if (
+                action == "ask"
+                and row["confirmation"]
+                and row["message_id"] == message_id
+            ):
+                return kind, row["token"], row["confirmation"]
+            confirmation = token_hex(12) if action == "ask" else None
+            db.execute(
+                "UPDATE reminder_controls SET confirmation=?,message_id=? WHERE user_id=? AND token=?",
+                (confirmation, message_id, uid, row["token"]),
+            )
+            return kind, row["token"], confirmation
+        if action != "stop":
+            return None
+        if kind == "personal":
+            db.execute(
+                "DELETE FROM reminders WHERE user_id=? AND id=? AND period>0",
+                (uid, ref),
+            )
+        elif kind == "holiday":
+            p = settings(uid)
+            schedule(db, uid, p["lead"], p["clock"], p["version"], None)
+        elif kind in ("pairs", "summary"):
+            p = study.settings(uid)
+            p[kind] = False
+            study.rebuild(db, uid, p)
+        else:
+            return None
+        revoke(db, uid, kind, ref)
+        return "once", None, None
+
+
 async def deliver(bot, table, row):
     now = reputation.now()
-    options = {"disable_web_page_preview": True, "request_timeout": 30}
+    options = {
+        "disable_web_page_preview": True,
+        "request_timeout": 30,
+        "reply_markup": controls(table, row),
+    }
     try:
         await bot.send_message(row["user_id"], notification(table, row, now), **options)
     except TelegramBadRequest as exc:
@@ -562,15 +677,20 @@ def holiday_view(uid, draft, options):
 
 def render(uid, draft, options):
     screen = draft["screen"]
-    if screen in ("home", "list", "card"):
-        options["pending"] = bool(load_draft(uid))
-    if screen == "drop":
-        return t.DROP
-    if screen in ("year", "month", "day"):
-        year = draft.get("year", reputation.now().year)
-        month = draft.get("month", 1)
-        options.update(year=year, month=month, year_page=draft.get("year_page", 0))
-        return t.ICON + t.CALENDAR[screen].format(year=year, month=t.MONTHS[month - 1])
+    if screen == "home":
+        saved = load_draft(uid)
+        options["pending"] = bool(saved)
+        draft["drop_key"] = saved["key"] if saved else None
+    if screen in t.CALENDAR:
+        parts = draft.get("parts", {})
+        options.update(parts=parts, year_page=draft.get("year_page", 0))
+        selected = [
+            str(parts["day"]) if "day" in parts else "",
+            t.GENITIVE[parts["month"] - 1] if "month" in parts else "",
+            str(parts.get("year", "")),
+        ]
+        hint = t.CHOSEN.format(" ".join(filter(None, selected))) if parts else ""
+        return t.DATE.format(t.CALENDAR[screen], hint)
     if screen in ("holiday_time", "summary_time", "time"):
         clock = draft.get("clock")
         if screen == "time":
@@ -627,8 +747,6 @@ def render(uid, draft, options):
             if options["has_text"]
             else ""
         )
-    if screen == "date":
-        return t.DATE
     if screen == "repeat":
         return t.REPEAT.format(when(draft["due"]))
     if screen not in ("card", "delete", "preview"):
