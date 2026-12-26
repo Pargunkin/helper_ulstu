@@ -1,6 +1,7 @@
 from aiogram import types
 
 from data.emoji import (
+    ICON_REMINDERS,
     ICON_BACK,
     ICON_BELL,
     ICON_FACT,
@@ -172,6 +173,13 @@ def get_tools_menu():
                 text="Поиск преподавателя",
                 callback_data="tool_teacher",
                 icon_custom_emoji_id=ICON_SEARCH
+            )
+        ],
+        [
+            types.InlineKeyboardButton(
+                text="Напоминалки",
+                callback_data="tool_reminders",
+                icon_custom_emoji_id=ICON_REMINDERS
             )
         ],
         [

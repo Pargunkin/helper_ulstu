@@ -30,6 +30,40 @@ def _init_tables(conn: sqlite3.Connection) -> None:
             value TEXT NOT NULL DEFAULT '',
             PRIMARY KEY (namespace, key)
         );
+        CREATE TABLE IF NOT EXISTS reminders (
+            user_id INTEGER NOT NULL,
+            id TEXT NOT NULL,
+            body TEXT NOT NULL,
+            period INTEGER NOT NULL,
+            due INTEGER NOT NULL,
+            ready INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            attempts INTEGER NOT NULL DEFAULT 0,
+            version INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY (user_id, id)
+        );
+        CREATE INDEX IF NOT EXISTS reminders_list ON reminders(user_id, due);
+        CREATE INDEX IF NOT EXISTS reminders_queue ON reminders(status, ready);
+        CREATE TABLE IF NOT EXISTS holiday_settings (
+            user_id INTEGER PRIMARY KEY,
+            lead INTEGER NOT NULL,
+            clock TEXT NOT NULL,
+            code TEXT,
+            year INTEGER,
+            due INTEGER,
+            ready INTEGER,
+            status TEXT NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            version INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS holidays_queue ON holiday_settings(status, ready);
+        CREATE TABLE IF NOT EXISTS holiday_deliveries (
+            user_id INTEGER NOT NULL,
+            code TEXT NOT NULL,
+            year INTEGER NOT NULL,
+            outcome TEXT NOT NULL,
+            PRIMARY KEY (user_id, code, year)
+        );
         """
     )
     conn.commit()

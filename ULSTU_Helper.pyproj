@@ -26,6 +26,11 @@
     <Content Include="data\teachers.json" />
     <Compile Include="data\emoji.py" />
     <Compile Include="data\timetable.py" />
+    <Compile Include="data\reminders\texts.py" />
+    <Compile Include="services\reminders.py" />
+    <Compile Include="services\keyboards\reminders.py" />
+    <Compile Include="handlers\logic\reminders.py" />
+    <Compile Include="tests\test_reminders.py" />
     <Compile Include="data\teachers\__init__.py" />
     <Compile Include="data\teachers\data.py" />
     <Compile Include="data\teachers\texts.py" />
@@ -119,6 +124,8 @@
   <ItemGroup>
     <Folder Include="handlers\" />
     <Folder Include="data\" />
+    <Folder Include="data\reminders\" />
+    <Folder Include="tests\" />
     <Folder Include="data\faq\" />
     <Folder Include="data\weather\" />
     <Folder Include="data\teachers\" />
