@@ -1,4 +1,5 @@
 from services.keyboards.main import get_main_menu
+from services.keyboards.reminders import get_reminders_keyboard
 from services.keyboards.leaders import (
     get_leaders_keyboard,
     get_consent_keyboard,
@@ -137,6 +138,7 @@ __all__ = [
     "get_wifi_os_keyboard",
     "get_wifi_step_keyboard",
     "get_tools_menu",
+    "get_reminders_keyboard",
     "get_bell_keyboard",
     "get_bell_status_keyboard",
     "get_bell_command_keyboard",
