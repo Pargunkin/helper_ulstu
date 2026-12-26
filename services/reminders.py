@@ -1,11 +1,15 @@
 import asyncio
+import json
 import logging
 import re
 from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta
 from html import escape
 
+from aiogram.types import MessageEntity
+from aiogram.utils.text_decorations import HtmlDecoration
 from aiogram.exceptions import (
+    TelegramBadRequest,
     TelegramAPIError,
     TelegramNetworkError,
     TelegramRetryAfter,
@@ -25,6 +29,98 @@ DAY = 86400
 LEASE = 120
 PERSONAL = "reminders"
 HOLIDAY = "holiday_settings"
+STUDY = "study_events"
+WIZARD = {
+    "text",
+    "date",
+    "year",
+    "month",
+    "day",
+    "time",
+    "repeat",
+    "preview",
+    "deadline_title",
+    "subject",
+    "deadline_lead",
+    "deadline_preview",
+}
+
+
+class ReminderHTML(HtmlDecoration):
+    def custom_emoji(self, value, custom_emoji_id):
+        return f"<tg-emoji emoji-id='{custom_emoji_id}'>{value}</tg-emoji>"
+
+    def link(self, value, link):
+        return f'<a href="{escape(link)}">{value}</a>'
+
+    def pre_language(self, value, language):
+        return f'<pre><code class="language-{escape(language)}">{value}</code></pre>'
+
+
+def formatted(body, entities, quoted=False):
+    supported = {
+        "bold",
+        "italic",
+        "underline",
+        "strikethrough",
+        "spoiler",
+        "code",
+        "pre",
+        "text_link",
+        "custom_emoji",
+        "blockquote",
+        "expandable_blockquote",
+    }
+    spans = []
+    try:
+        for raw in json.loads(entities):
+            entity = MessageEntity.model_validate(raw)
+            if entity.type not in supported or (
+                quoted and entity.type.endswith("blockquote")
+            ):
+                continue
+            if entity.type == "custom_emoji" and not re.fullmatch(
+                "[0-9]+", entity.custom_emoji_id or ""
+            ):
+                continue
+            if entity.type == "text_link" and not re.match(
+                r"^(?:https?://|tg://|mailto:)", entity.url or "", re.I
+            ):
+                continue
+            spans.append(entity)
+        spans.sort(key=lambda e: (e.offset, -e.length))
+        return ReminderHTML().unparse(body, spans)
+    except (ValueError, TypeError, UnicodeError, RecursionError):
+        return escape(body)
+
+
+def load_draft(uid):
+    row = (
+        _get_connection()
+        .execute("SELECT payload FROM reminder_drafts WHERE user_id=?", (uid,))
+        .fetchone()
+    )
+    if row:
+        draft = json.loads(row[0])
+        if "day" in draft:
+            draft["day"] = date.fromisoformat(draft["day"])
+        return draft
+
+
+def remember(uid, draft):
+    payload = {
+        k: v for k, v in draft.items() if k not in ("allowed", "keys", "choices")
+    }
+    with transaction() as db:
+        db.execute(
+            """INSERT INTO reminder_drafts VALUES(?,?,?) ON CONFLICT(user_id)
+            DO UPDATE SET payload=excluded.payload WHERE id=excluded.id""",
+            (uid, draft["key"], json.dumps(payload, ensure_ascii=False, default=str)),
+        )
+
+
+def discard(db, uid, key):
+    db.execute("DELETE FROM reminder_drafts WHERE user_id=? AND id=?", (uid, key))
 
 
 @contextmanager
@@ -35,6 +131,8 @@ def transaction():
 
 
 def parse_date(value):
+    if re.fullmatch(r"[0-9]{4}\.[0-9]{2}\.[0-9]{2}", value):
+        value = ".".join(reversed(value.split(".")))
     if re.fullmatch(r"[0-9]{2}\.[0-9]{2}\.[0-9]{4}", value):
         try:
             day, month, year = map(int, value.split("."))
@@ -47,7 +145,7 @@ def parse_date(value):
 
 
 def valid_clock(value):
-    return bool(re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value))
+    return bool(re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?", value))
 
 
 def timestamp(day, clock):
@@ -63,7 +161,7 @@ def local(due):
 
 
 def when(due):
-    return local(due).strftime("%d.%m.%Y в %H:%M")
+    return local(due).strftime("%d.%m.%Y в %H:%M" + (":%S" if due % 60 else ""))
 
 
 def personal(uid, key=None):
@@ -83,18 +181,17 @@ def personal(uid, key=None):
     )
 
 
-def save(uid, key, body, due, period, version=0):
-    body = body.strip()
-    if not 0 < len(body) <= MAX_TEXT or period not in t.PERIODS:
+def save(uid, key, body, due, period, version=0, entities="[]"):
+    if not body.strip() or not 0 < len(body) <= MAX_TEXT or period not in t.PERIODS:
         return "invalid"
     with transaction() as db:
         if due <= reputation.now().timestamp():
             return "past"
         if version:
             changed = db.execute(
-                """UPDATE reminders SET body=?,due=?,ready=?,period=?,attempts=0,version=version+1
+                """UPDATE reminders SET body=?,entities=?,due=?,ready=?,period=?,attempts=0,version=version+1
                 WHERE user_id=? AND id=? AND version=? AND status='active'""",
-                (body, due, due, period, uid, key, version),
+                (body, entities, due, due, period, uid, key, version),
             )
         else:
             count = db.execute(
@@ -103,10 +200,13 @@ def save(uid, key, body, due, period, version=0):
             if count >= MAX_ACTIVE:
                 return "limit"
             changed = db.execute(
-                "INSERT OR IGNORE INTO reminders(user_id,id,body,due,ready,period) VALUES(?,?,?,?,?,?)",
-                (uid, key, body, due, due, period),
+                "INSERT OR IGNORE INTO reminders(user_id,id,body,entities,due,ready,period) VALUES(?,?,?,?,?,?,?)",
+                (uid, key, body, entities, due, due, period),
             )
-        return "saved" if changed.rowcount else "stale"
+        if changed.rowcount:
+            discard(db, uid, key)
+            return "saved"
+        return "stale"
 
 
 def remove(uid, key, version):
@@ -179,19 +279,19 @@ def configure(uid, lead, clock, version, event):
         current = settings(uid)
         if current["version"] != version:
             return False
-        if event is None:
-            lead, clock = current["lead"], current["clock"]
-        elif event != upcoming(uid, lead, clock, reputation.now()):
+        if event is not None and event != upcoming(uid, lead, clock, reputation.now()):
             return False
         schedule(db, uid, lead, clock, version, event)
         return True
 
 
 def notification(table, row, now):
+    if table == STUDY:
+        return row["body"]
     if table == PERSONAL:
         return t.NOTICE.format(
             delay=t.DELAY if now.timestamp() - row["due"] >= 60 else "",
-            body=escape(row["body"]),
+            body=formatted(row["body"], row["entities"]),
             when=when(row["due"]),
         )
     day = holiday_date(row["code"], row["year"])
@@ -199,12 +299,16 @@ def notification(table, row, now):
     return t.HOLIDAY_NOTICE.format(
         name=t.HOLIDAYS[row["code"]][2],
         date=day.strftime("%d.%m.%Y"),
-        left=t.DAYS_LEFT.format(days) if days else t.TODAY,
+        left=t.DAYS_LEFT.format(
+            f"{days} " + ("день" if days == 1 else "дня" if days < 5 else "дней")
+        )
+        if days
+        else t.TODAY,
     )
 
 
 def identity(table, row):
-    if table == PERSONAL:
+    if table in (PERSONAL, STUDY):
         return "user_id=? AND id=? AND due=? AND version=?", (
             row["user_id"],
             row["id"],
@@ -222,6 +326,17 @@ def identity(table, row):
 def advance(db, table, row, now, outcome):
     uid = row["user_id"]
     where, args = identity(table, row)
+    if table == STUDY:
+        db.execute(f"UPDATE study_events SET status='done',body='' WHERE {where}", args)
+        if outcome == "failed":
+            db.execute(
+                "UPDATE study_settings SET prefs=json_set(prefs,'$.enabled',json('false')),baseline='{}' WHERE user_id=?",
+                (uid,),
+            )
+            db.execute(
+                "DELETE FROM study_events WHERE user_id=? AND status='active'", (uid,)
+            )
+        return
     if table == PERSONAL:
         step = row["period"] * DAY
         if not step or outcome == "failed":
@@ -268,7 +383,9 @@ def claim(table):
             advance(db, table, row, now, "unknown")
             return False
         expired = (
-            stamp - row["due"] > DAY
+            stamp >= row["expires"]
+            if table == STUDY
+            else stamp - row["due"] > DAY
             if table == PERSONAL
             else holiday_date(row["code"], row["year"]) < now.date()
         )
@@ -310,10 +427,45 @@ def finish(table, row, outcome, delay=0):
             advance(db, table, row, now, "exhausted" if outcome == "retry" else outcome)
 
 
+def invalid_markup(exc):
+    return any(
+        fragment in exc.message.lower()
+        for fragment in (
+            "parse entities",
+            "custom emoji",
+            "entity bounds",
+            "invalid entity",
+            "wrong http url",
+        )
+    )
+
+
+async def deliver(bot, table, row):
+    now = reputation.now()
+    options = {"disable_web_page_preview": True, "request_timeout": 30}
+    try:
+        await bot.send_message(row["user_id"], notification(table, row, now), **options)
+    except TelegramBadRequest as exc:
+        if table != PERSONAL or not invalid_markup(exc) or row["entities"] == "[]":
+            raise
+        plain = dict(row, entities="[]")
+        await bot.send_message(
+            row["user_id"], notification(table, plain, now), **options
+        )
+
+
 async def dispatch(bot):
+    from services.study_reminders import refresh
+
+    try:
+        await refresh()
+        tables = (PERSONAL, HOLIDAY, STUDY)
+    except (ValueError, TypeError, KeyError, IndexError) as error:
+        logging.warning("Study cache: %s", type(error).__name__)
+        tables = (PERSONAL, HOLIDAY)
     for _ in range(BATCH):
         idle = True
-        for table in (PERSONAL, HOLIDAY):
+        for table in tables:
             row = claim(table)
             if row is None:
                 continue
@@ -321,16 +473,11 @@ async def dispatch(bot):
             if row is False:
                 continue
             try:
-                await bot.send_message(
-                    row["user_id"],
-                    notification(table, row, reputation.now()),
-                    disable_web_page_preview=True,
-                    request_timeout=30,
-                )
+                await deliver(bot, table, row)
             except TelegramRetryAfter as exc:
                 delay = int(exc.retry_after) + 1
                 finish(table, row, "retry", delay)
-                return delay
+                return RetryDelay(delay)
             except TimeoutError:
                 finish(table, row, "unknown")
             except (TelegramNetworkError, TelegramServerError) as exc:
@@ -346,9 +493,30 @@ async def dispatch(bot):
             else:
                 finish(table, row, "sent")
         if idle:
-            return 20
-        await asyncio.sleep(0.1)
+            return next_delay(tables)
+        await asyncio.sleep(0.15)
     return 1
+
+
+class RetryDelay(int):
+    pass
+
+
+def next_delay(tables):
+    stamp = reputation.now().timestamp()
+    delay = 20
+    for table in tables:
+        row = next_row(_get_connection(), table, int(stamp + delay))
+        if row:
+            delay = min(delay, max(0, row["ready"] - stamp))
+    return delay
+
+
+_wakeup = asyncio.Event()
+
+
+def wake():
+    _wakeup.set()
 
 
 async def run(bot):
@@ -358,12 +526,21 @@ async def run(bot):
         except Exception as error:
             logging.error("Reminder scheduler: %s", type(error).__name__)
             delay = 20
-        await asyncio.sleep(delay)
+        if isinstance(delay, RetryDelay):
+            await asyncio.sleep(delay)
+        else:
+            _wakeup.clear()
+            try:
+                await asyncio.wait_for(_wakeup.wait(), delay)
+            except TimeoutError:
+                pass
 
 
 def detail(item):
     return t.DETAIL.format(
-        when(item["due"]), t.PERIODS[item["period"]], escape(item["body"])
+        when(item["due"]),
+        t.PERIODS[item["period"]],
+        formatted(item["body"], item["entities"], True),
     )
 
 
@@ -372,15 +549,12 @@ def holiday_view(uid, draft, options):
     enabled = current["status"] != "off"
     options.update(enabled=enabled, lead=draft["lead"])
     event = upcoming(uid, draft["lead"], draft["clock"], reputation.now())
-    draft["event"] = event
     code, year, due = event
     text = t.NEXT.format(
         t.HOLIDAYS[code][2], holiday_date(code, year).strftime("%d.%m.%Y"), when(due)
     )
     if not enabled:
         text = t.IF_ENABLED.format(text)
-    elif (draft["lead"], draft["clock"]) != (current["lead"], current["clock"]):
-        text = t.CHANGE.format(text)
     return t.HOLIDAY.format(
         t.ON if enabled else t.OFF, t.LEADS[draft["lead"]], draft["clock"], text
     )
@@ -388,11 +562,37 @@ def holiday_view(uid, draft, options):
 
 def render(uid, draft, options):
     screen = draft["screen"]
+    if screen in ("home", "list", "card"):
+        options["pending"] = bool(load_draft(uid))
+    if screen == "drop":
+        return t.DROP
+    if screen in ("year", "month", "day"):
+        year = draft.get("year", reputation.now().year)
+        month = draft.get("month", 1)
+        options.update(year=year, month=month, year_page=draft.get("year_page", 0))
+        return t.ICON + t.CALENDAR[screen].format(year=year, month=t.MONTHS[month - 1])
+    if screen in ("holiday_time", "summary_time", "time"):
+        clock = draft.get("clock")
+        if screen == "time":
+            clock = when(draft["due"]).split()[-1] if draft.get("due") else None
+        options["clock"] = clock
+        if screen == "summary_time":
+            from data.reminders.study import SUMMARY_TIME
+
+            text = SUMMARY_TIME
+        else:
+            text = (
+                t.HOLIDAY_TIME
+                if screen == "holiday_time"
+                else t.TIME.format(draft["day"].strftime("%d.%m.%Y"))
+            )
+        return text + (t.CURRENT.format(clock) if clock else "")
     if screen == "home":
         items = personal(uid)
         if items:
             item = dict(items[0])
             body = " ".join(item["body"].split())
+            item["entities"] = "[]"
             item["body"] = body[:90] + ("…" if len(body) > 90 else "")
             nearest = t.NEAREST.format(detail(item))
         else:
@@ -420,17 +620,21 @@ def render(uid, draft, options):
         )
     if screen == "holidays":
         return holiday_view(uid, draft, options)
-    if screen == "holiday_time":
-        return t.HOLIDAY_TIME
     if screen == "text":
-        return t.TEXT.format(MAX_TEXT)
+        options["has_text"] = bool(draft.get("body"))
+        return t.TEXT.format(MAX_TEXT) + (
+            t.OLD.format(formatted(draft["body"], draft["entities"], True))
+            if options["has_text"]
+            else ""
+        )
     if screen == "date":
         return t.DATE
-    if screen == "time":
-        return t.TIME.format(draft["day"].strftime("%d.%m.%Y"))
     if screen == "repeat":
-        options["period"] = draft["period"]
         return t.REPEAT.format(when(draft["due"]))
+    if screen not in ("card", "delete", "preview"):
+        from services.study_reminders import view
+
+        return view(uid, draft, options)
     return {"card": t.CARD, "delete": t.DELETE, "preview": t.PREVIEW}[screen].format(
         detail(draft)
     )

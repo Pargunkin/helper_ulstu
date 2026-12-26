@@ -28,6 +28,10 @@
     <Compile Include="data\timetable.py" />
     <Compile Include="data\reminders\texts.py" />
     <Compile Include="services\reminders.py" />
+    <Compile Include="services\study_reminders.py" />
+    <Compile Include="handlers\logic\study_reminders.py" />
+    <Compile Include="services\keyboards\study_reminders.py" />
+    <Compile Include="data\reminders\study.py" />
     <Compile Include="services\keyboards\reminders.py" />
     <Compile Include="handlers\logic\reminders.py" />
     <Compile Include="tests\test_reminders.py" />
