@@ -19,11 +19,9 @@ from services.timetable_client import timetable
 from state import storage
 
 DEFAULTS = dict(
-    enabled=False,
     group="",
     pairs=False,
     summary=False,
-    changes=False,
     deadlines=True,
     empty=False,
     lead=15,
@@ -102,10 +100,14 @@ def delete_task(uid, key):
 
 def change(uid, **updates):
     with s.transaction() as db:
-        before = settings(uid)
-        prefs = before | updates
-        reset = any(before[k] != prefs[k] for k in ("enabled", "changes", "group"))
-        rebuild(db, uid, prefs, reset)
+        prefs = settings(uid)
+        for key, fields in (
+            ("pairs", ("group", "pairs", "lead")),
+            ("summary", ("group", "summary", "clock", "empty")),
+        ):
+            if any(k in updates and prefs[k] != updates[k] for k in fields):
+                s.revoke(db, uid, key)
+        rebuild(db, uid, prefs | updates)
 
 
 def slot_start(day, n):
@@ -133,14 +135,10 @@ def slots(rows):
 
 def summary(uid, day, rows, due):
     lines = []
-    previous = None
     for n, text in slots(rows):
         if s.timestamp(date.fromisoformat(day), PAIRS[n - 1][2]) <= due:
             continue
-        if previous and n > previous + 1:
-            lines.append(t.WINDOW.format(PAIRS[previous - 1][2], PAIRS[n - 1][1]))
         lines.append(text)
-        previous = n
     if not lines:
         lines.append(t.FINISHED if rows else t.NO_PAIRS)
     tasks = [r for r in deadlines(uid) if s.local(r["due"]).date().isoformat() == day]
@@ -153,39 +151,6 @@ def summary(uid, day, rows, due):
                 + escape(" • ".join(filter(None, (task["title"], task["subject"]))))
             )
     return "\n\n".join(lines)
-
-
-def differences(old, new, stamp):
-    common = old.keys() & new.keys()
-
-    def future(days):
-        return {
-            (day, *item)
-            for day in common
-            for item in days[day]
-            if slot_start(day, item[0]) > stamp
-        }
-
-    left, right = future(old), future(new)
-    added = sorted(right - left)
-    for former in sorted(left - right):
-        day, n, subject, teacher, room, group = former
-        candidates = [r for r in added if r[2] == subject and r[5] == group]
-        match = (
-            min(
-                candidates,
-                key=lambda r: (r[:2] != former[:2], r[3] != teacher, r[4] != room, r),
-            )
-            if candidates
-            else None
-        )
-        if match:
-            added.remove(match)
-            yield (t.CHANGED if match[:2] == (day, n) else t.MOVED), former, match
-        else:
-            yield t.REMOVED, former, None
-    for item in added:
-        yield t.ADDED, None, item
 
 
 def revision():
@@ -219,63 +184,21 @@ def enqueue(db, uid, key, kind, body, due, expires):
     )
 
 
-def rebuild(db, uid, prefs, reset=False):
+def rebuild(db, uid, prefs):
     now = reputation.now()
     stamp = int(now.timestamp())
-    today = now.date().isoformat()
     group = prefs["group"]
     schedule = groups().get(group) or {}
-    row = db.execute(
-        "SELECT baseline FROM study_settings WHERE user_id=?", (uid,)
-    ).fetchone()
-    old = json.loads(row[0]) if row and not reset else {}
-    baseline = {k: v for k, v in old.items() if k >= today}
-    enabled = prefs["enabled"]
     db.execute(
         "DELETE FROM study_deadlines WHERE user_id=? AND due<=?", (uid, stamp - 60)
     )
-    if reset or not enabled or not prefs["changes"]:
-        db.execute(
-            "DELETE FROM study_events WHERE user_id=? AND kind='changes' AND status='active'",
-            (uid,),
-        )
-        baseline = {}
-    if (
-        enabled
-        and prefs["changes"]
-        and schedule
-        and not timetable.failed
-        and timetable.snapshot.get("version") is not None
-    ):
-        new = {k: v for k, v in schedule.items() if k >= today and isinstance(v, list)}
-        for label, before, after in differences(baseline, new, stamp):
-            rows = [r for r in (before, after) if r]
-            details = "\n→ ".join(
-                date.fromisoformat(r[0]).strftime("%d.%m") + " • " + lesson(r[1:])
-                for r in rows
-            )
-            key = json.dumps(
-                ["change", group, timetable.snapshot.get("version"), before, after],
-                ensure_ascii=False,
-            )
-            expires = min(slot_start(r[0], r[1]) for r in rows)
-            enqueue(
-                db,
-                uid,
-                key,
-                "changes",
-                t.ALERT.format(label, escape(group), details),
-                stamp,
-                expires,
-            )
-        baseline.update(new)
     wanted = set()
 
     def plan(key, kind, body, due, expires):
         wanted.add(key)
         enqueue(db, uid, key, kind, body, due, expires)
 
-    if enabled and prefs["deadlines"]:
+    if group and prefs["deadlines"]:
         for item in db.execute(
             "SELECT * FROM study_deadlines WHERE user_id=? AND (due>? OR (lead=0 AND due>?))",
             (uid, stamp, stamp - 60),
@@ -292,7 +215,7 @@ def rebuild(db, uid, prefs, reset=False):
                 due,
                 max(item["due"], due + 60),
             )
-    if enabled:
+    if group:
         for offset in range(3):
             day = now.date() + timedelta(days=offset)
             key = day.isoformat()
@@ -323,7 +246,7 @@ def rebuild(db, uid, prefs, reset=False):
                     min(due + 3600, s.timestamp(day + timedelta(days=1), "00:00")),
                 )
     for item in db.execute(
-        "SELECT id FROM study_events WHERE user_id=? AND status='active' AND kind!='changes'",
+        "SELECT id FROM study_events WHERE user_id=? AND status='active'",
         (uid,),
     ).fetchall():
         if item[0] not in wanted:
@@ -331,12 +254,11 @@ def rebuild(db, uid, prefs, reset=False):
                 "DELETE FROM study_events WHERE user_id=? AND id=?", (uid, item[0])
             )
     db.execute(
-        """INSERT INTO study_settings VALUES(?,?,?,?) ON CONFLICT(user_id)
-        DO UPDATE SET prefs=excluded.prefs,baseline=excluded.baseline,revision=excluded.revision""",
+        """INSERT INTO study_settings(user_id,prefs,revision) VALUES(?,?,?) ON CONFLICT(user_id)
+        DO UPDATE SET prefs=excluded.prefs,revision=excluded.revision""",
         (
             uid,
             json.dumps(prefs, ensure_ascii=False),
-            json.dumps(baseline, ensure_ascii=False),
             revision(),
         ),
     )
@@ -376,14 +298,9 @@ def view(uid, draft, options):
     p = settings(uid)
     opts = options["study"] = {"prefs": p}
     if screen == "study":
-        status = texts.ON if p["enabled"] else texts.OFF
-        lines = "\n".join(
-            f"{name} • <b>{texts.ON if p[k] else texts.OFF}</b>"
-            for k, name in t.KINDS.items()
-        )
-        text = t.HOME.format(
-            status, escape(format_group_name(p["group"])) or t.NONE, lines
-        )
+        if not p["group"]:
+            return t.FIRST
+        text = t.HOME.format(escape(format_group_name(p["group"])))
         if (
             timetable.failed
             or not groups()
@@ -415,7 +332,6 @@ def view(uid, draft, options):
                 (task["id"], s.when(task["due"]) + " • " + task["title"][:24])
                 for task in deadlines(uid)
             ]
-            options["pending"] = bool(s.load_draft(uid))
         pages = max(1, (len(entries) + 5) // 6)
         page = draft["study_page"] = max(0, min(pages - 1, draft.get("study_page", 0)))
         visible = entries[page * 6 : page * 6 + 6]
@@ -427,11 +343,10 @@ def view(uid, draft, options):
             return t.SUBJECT
     if screen in t.KINDS:
         content = {
-            "pairs": t.PAIRS.format(p["lead"]),
+            "pairs": t.PAIRS.format(t.duration(p["lead"], accusative=True)),
             "summary": t.SUMMARY.format(
                 p["clock"], "придёт" if p["empty"] else "не придёт"
             ),
-            "changes": t.CHANGES,
             "deadlines": t.DEADLINES,
         }
         text = (
@@ -443,10 +358,6 @@ def view(uid, draft, options):
             + "\n\n"
             + content[screen]
         )
-        if screen != "deadlines" and not p["group"]:
-            text += t.NO_GROUP
-        if not p["enabled"]:
-            text += t.OFF
         return text
     if screen == "deadline_title":
         return t.DEADLINE_TITLE

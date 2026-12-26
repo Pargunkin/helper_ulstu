@@ -52,8 +52,16 @@ def _init_tables(conn: sqlite3.Connection) -> None:
         CREATE TABLE IF NOT EXISTS study_settings (
             user_id INTEGER PRIMARY KEY,
             prefs TEXT NOT NULL,
-            baseline TEXT NOT NULL DEFAULT '{}',
             revision TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS reminder_controls (
+            user_id INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            ref TEXT NOT NULL,
+            token TEXT NOT NULL UNIQUE,
+            confirmation TEXT,
+            message_id INTEGER,
+            PRIMARY KEY(user_id,kind,ref)
         );
         CREATE TABLE IF NOT EXISTS study_deadlines (
             user_id INTEGER NOT NULL,
@@ -102,6 +110,18 @@ def _init_tables(conn: sqlite3.Connection) -> None:
         );
         """
     )
+    if "baseline" in {row[1] for row in conn.execute("PRAGMA table_info(study_settings)")}:
+        with conn:
+            conn.execute("BEGIN IMMEDIATE")
+            for uid, payload in conn.execute("SELECT user_id,prefs FROM study_settings").fetchall():
+                prefs = json.loads(payload)
+                prefs.pop("changes", None)
+                if not prefs.pop("enabled", True):
+                    prefs.update(pairs=False, summary=False, deadlines=False)
+                conn.execute("UPDATE study_settings SET prefs=?,revision='' WHERE user_id=?",
+                             (json.dumps(prefs,ensure_ascii=False),uid))
+            conn.execute("DELETE FROM study_events WHERE kind='changes'")
+            conn.execute("ALTER TABLE study_settings DROP COLUMN baseline")
     if "entities" not in {row[1] for row in conn.execute("PRAGMA table_info(reminders)")}:
         conn.execute("ALTER TABLE reminders ADD COLUMN entities TEXT NOT NULL DEFAULT '[]'")
     conn.commit()

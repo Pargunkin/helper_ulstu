@@ -257,6 +257,9 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_wizard(self):
+        alert = self.enterContext(
+            patch.object(CallbackQuery, "answer", new_callable=AsyncMock)
+        )
         state = FSMContext(
             storage=MemoryStorage(), key=StorageKey(bot_id=10, chat_id=1, user_id=1)
         )
@@ -283,17 +286,18 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             data = await state.get_data()
             self.assertEqual(data["screen"], screen)
             rows = sent.call_args.args[2].inline_keyboard
-            if error:
-                self.assertEqual(rows[-1][0].callback_data, "menu_main")
-            last = rows[-2 if error else -1]
+            last = rows[-1]
             self.assertEqual(last[-1].icon_custom_emoji_id, emoji.ICON_TOOLS)
             self.assertEqual(len(last), 2 if back else 1)
             if back:
-                self.assertEqual(last[0].text, t.BACK[back])
-                self.assertEqual(
-                    last[0].icon_custom_emoji_id,
-                    emoji.ICON_REMINDERS if back == "home" else None,
-                )
+                self.assertEqual(last[0].text, t.BACK["home"])
+                self.assertEqual(last[0].icon_custom_emoji_id, emoji.ICON_REMINDERS)
+            if error:
+                self.assertEqual(len(rows), 2)
+                self.assertEqual(rows[0][0].text, t.BACK[screen])
+                self.assertIn("<b>Ошибка</b>", sent.call_args.args[1])
+            elif back and back != "home":
+                self.assertEqual(rows[-2][0].text, t.BACK[back])
             for row in rows:
                 for btn in row:
                     self.assertLessEqual(len(btn.callback_data.encode()), 64)
@@ -309,10 +313,12 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         for value in ("31.02.2027", "23.12.2026", "1.1.2027"):
             await write(value)
             await check("date", "text", True)
+        await press("retry")
         await press("today")
         for value in ("24:01", "08:59"):
             await write(value)
             await check("time", "date", True)
+        await press("retry")
         await press("back")
         await write("31.12.2026")
         await write("11:45")
@@ -321,6 +327,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         await check("preview", "repeat")
         self.assertIn("&lt;hello&gt;", sent.call_args.args[1])
         save = await press("save")
+        alert.assert_awaited_once_with("Напоминание сохранено", show_alert=True)
+        self.assertNotIn("Напоминание сохранено", sent.call_args.args[1])
         await ui.process(self.callback(save), state)
         self.assertEqual(answer.call_args.args[1], t.STALE)
         self.assertEqual(len(s.personal(1)), 1)
@@ -347,15 +355,14 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         await press("item0")
         await press("delete")
         await check("delete", "card")
-        await press("cancel")
+        await press("back")
         await press("delete")
         await press("confirm")
         await press("add")
         await write("cancel me")
-        await press("cancel")
-        await check("list", "home")
+        await press("root")
+        await check("home")
         self.assertFalse(s.personal(1))
-        await press("back")
         await press("holidays")
         await check("holidays", "home")
         await press("lead3")
@@ -531,7 +538,9 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         }
         self.assertEqual(self.rows[-1][-1].icon_custom_emoji_id, emoji.ICON_TOOLS)
         if back:
-            self.assertEqual(self.rows[-1][0].text, back)
+            self.assertEqual(self.rows[-1][0].text, t.BACK["home"])
+            if back != t.BACK["home"] and draft["screen"] != "preview":
+                self.assertEqual(self.rows[-2][0].text, back)
         for row in self.rows:
             for btn in row:
                 self.assertLessEqual(len(btn.callback_data.encode()), 64)
@@ -591,7 +600,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             preview,
         )
         self.assertIn("29.02.2028 в 09:30:15", preview)
-        self.step(d, "cancel")
+        self.step(d, "root")
         self.assertFalse(s.personal(1))
         storage.close_db()
         self.assertIsNone(s.load_draft(2))
@@ -651,7 +660,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             self.step(d, action)
         self.assertIn("<a href=", self.text)
         self.step(d, value="<changed>")
-        self.step(d, "cancel")
+        self.step(d, "root")
         self.assertEqual(s.personal(1)[0]["body"], body)
         self.step(d, "resume")
         self.step(d, "save")
@@ -659,12 +668,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(s.personal(1)[0]["period"], 14)
         self.step(d, "add")
         self.step(d, value="discard")
-        self.step(d, "cancel")
+        self.step(d, "root")
         self.step(d, "drop")
-        self.step(d, "back")
-        self.assertTrue(s.load_draft(1))
-        self.step(d, "drop")
-        self.step(d, "discard")
         self.assertIsNone(s.load_draft(1))
 
     async def test_fortnight_year(self):
@@ -752,7 +757,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(study.settings(1)["group"], "ПИбд-12")
         self.assertEqual(storage.favorite_groups[1], "ПИбд-11")
         self.assertFalse(study.settings(2)["group"])
-        for a in ("s_toggle", "s_pairs", "s_toggle", "s_lead10"):
+        for a in ("s_pairs", "s_toggle", "s_lead10"):
             self.step(d, a)
         self.assertEqual(self.step(d, value="-5"), "minutes")
         self.step(d, value="17")
@@ -768,7 +773,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.step(d, "today")
         self.step(d, value="10:01:00")
         self.step(d, "s_before60")
-        self.step(d, "cancel")
+        self.step(d, "root")
         self.step(d, "resume")
         self.assertIn("Мат. анализ", self.text)
         self.step(d, "s_save")
@@ -794,7 +799,6 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         study.change(
             1,
             group="ПИбд-12",
-            enabled=True,
             pairs=True,
             lead=60,
             summary=True,
@@ -809,58 +813,73 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(body.count("Практика"), 1)
         self.tick(15)
         await s.dispatch(self.bot)
-        self.assertIn("Окно", self.bot.send_message.call_args.args[1])
+        self.assertIn("Личное расписание", self.bot.send_message.call_args.args[1])
+        self.assertNotIn("Окно", self.bot.send_message.call_args.args[1])
         storage.close_db()
         study.change(1, lead=30)
         self.tick(1800)
         await s.dispatch(self.bot)
         self.assertEqual(self.bot.send_message.await_count, 2)
-        study.change(1, enabled=False)
+        study.change(1, pairs=False)
         self.tick(3 * 3600)
         await s.dispatch(self.bot)
         self.assertEqual(self.bot.send_message.await_count, 2)
 
-    async def test_changes_on_publication(self):
-        day = self.now.date().isoformat()
-        first = [2, "Алгебра", "Иванов", "А", ""]
-        second = [3, "Языки", "", "Б", ""]
-        self.snapshot({day: [first, second]})
-        study.change(1, enabled=True, changes=True, group="ПИбд-12")
-        await s.dispatch(self.bot)
-        self.snapshot({day: []}, 2, True)
-        await s.dispatch(self.bot)
-        self.snapshot({}, 3)
-        await s.dispatch(self.bot)
-        self.bot.send_message.assert_not_called()
-        changed = [
-            [2, "Алгебра", "Сидоров", "В", ""],
-            [5, "Языки", "", "Б", ""],
-            [6, "Новая", "", "Г", ""],
-        ]
-        self.snapshot({day: changed}, 4)
-        await s.dispatch(self.bot)
-        self.assertEqual(self.bot.send_message.await_count, 3)
-        messages = " ".join(c.args[1] for c in self.bot.send_message.await_args_list)
-        for part in ("Изменилось", "Сидоров", "Иванов", "Перенос", "Добавили"):
-            self.assertIn(part, messages)
-        storage.close_db()
-        self.snapshot({day: changed[::-1]}, 5)
-        await s.dispatch(self.bot)
-        self.assertEqual(self.bot.send_message.await_count, 3)
-        self.snapshot({day: changed[1:]}, 6)
-        await s.dispatch(self.bot)
-        self.assertIn("отменили", self.bot.send_message.call_args.args[1])
-        study.change(1, changes=False)
-        self.snapshot({day: []}, 7)
-        await s.dispatch(self.bot)
-        study.change(1, changes=True)
-        await s.dispatch(self.bot)
-        self.assertEqual(self.bot.send_message.await_count, 4)
+    def test_retired_events_migration(self):
+        import json
+
+        self.save()
+        self.enable()
+        db = storage._get_connection()
+        with db:
+            db.execute(
+                "ALTER TABLE study_settings ADD COLUMN baseline TEXT DEFAULT '{}'"
+            )
+            for uid, enabled in ((1, True), (2, False)):
+                old = dict(
+                    enabled=enabled,
+                    group="ПИбд-12",
+                    pairs=True,
+                    changes=True,
+                    summary=True,
+                    deadlines=True,
+                    lead=125,
+                    clock="09:00:15",
+                )
+                db.execute(
+                    "INSERT INTO study_settings(user_id,prefs) VALUES(?,?)",
+                    (uid, json.dumps(old)),
+                )
+            for kind in ("pairs", "summary", "changes", "deadlines"):
+                db.execute(
+                    "INSERT INTO study_events(user_id,id,kind,body,due,ready,expires) VALUES(1,?,?,'test',1,1,2)",
+                    (kind, kind),
+                )
+            db.execute(
+                "INSERT INTO study_deadlines VALUES(1,'id','title','',?,0)", (self.due,)
+            )
+        for _ in range(2):
+            storage.close_db()
+            db = storage._get_connection()
+            self.assertEqual(
+                {r[0] for r in db.execute("SELECT kind FROM study_events")},
+                {"pairs", "summary", "deadlines"},
+            )
+            self.assertEqual(len(study.deadlines(1)), 1)
+            self.assertEqual(len(s.personal(1)), 1)
+            self.assertEqual(s.settings(1)["status"], "active")
+            p = study.settings(1)
+            self.assertNotIn("enabled", p)
+            self.assertNotIn("changes", p)
+            self.assertTrue(p["pairs"] and p["summary"])
+            self.assertFalse(study.settings(2)["pairs"])
+            self.assertEqual(p["lead"], 125)
+            self.assertEqual(p["clock"], "09:00:15")
 
     async def test_schedule_recalculation(self):
         day = self.now.date().isoformat()
         self.snapshot({day: [[2, "Старая", "", "", ""]]})
-        study.change(1, enabled=True, pairs=True, lead=60, group="ПИбд-12")
+        study.change(1, pairs=True, lead=60, group="ПИбд-12")
         self.snapshot({day: [[3, "Новая", "", "", ""]]}, 2)
         self.tick()
         await s.dispatch(self.bot)
@@ -871,9 +890,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_empty_day_and_new_week(self):
         self.snapshot({"2026-12-24": [], "2026-12-25": []})
-        study.change(
-            1, enabled=True, group="ПИбд-12", summary=True, clock="09:00", pairs=True
-        )
+        study.change(1, group="ПИбд-12", summary=True, clock="09:00", pairs=True)
         self.tick()
         await s.dispatch(self.bot)
         self.bot.send_message.assert_not_called()
@@ -933,7 +950,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_study_retry_and_disable(self):
         self.snapshot({"2026-12-24": [[2, "Предмет", "Иванов", "А", ""]]})
-        study.change(1, group="ПИбд-12", enabled=True, pairs=True, lead=60)
+        study.change(1, group="ПИбд-12", pairs=True, lead=60)
         self.tick()
         self.bot.send_message.side_effect = [
             TelegramNetworkError(method=self.method, message="offline"),
@@ -948,11 +965,11 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.tick(30)
         await s.dispatch(self.bot)
         self.bot.send_message.assert_awaited_once()
-        self.assertTrue(study.settings(1)["enabled"])
+        self.assertFalse(study.settings(1)["pairs"])
 
     async def test_task_without_schedule(self):
         self.snapshot({}, failed=True)
-        study.change(2, enabled=True)
+        study.change(2, group="ПИбд-12")
         draft = dict(key="key", title="Зачёт", subject="", due=self.due, lead=0)
         self.assertEqual(study.save_task(2, draft), "task")
         self.assertEqual(study.save_task(2, draft), "stale")
@@ -991,7 +1008,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_midnight_deadline(self):
         self.snapshot({}, failed=True)
-        study.change(1, enabled=True)
+        study.change(1, group="ПИбд-12")
         due = s.timestamp(self.now.date() + timedelta(days=1), "00:00")
         self.assertEqual(
             study.save_task(
@@ -1003,3 +1020,375 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         await s.dispatch(self.bot)
         self.bot.send_message.assert_awaited_once()
         self.assertIn("Курсовая", self.bot.send_message.call_args.args[1])
+
+    def labels(self):
+        return [[button.text for button in row] for row in self.rows]
+
+    def test_exact_layout_and_replace_draft(self):
+        self.save()
+        d = ui.home()
+        self.step(d)
+        base = [["Добавить"], ["Мои", "Учебные", "Праздники"], ["Назад в инструменты"]]
+        self.assertEqual(self.labels(), base)
+        self.step(d, "add")
+        self.assertEqual(
+            self.labels(), [["Назад в напоминалки", "Назад в инструменты"]]
+        )
+        self.step(d, value="первая")
+        self.step(d, "root")
+        self.assertEqual(
+            self.labels(),
+            [["Добавить", "Черновик"], base[1], ["Удалить черновик"], base[2]],
+        )
+        old = s.load_draft(1)["key"]
+        self.step(d, "add")
+        self.assertNotEqual(d["key"], old)
+        self.assertNotIn("body", d)
+        for a in ("today", "hour12", "period1"):
+            if a == "today":
+                self.step(d, value="вторая")
+            self.step(d, a)
+        self.assertEqual(
+            self.labels(),
+            [
+                ["Назад к повтору", "Сохранить напоминание"],
+                ["Назад в напоминалки", "Назад в инструменты"],
+            ],
+        )
+        self.step(d, "root")
+        self.step(d, "resume")
+        self.assertEqual(d["screen"], "preview")
+        self.step(d, "root")
+        self.step(d, "drop")
+        self.assertEqual(self.labels(), base)
+        self.assertIsNone(s.load_draft(1))
+        self.assertEqual(len(s.personal(1)), 1)
+
+    def test_date_components(self):
+        for sequence in (
+            ("2028", "февраль", "29"),
+            ("29", "февраля", "2028"),
+            ("Февраль", "2028", "29"),
+            ("29", "2028", "2"),
+            ("2028", "02", "29"),
+        ):
+            d = dict(screen="date", history=["home", "text"])
+            for v in sequence:
+                self.assertIsNone(ui.input_value(d, v))
+            self.assertEqual(d["screen"], "time")
+            self.assertEqual(d["day"].isoformat(), "2028-02-29")
+        for path in ((), ("years",), ("years", "y2028"), ("years", "y2028", "m2")):
+            d = ui.home()
+            self.step(d)
+            self.step(d, "add")
+            self.step(d, value="Дело")
+            for action in path:
+                self.step(d, action)
+            for phrase in ("Или введите дату", "ДД.ММ.ГГГГ", "ГГГГ.ММ.ДД"):
+                self.assertIn(phrase, self.text)
+            self.step(d, value="2029.03.01")
+            self.assertEqual(d["day"].isoformat(), "2029-03-01")
+        for action in ("as_day", "as_month"):
+            d = ui.home()
+            self.step(d)
+            self.step(d, "add")
+            self.step(d, value="Дело")
+            self.step(d, value="12")
+            self.assertIn("Это месяц или число?", self.text)
+            self.step(d, action)
+            self.step(d, "y2027")
+            self.step(d, "m2" if action == "as_day" else "d2")
+            self.assertEqual(
+                d["day"].isoformat(),
+                "2027-02-12" if action == "as_day" else "2027-12-02",
+            )
+
+    def test_partial_date_recovery(self):
+        d = dict(screen="date", history=["home", "text"])
+        self.assertEqual(ui.input_value(d, "2025"), "date")
+        ui.input_value(d, "2026")
+        self.assertEqual(ui.input_value(d, "ноября"), "date")
+        self.assertEqual(d["parts"], {"year": 2026})
+        ui.input_value(d, "декабрь")
+        self.assertEqual(ui.input_value(d, "23"), "date")
+        self.assertEqual(d["parts"], {"year": 2026, "month": 12})
+        ui.input_value(d, "25")
+        self.assertEqual(d["day"].isoformat(), "2026-12-25")
+        d = dict(screen="date", history=["home", "text"])
+        ui.input_value(d, "29")
+        ui.input_value(d, "февраля")
+        self.assertEqual(ui.input_value(d, "2027"), "date")
+        self.assertEqual(d["parts"], {"day": 29, "month": 2})
+        ui.input_value(d, "2028")
+        self.assertEqual(d["day"].isoformat(), "2028-02-29")
+
+    def test_independent_study_layout(self):
+        from data.reminders.study import duration
+
+        self.snapshot({})
+        d = ui.home()
+        self.step(d)
+        self.step(d, "study")
+        self.assertFalse(
+            {"s_pairs", "s_deadlines", "s_summary", "s_toggle"} & self.actions
+        )
+        for action in ("s_pairs", "s_deadlines", "s_summary", "s_toggle", "s_new"):
+            self.assertEqual(ui.act(1, d, action), "group")
+            self.assertEqual(d["screen"], "study")
+        study.change(1, group="ПИбд-12", deadlines=False)
+        self.step(d)
+        self.assertEqual(
+            self.labels()[:2], [["О парах", "Личное расписание"], ["Учебные дедлайны"]]
+        )
+        self.assertNotIn("s_toggle", self.actions)
+        self.step(d, "s_pairs")
+        self.assertEqual(
+            self.labels()[1:6],
+            [
+                ["5 минут", "10 минут"],
+                ["15 минут", "30 минут"],
+                ["1 час", "2 часа"],
+                ["3 часа", "4 часа"],
+                ["5 часов", "6 часов"],
+            ],
+        )
+        for n, expected in (
+            (1, "1 минута"),
+            (11, "11 минут"),
+            (21, "21 минута"),
+            (22, "22 минуты"),
+            (90, "1 час 30 минут"),
+            (125, "2 часа 5 минут"),
+            (1440, "24 часа"),
+        ):
+            self.assertEqual(duration(n), expected)
+            self.step(d, value=str(n))
+            self.assertIn(expected.replace("минута", "минуту"), self.text)
+            self.assertEqual(
+                [
+                    b.text
+                    for row in self.rows
+                    for b in row
+                    if b.icon_custom_emoji_id == emoji.ICON_CURRENT_FLOOR
+                ],
+                [expected],
+            )
+        self.step(d, "s_toggle")
+        self.step(d, "back")
+        self.assertEqual(self.rows[0][0].icon_custom_emoji_id, emoji.ICON_CURRENT_FLOOR)
+        self.assertIsNone(self.rows[0][1].icon_custom_emoji_id)
+        for a in ("s_summary", "s_toggle", "back", "s_pairs", "s_toggle", "back"):
+            self.step(d, a)
+        storage.close_db()
+        self.assertFalse(study.settings(1)["pairs"])
+        self.assertTrue(study.settings(1)["summary"])
+        self.assertFalse(study.settings(1)["deadlines"])
+
+    async def test_screen_transport(self):
+        self.snapshot({})
+        study.change(1, group="ПИбд-12")
+        state = FSMContext(
+            storage=MemoryStorage(), key=StorageKey(bot_id=10, chat_id=1, user_id=1)
+        )
+        send = self.enterContext(
+            patch.object(ui, "send_text_menu", new_callable=AsyncMock)
+        )
+        edit = self.enterContext(
+            patch.object(ui, "edit_text_menu", new_callable=AsyncMock)
+        )
+        self.enterContext(patch.object(ui, "safe_answer", new_callable=AsyncMock))
+        self.enterContext(patch.object(ui, "safe_delete", new_callable=AsyncMock))
+
+        async def click(action):
+            data = await state.get_data()
+            key = next(k for k in data["allowed"] if k.endswith(":" + action))
+            await ui.process(self.callback(key), state)
+            return key
+
+        async def write(value):
+            await ui.receive(
+                self.callback("x").message.model_copy(update={"text": value}), state
+            )
+
+        await ui.start(self.callback("tool_reminders"), state)
+        await click("add")
+        await write("test")
+        storage.last_messages[1] = 7
+        send.reset_mock()
+        for a in ("years", "years_next", "years_prev", "y2028", "m2"):
+            await click(a)
+        await write("30.02.2028")
+        self.assertNotIn("Или введите дату", edit.call_args.args[1])
+        self.assertEqual(
+            edit.call_args.args[2].inline_keyboard[0][0].text, "Назад к дате"
+        )
+        await click("retry")
+        self.assertEqual((await state.get_data())["parts"], {"year": 2028, "month": 2})
+        await click("d29")
+        self.assertEqual(edit.await_count, 8)
+        send.assert_not_awaited()
+        await click("root")
+        send.reset_mock()
+        edit.reset_mock()
+        old = await click("drop")
+        await ui.process(self.callback(old), state)
+        edit.assert_awaited_once()
+        send.assert_not_awaited()
+        await click("study")
+        for action in ("s_pairs", "s_summary", "s_deadlines"):
+            send.reset_mock()
+            edit.reset_mock()
+            await click(action)
+            send.assert_awaited_once()
+            edit.assert_not_awaited()
+            await click("back")
+
+    def notification_buttons(self, call):
+        rows = call.kwargs["reply_markup"].inline_keyboard
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(len(rows[0]), 2)
+        read, right = rows[0]
+        self.assertEqual(read, keyboards.get_read_button().inline_keyboard[0][0])
+        self.assertLessEqual(len(right.callback_data.encode()), 64)
+        return right
+
+    async def test_notification_controls(self):
+        self.save("one")
+        self.save("repeat", 14)
+        self.save("other", 7)
+        self.tick()
+        await s.dispatch(self.bot)
+        buttons = [
+            self.notification_buttons(c) for c in self.bot.send_message.await_args_list
+        ]
+        self.assertCountEqual(
+            [b.text for b in buttons], ["К напоминалкам", "Отключить", "Отключить"]
+        )
+        controls = (
+            storage._get_connection()
+            .execute("SELECT token FROM reminder_controls WHERE ref='repeat'")
+            .fetchone()[0]
+        )
+        self.assertIn("rem:ask:" + controls, [b.callback_data for b in buttons])
+        state = FSMContext(
+            storage=MemoryStorage(), key=StorageKey(bot_id=10, chat_id=1, user_id=1)
+        )
+        self.enterContext(patch.object(ui, "safe_answer", new_callable=AsyncMock))
+        edit = self.enterContext(
+            patch.object(Message, "edit_reply_markup", new_callable=AsyncMock)
+        )
+        storage.close_db()
+        self.assertIsNone(s.notification_action(2, 7, "ask", controls))
+        await ui.process(self.callback("rem:ask:" + controls), state)
+        confirm = edit.call_args.kwargs["reply_markup"].inline_keyboard
+        self.assertIn("это напоминание", confirm[0][0].text)
+        self.assertEqual(len(s.personal(1)), 2)
+        key = confirm[0][0].callback_data
+        self.assertIsNone(s.notification_action(1, 8, "stop", key.split(":")[-1]))
+        await ui.process(self.callback(confirm[1][0].callback_data), state)
+        await ui.process(self.callback(key), state)
+        self.assertEqual(len(s.personal(1)), 2)
+        await ui.process(self.callback("rem:ask:" + controls), state)
+        key = edit.call_args.kwargs["reply_markup"].inline_keyboard[0][0].callback_data
+        await ui.process(self.callback(key), state)
+        await ui.process(self.callback(key), state)
+        self.assertEqual([r["id"] for r in s.personal(1)], ["other"])
+
+    async def test_topic_controls(self):
+        self.snapshot({"2026-12-24": [[2, "Мат", "", "", ""]]})
+        study.change(
+            1, group="ПИбд-12", pairs=True, lead=60, summary=True, clock="09:00"
+        )
+        self.tick()
+        await s.dispatch(self.bot)
+        self.assertEqual(self.bot.send_message.await_count, 2)
+        by_kind = {}
+        for call in self.bot.send_message.await_args_list:
+            right = self.notification_buttons(call)
+            self.assertEqual(right.text, "Отключить")
+            kind, _, nonce = s.notification_action(
+                1, 7, "ask", right.callback_data.split(":")[-1]
+            )
+            by_kind[kind] = nonce
+        self.assertEqual(set(by_kind), {"pairs", "summary"})
+        s.notification_action(1, 7, "stop", by_kind["pairs"])
+        self.assertFalse(study.settings(1)["pairs"])
+        self.assertTrue(study.settings(1)["summary"])
+        study.change(1, summary=False)
+        study.change(1, summary=True)
+        self.assertIsNone(s.notification_action(1, 7, "stop", by_kind["summary"]))
+        self.now = s.local(self.enable(0)[2])
+        await s.dispatch(self.bot)
+        right = self.notification_buttons(self.bot.send_message.call_args)
+        kind, _, nonce = s.notification_action(
+            1, 7, "ask", right.callback_data.split(":")[-1]
+        )
+        self.assertEqual(kind, "holiday")
+        s.notification_action(1, 7, "stop", nonce)
+        self.assertEqual(s.settings(1)["status"], "off")
+        self.assertTrue(study.settings(1)["summary"])
+
+    async def test_failed_save_and_alert(self):
+        state = FSMContext(
+            storage=MemoryStorage(), key=StorageKey(bot_id=10, chat_id=1, user_id=1)
+        )
+        send = self.enterContext(
+            patch.object(ui, "send_text_menu", new_callable=AsyncMock)
+        )
+        self.enterContext(patch.object(ui, "edit_text_menu", send))
+        answer = self.enterContext(
+            patch.object(CallbackQuery, "answer", new_callable=AsyncMock)
+        )
+        d = ui.home()
+        for a in (None, "add"):
+            self.step(d, a)
+        self.step(d, value="текст")
+        for a in ("today", "hour12", "period1"):
+            self.step(d, a)
+        await ui.show(self.callback("x").message, state, d)
+
+        async def click(action):
+            data = await state.get_data()
+            await ui.process(
+                self.callback(
+                    next(k for k in data["allowed"] if k.endswith(":" + action))
+                ),
+                state,
+            )
+
+        with patch.object(s, "save", side_effect=sqlite3.OperationalError("locked")):
+            await click("save")
+        self.assertIn("<b>Ошибка</b>", send.call_args.args[1])
+        self.assertFalse(s.personal(1))
+        self.assertEqual(s.load_draft(1)["screen"], "preview")
+        self.assertFalse(answer.call_args.kwargs.get("show_alert"))
+        await click("retry")
+        answer.reset_mock()
+        await click("save")
+        answer.assert_awaited_once_with("Напоминание сохранено", show_alert=True)
+        self.assertEqual(len(s.personal(1)), 1)
+        self.assertEqual((await state.get_data())["screen"], "list")
+
+    async def test_deadline_notification_link(self):
+        self.snapshot({})
+        study.change(1, group="ПИбд-12")
+        study.save_task(
+            1, dict(key="k", title="Задача", subject="", due=self.due, lead=0)
+        )
+        self.tick()
+        await s.dispatch(self.bot)
+        right = self.notification_buttons(self.bot.send_message.call_args)
+        self.assertEqual(right.text, "К дедлайнам")
+        state = FSMContext(
+            storage=MemoryStorage(), key=StorageKey(bot_id=10, chat_id=1, user_id=1)
+        )
+        self.enterContext(patch.object(ui, "send_text_menu", new_callable=AsyncMock))
+        self.enterContext(patch.object(ui, "safe_answer", new_callable=AsyncMock))
+        await ui.process(self.callback(right.callback_data), state)
+        self.assertEqual((await state.get_data())["screen"], "deadlines")
+        study.change(1, group="")
+        await ui.process(self.callback(right.callback_data), state)
+        self.assertEqual((await state.get_data())["screen"], "study")
+        self.assertFalse(
+            any(k.endswith(":s_deadlines") for k in (await state.get_data())["allowed"])
+        )
