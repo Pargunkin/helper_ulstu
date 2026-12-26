@@ -44,6 +44,42 @@ def _init_tables(conn: sqlite3.Connection) -> None:
         );
         CREATE INDEX IF NOT EXISTS reminders_list ON reminders(user_id, due);
         CREATE INDEX IF NOT EXISTS reminders_queue ON reminders(status, ready);
+        CREATE TABLE IF NOT EXISTS reminder_drafts (
+            user_id INTEGER PRIMARY KEY,
+            id TEXT NOT NULL,
+            payload TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS study_settings (
+            user_id INTEGER PRIMARY KEY,
+            prefs TEXT NOT NULL,
+            baseline TEXT NOT NULL DEFAULT '{}',
+            revision TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS study_deadlines (
+            user_id INTEGER NOT NULL,
+            id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            due INTEGER NOT NULL,
+            lead INTEGER NOT NULL,
+            PRIMARY KEY (user_id,id)
+        );
+        CREATE INDEX IF NOT EXISTS deadline_list ON study_deadlines(user_id,due);
+        CREATE TABLE IF NOT EXISTS study_events (
+            user_id INTEGER NOT NULL,
+            id TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            body TEXT NOT NULL,
+            due INTEGER NOT NULL,
+            ready INTEGER NOT NULL,
+            expires INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            attempts INTEGER NOT NULL DEFAULT 0,
+            version INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY(user_id,id)
+        );
+        CREATE INDEX IF NOT EXISTS study_queue ON study_events(status,ready);
+        CREATE INDEX IF NOT EXISTS study_expiry ON study_events(expires);
         CREATE TABLE IF NOT EXISTS holiday_settings (
             user_id INTEGER PRIMARY KEY,
             lead INTEGER NOT NULL,
@@ -66,6 +102,8 @@ def _init_tables(conn: sqlite3.Connection) -> None:
         );
         """
     )
+    if "entities" not in {row[1] for row in conn.execute("PRAGMA table_info(reminders)")}:
+        conn.execute("ALTER TABLE reminders ADD COLUMN entities TEXT NOT NULL DEFAULT '[]'")
     conn.commit()
 
 
