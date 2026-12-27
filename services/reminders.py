@@ -41,10 +41,6 @@ WIZARD = {
     "time",
     "repeat",
     "preview",
-    "deadline_title",
-    "subject",
-    "deadline_lead",
-    "deadline_preview",
 }
 
 
@@ -104,6 +100,8 @@ def load_draft(uid):
     )
     if row:
         draft = json.loads(row[0])
+        if draft.get("deadline"):
+            return None
         if "parts" not in draft:
             draft["parts"] = {k: draft[k] for k in ("year", "month") if k in draft}
         if "day" in draft:
@@ -118,7 +116,7 @@ def remember(uid, draft):
     with transaction() as db:
         db.execute(
             """INSERT INTO reminder_drafts VALUES(?,?,?) ON CONFLICT(user_id)
-            DO UPDATE SET payload=excluded.payload WHERE id=excluded.id""",
+            DO UPDATE SET payload=excluded.payload WHERE id=excluded.id OR json_extract(reminder_drafts.payload,'$.deadline')=1""",
             (uid, draft["key"], json.dumps(payload, ensure_ascii=False, default=str)),
         )
 
@@ -487,8 +485,6 @@ def controls(table, row):
         kind, ref = "personal", row["id"]
     else:
         kind, ref = ("holiday" if table == HOLIDAY else row["kind"]), ""
-    if kind == "deadlines":
-        return get_notification_keyboard(kind)
     with transaction() as db:
         db.execute(
             "INSERT OR IGNORE INTO reminder_controls(user_id,kind,ref,token) VALUES(?,?,?,?)",

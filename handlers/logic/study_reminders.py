@@ -1,7 +1,5 @@
-from secrets import token_hex
-
-from handlers.logic.reminders import go, back, reset
-from services import study_reminders as study, reputation
+from handlers.logic.reminders import go, reset
+from services import study_reminders as study
 
 
 def receive_value(uid, draft, value):
@@ -14,27 +12,15 @@ def receive_value(uid, draft, value):
         draft.update(query=value, study_page=0)
         if screen in ("study", "groups"):
             go(draft, "results")
-    elif screen in ("pairs", "deadline_lead"):
-        task = screen == "deadline_lead"
+    elif screen == "pairs":
         if not (
             value.isascii()
             and value.isdigit()
             and len(value) <= 5
-            and (0 if task else 1) <= int(value) <= (43200 if task else 1440)
+            and 1 <= int(value) <= 1440
         ):
             return "minutes"
-        if task:
-            if draft["due"] - int(value) * 60 <= reputation.now().timestamp():
-                return "early"
-            draft["lead"] = int(value)
-            go(draft, "deadline_preview")
-        else:
-            study.change(uid, lead=int(value))
-    elif screen == "deadline_title":
-        if not 0 < len(value) <= 100:
-            return "title"
-        draft.update(title=value, study_page=0)
-        go(draft, "subject")
+        study.change(uid, lead=int(value))
     else:
         return "buttons"
 
@@ -56,11 +42,11 @@ def choose(uid, draft, action):
         return "group"
     if action == "study":
         go(draft, "study")
-    elif action in ("s_groups", "s_pairs", "s_summary", "s_deadlines"):
+    elif action in ("s_groups", "s_pairs", "s_summary"):
         draft["study_page"] = 0
         go(draft, action[2:])
     elif action in ("s_toggle", "s_empty"):
-        if screen not in ("pairs", "summary", "deadlines"):
+        if screen not in ("pairs", "summary"):
             return "stale"
         key = "empty" if action == "s_empty" else screen
         p = study.settings(uid)
@@ -72,48 +58,14 @@ def choose(uid, draft, action):
         return receive_value(uid, draft, action[6:])
     elif action in ("s_next", "s_prev"):
         draft["study_page"] += 1 if action == "s_next" else -1
-    elif action.startswith("s_item") or action in ("s_fav", "s_none"):
-        if action == "s_none":
-            value = ""
-        elif action == "s_fav":
-            value = draft["favorite"]
-        else:
-            value = draft["choices"][int(action[6:])]
-        if screen == "subject":
-            draft["subject"] = value
-            go(draft, "date")
-        elif screen == "deadlines":
-            item = next(
-                (dict(r) for r in study.deadlines(uid) if r["id"] == value), None
-            )
-            if not item:
-                return "stale"
-            draft["task"] = item
-            go(draft, "task")
-        else:
-            if value not in study.groups():
-                return "group"
-            study.change(uid, group=value)
-            reset(draft)
-            go(draft, "study")
-    elif action == "s_new":
-        draft.update(key=token_hex(12), version=0, deadline=True)
-        go(draft, "deadline_title")
-    elif action.startswith("s_before"):
-        return receive_value(uid, draft, action[8:])
-    elif action == "s_save":
-        result = study.save_task(uid, draft)
-        if result == "early":
-            back(uid, draft)
-        else:
-            reset(draft)
-            go(draft, "study")
-            go(draft, "deadlines")
-        return result
-    elif action == "s_remove":
-        go(draft, "remove_task")
-    elif action == "s_confirm":
-        result = study.delete_task(uid, draft["task"]["id"])
-        back(uid, draft)
-        back(uid, draft)
-        return result
+    elif action.startswith("s_item") or action == "s_fav":
+        value = (
+            draft["favorite"]
+            if action == "s_fav"
+            else draft["choices"][int(action[6:])]
+        )
+        if value not in study.groups():
+            return "group"
+        study.change(uid, group=value)
+        reset(draft)
+        go(draft, "study")

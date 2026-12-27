@@ -63,16 +63,6 @@ def _init_tables(conn: sqlite3.Connection) -> None:
             message_id INTEGER,
             PRIMARY KEY(user_id,kind,ref)
         );
-        CREATE TABLE IF NOT EXISTS study_deadlines (
-            user_id INTEGER NOT NULL,
-            id TEXT NOT NULL,
-            title TEXT NOT NULL,
-            subject TEXT NOT NULL,
-            due INTEGER NOT NULL,
-            lead INTEGER NOT NULL,
-            PRIMARY KEY (user_id,id)
-        );
-        CREATE INDEX IF NOT EXISTS deadline_list ON study_deadlines(user_id,due);
         CREATE TABLE IF NOT EXISTS study_events (
             user_id INTEGER NOT NULL,
             id TEXT NOT NULL,
@@ -117,11 +107,16 @@ def _init_tables(conn: sqlite3.Connection) -> None:
                 prefs = json.loads(payload)
                 prefs.pop("changes", None)
                 if not prefs.pop("enabled", True):
-                    prefs.update(pairs=False, summary=False, deadlines=False)
+                    prefs.update(pairs=False, summary=False)
                 conn.execute("UPDATE study_settings SET prefs=?,revision='' WHERE user_id=?",
                              (json.dumps(prefs,ensure_ascii=False),uid))
             conn.execute("DELETE FROM study_events WHERE kind='changes'")
             conn.execute("ALTER TABLE study_settings DROP COLUMN baseline")
+    with conn:
+        conn.execute("""UPDATE study_settings SET prefs=json_remove(prefs,'$.deadlines'),revision=''
+                     WHERE json_type(prefs,'$.deadlines') IS NOT NULL""")
+        conn.execute("""UPDATE study_events SET status='cancelled'
+                     WHERE kind='deadlines' AND status IN ('active','sending')""")
     if "entities" not in {row[1] for row in conn.execute("PRAGMA table_info(reminders)")}:
         conn.execute("ALTER TABLE reminders ADD COLUMN entities TEXT NOT NULL DEFAULT '[]'")
     conn.commit()
