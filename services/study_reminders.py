@@ -3,12 +3,15 @@ import json
 import re
 from datetime import date, timedelta
 from html import escape, unescape
+from data.timetable import WEEKDAYS, PAIR_EMOJIS
 from itertools import groupby
 
 from data.bells.texts import PAIRS
 from data.reminders import study as t, texts
 from services import reminders as s, reputation
 from services.timetable import (
+    render_teacher,
+    slot_header,
     format_subject,
     format_teacher_name,
     format_group_name,
@@ -62,44 +65,54 @@ def slot_start(day, n):
     return s.timestamp(date.fromisoformat(day), PAIRS[n - 1][1])
 
 
-def lesson(item, simulated_start=None):
-    n, subject, teacher, room, group = item
-    _, start, end = PAIRS[n - 1]
-    if simulated_start is not None:
-        day = simulated_start.date()
-        duration = s.timestamp(day, end) - s.timestamp(day, start)
-        start = simulated_start.strftime("%H:%M")
-        end = (simulated_start + timedelta(seconds=duration)).strftime("%H:%M")
-    fields = (
-        format_subject(subject),
-        format_room(room),
-        format_teacher_name(teacher),
-        format_group_name(group),
-    )
-    return t.SLOT.format(
-        n, start, end, " • ".join(escape(field) for field in fields if field)
-    )
-
-
-def slots(rows, simulated_start=None):
+def slots(rows):
     for n, items in groupby(sorted(set(map(tuple, rows))), key=lambda r: r[0]):
-        yield n, "\n".join(lesson(item, simulated_start) for item in items)
+        yield n, list(items)
 
 
-def summary(day, rows, due):
-    lines = []
-    for n, text in slots(rows):
-        if s.timestamp(date.fromisoformat(day), PAIRS[n - 1][2]) <= due:
-            continue
-        lines.append(text)
-    if not lines:
-        lines.append(t.FINISHED if rows else t.NO_PAIRS)
-    return "\n\n".join(lines)
+def render_alert(kind, group, day, rows, simulated_start=None):
+    title = (
+        t.PAIR_TITLE
+        if kind == "pairs"
+        else t.SCHEDULE_TITLE.format(
+            s.calendar_label(day), WEEKDAYS[day.weekday()].lower()
+        )
+    )
+    blocks = []
+    for n, items in slots(rows):
+        lines = [
+            slot_header(n, PAIR_EMOJIS[(n - 1) % len(PAIR_EMOJIS)], simulated_start)
+        ]
+        for _, subject, teacher, room, subgroup in items:
+            lines.append(escape(format_subject(subject)))
+            label = format_group_name(group)
+            extra = format_group_name(subgroup.strip())
+            if extra:
+                label = (
+                    extra
+                    if label.casefold() in extra.casefold()
+                    else f"{label} • {extra}"
+                )
+            fields = (
+                escape(format_room(room)),
+                render_teacher(format_teacher_name(teacher), teacher, group, day),
+                escape(label),
+            )
+            lines.append(" • ".join(filter(None, fields)))
+        blocks.append("\n".join(lines))
+    body = title + "\n\n" + ("\n\n".join(blocks) or t.NO_PAIRS)
+    if len(body.encode("utf-16-le")) > 8100:
+        plain = unescape(re.sub(r"<[^>]+>", "", body)).encode("utf-16-le")
+        if len(plain) > 8100:
+            return escape(plain[:8080].decode("utf-16-le", errors="ignore")) + "…"
+    return body
 
 
-def render_alert(kind, group, day, body):
-    heading = escape(format_group_name(group)) + " • " + day.strftime("%d.%m")
-    return t.ALERT.format(t.KINDS[kind], heading, body)
+def queued_alert(row):
+    if not row["body"].startswith("["):
+        return row["body"]
+    group, day, rows = json.loads(row["body"])
+    return render_alert(row["kind"], group, date.fromisoformat(day), rows)
 
 
 def preview_alert(kind):
@@ -124,17 +137,16 @@ def preview_alert(kind):
     )
     if kind == "pairs":
         start = now + timedelta(minutes=5)
-        day = start.date()
-        _, body = next(slots(rows, start))
-    else:
-        body = summary(day.isoformat(), rows, s.timestamp(day, "00:00"))
-    return render_alert(kind, group, day, body)
+        _, rows = next(slots(rows))
+        return render_alert(kind, group, start.date(), rows, start)
+    return render_alert(kind, group, day, rows)
 
 
 def revision():
     snap = timetable.snapshot
     return json.dumps(
         [
+            "linked_lessons",
             reputation.now().date().isoformat(),
             snap.get("version"),
             snap.get("monday"),
@@ -145,14 +157,7 @@ def revision():
 
 
 def enqueue(db, uid, key, kind, body, due, expires):
-    if len(body.encode("utf-16-le")) > 8100:
-        plain = unescape(re.sub(r"<[^>]+>", "", body))
-        body = (
-            escape(
-                plain.encode("utf-16-le")[:8080].decode("utf-16-le", errors="ignore")
-            )
-            + "…"
-        )
+    body = json.dumps(body, ensure_ascii=False)
     db.execute(
         """INSERT INTO study_events(user_id,id,kind,body,due,ready,expires) VALUES(?,?,?,?,?,?,?)
         ON CONFLICT(user_id,id) DO UPDATE SET body=excluded.body,due=excluded.due,
@@ -181,13 +186,13 @@ def rebuild(db, uid, prefs):
             if not isinstance(rows, list):
                 continue
             if prefs["pairs"]:
-                for n, text in slots(rows):
+                for n, items in slots(rows):
                     start = slot_start(key, n)
                     if start > stamp:
                         plan(
                             f"pair:{group}:{key}:{n}",
                             "pairs",
-                            render_alert("pairs", group, day, text),
+                            (group, key, items),
                             start - prefs["lead"] * 60,
                             start,
                         )
@@ -196,7 +201,7 @@ def rebuild(db, uid, prefs):
                 plan(
                     "summary:" + key,
                     "summary",
-                    render_alert("summary", group, day, summary(key, rows, due)),
+                    (group, key, rows),
                     due,
                     min(due + 3600, s.timestamp(day + timedelta(days=1), "00:00")),
                 )

@@ -18,7 +18,7 @@ from data.emoji import (
     ICON_TOOLS,
     ICON_UNFAVORITE,
 )
-from data.timetable import BELLS, FAVORITE, GROUPS, PAGE_SIZE, SHORT_DAYS, TEACHERS, UNFAVORITE
+from data.timetable import BELLS, FAVORITE, GROUPS, OTHER_GROUPS, PAGE_SIZE, SHORT_DAYS, TEACHERS, UNFAVORITE
 from services.reputation import now
 from services.timetable import is_exact_match
 from services.timetable_client import monday
@@ -141,7 +141,10 @@ def get_pairs_day(
     if nav:
         rows.append(nav)
     if favorite:
-        rows.append([_button(UNFAVORITE, "unfavorite", index, day.isoformat(), ICON_UNFAVORITE)])
+        rows.append([
+            _button(UNFAVORITE, "unfavorite", index, day.isoformat(), ICON_UNFAVORITE),
+            _button(OTHER_GROUPS, "search_group", icon=ICON_GROUPS),
+        ])
         back = _pairs()
     elif kind == "teacher" and return_token:
         back = _button("Назад к группе", "return_group", day=return_token, icon=ICON_GROUPS)

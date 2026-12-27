@@ -54,6 +54,22 @@ def _init_tables(conn: sqlite3.Connection) -> None:
             prefs TEXT NOT NULL,
             revision TEXT NOT NULL DEFAULT ''
         );
+        CREATE TABLE IF NOT EXISTS reminder_auto (
+            user_id INTEGER PRIMARY KEY,
+            enabled INTEGER NOT NULL DEFAULT 0,
+            minutes INTEGER NOT NULL DEFAULT 60 CHECK(minutes BETWEEN 1 AND 1440),
+            generation INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS reminder_deletions (
+            user_id INTEGER NOT NULL,
+            chat_id INTEGER NOT NULL CHECK(chat_id=user_id AND chat_id>0),
+            message_id INTEGER NOT NULL CHECK(message_id>0),
+            ready INTEGER NOT NULL,
+            expires INTEGER NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(user_id,message_id)
+        );
+        CREATE INDEX IF NOT EXISTS reminder_deletion_queue ON reminder_deletions(ready);
         CREATE TABLE IF NOT EXISTS reminder_controls (
             user_id INTEGER NOT NULL,
             kind TEXT NOT NULL,

@@ -34,7 +34,6 @@ STUDY = "study_events"
 WIZARD = {
     "text",
     "date",
-    "ambiguous",
     "year",
     "month",
     "day",
@@ -102,6 +101,20 @@ def load_draft(uid):
         draft = json.loads(row[0])
         if draft.get("deadline") or draft.get("version") or not draft.get("body"):
             return None
+        if "date_path" in draft:
+            path = [
+                entry[0] if isinstance(entry, list) else entry
+                for entry in draft["date_path"]
+            ]
+            if draft["screen"] == "ambiguous":
+                draft["screen"] = draft["history"].pop()
+                path.pop()
+            for index in reversed(range(len(draft["history"]))):
+                if draft["history"][index] == "ambiguous":
+                    path.pop(index - draft["history"].index("date"))
+                    draft["history"].pop(index)
+            draft["date_path"] = path
+            draft.pop("number", None)
         if "parts" not in draft:
             draft["parts"] = {k: draft[k] for k in ("year", "month") if k in draft}
         if "day" in draft:
@@ -331,14 +344,27 @@ def configure(uid, lead, clock, version, event):
         return True
 
 
+def calendar_label(day):
+    return f"{day.day} {t.GENITIVE[day.month - 1]}"
+
+
 def notification(table, row, now):
     if table == STUDY:
-        return row["body"]
+        from services.study_reminders import queued_alert
+
+        return queued_alert(row)
     if table == PERSONAL:
+        due = local(row["due"])
+        offset = due.strftime("%z")
+        zone = f"UTC{offset[0]}{int(offset[1:3])}" + (
+            ":" + offset[3:] if offset[3:] != "00" else ""
+        )
         return t.NOTICE.format(
             delay=t.DELAY if now.timestamp() - row["due"] >= 60 else "",
             body=formatted(row["body"], row["entities"]),
-            when=when(row["due"]),
+            date=calendar_label(due),
+            clock=due.strftime("%H:%M:%S" if due.second else "%H:%M"),
+            zone=zone,
         )
     day = holiday_date(row["code"], row["year"])
     days = (day - now.date()).days
@@ -500,7 +526,7 @@ def controls(table, row):
     uid = row["user_id"]
     if table == PERSONAL:
         if not row["period"]:
-            return get_notification_keyboard("once")
+            return get_notification_keyboard()
         kind, ref = "personal", row["id"]
     else:
         kind, ref = ("holiday" if table == HOLIDAY else row["kind"]), ""
@@ -513,60 +539,150 @@ def controls(table, row):
             "SELECT token FROM reminder_controls WHERE user_id=? AND kind=? AND ref=?",
             (uid, kind, ref),
         ).fetchone()[0]
-    return get_notification_keyboard(kind, token)
+    return get_notification_keyboard(token)
 
 
-def notification_action(uid, message_id, action, token):
+def notification_action(uid, token):
     from services import study_reminders as study
 
     with transaction() as db:
-        if action == "ask":
-            row = db.execute(
-                "SELECT * FROM reminder_controls WHERE user_id=? AND token=?",
-                (uid, token),
-            ).fetchone()
-        else:
-            row = db.execute(
-                "SELECT * FROM reminder_controls WHERE user_id=? AND confirmation=? AND message_id=?",
-                (uid, token, message_id),
-            ).fetchone()
+        row = db.execute(
+            "SELECT kind,ref FROM reminder_controls WHERE user_id=? AND token=?",
+            (uid, token),
+        ).fetchone()
         if not row:
-            return None
-        kind, ref = row["kind"], row["ref"]
-        if action in ("ask", "leave"):
-            if (
-                action == "ask"
-                and row["confirmation"]
-                and row["message_id"] == message_id
-            ):
-                return kind, row["token"], row["confirmation"]
-            confirmation = token_hex(12) if action == "ask" else None
-            db.execute(
-                "UPDATE reminder_controls SET confirmation=?,message_id=? WHERE user_id=? AND token=?",
-                (confirmation, message_id, uid, row["token"]),
-            )
-            return kind, row["token"], confirmation
-        if action != "stop":
-            return None
+            return False
+        kind, ref = row
         if kind == "personal":
-            db.execute(
+            if not db.execute(
                 "DELETE FROM reminders WHERE user_id=? AND id=? AND period>0",
                 (uid, ref),
-            )
+            ).rowcount:
+                return False
         elif kind == "holiday":
             p = settings(uid)
+            if p["status"] == "off":
+                return False
             schedule(db, uid, p["lead"], p["clock"], p["version"], None)
         elif kind in ("pairs", "summary"):
             p = study.settings(uid)
+            if not p[kind]:
+                return False
             p[kind] = False
             study.rebuild(db, uid, p)
         else:
             return None
         revoke(db, uid, kind, ref)
-        return "once", None, None
+        return True
+
+
+def auto_settings(uid):
+    row = (
+        _get_connection()
+        .execute("SELECT * FROM reminder_auto WHERE user_id=?", (uid,))
+        .fetchone()
+    )
+    return dict(row) if row else dict(enabled=False, minutes=60, generation=0)
+
+
+def configure_auto(uid, enabled=None, minutes=None):
+    if minutes is not None and not 1 <= minutes <= 1440:
+        return "minutes"
+    with transaction() as db:
+        current = auto_settings(uid)
+        if enabled is None:
+            enabled = current["enabled"]
+        minutes = minutes if minutes is not None else current["minutes"]
+        changed = enabled != current["enabled"]
+        db.execute(
+            """INSERT INTO reminder_auto VALUES(?,?,?,?)
+            ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,
+            minutes=excluded.minutes,generation=excluded.generation""",
+            (uid, enabled, minutes, current["generation"] + changed),
+        )
+        if not enabled:
+            db.execute("DELETE FROM reminder_deletions WHERE user_id=?", (uid,))
+    if changed:
+        return "auto_enabled" if enabled else "auto_disabled"
+
+
+def queue_deletion(uid, prefs, message):
+    if (
+        not prefs["enabled"]
+        or message.chat.id != uid
+        or message.chat.type != "private"
+        or message.message_id <= 0
+    ):
+        return
+    sent = int(message.date.timestamp())
+    with transaction() as db:
+        db.execute(
+            """INSERT OR IGNORE INTO reminder_deletions(user_id,chat_id,message_id,ready,expires)
+            SELECT user_id,user_id,?,?,? FROM reminder_auto
+            WHERE user_id=? AND enabled=1 AND generation=?""",
+            (
+                message.message_id,
+                sent + prefs["minutes"] * 60,
+                sent + 2 * DAY,
+                uid,
+                prefs["generation"],
+            ),
+        )
+
+
+async def delete_due(bot):
+    for _ in range(BATCH):
+        stamp = int(reputation.now().timestamp())
+        db = _get_connection()
+        row = db.execute(
+            "SELECT * FROM reminder_deletions WHERE ready<=? ORDER BY ready LIMIT 1",
+            (stamp,),
+        ).fetchone()
+        if not row:
+            break
+        uid, mid = row["user_id"], row["message_id"]
+        key = uid, mid, row["ready"]
+        with transaction() as db:
+            if not db.execute(
+                """UPDATE reminder_deletions SET ready=?
+                    WHERE user_id=? AND message_id=? AND ready=?""",
+                (stamp + LEASE, *key),
+            ).rowcount:
+                continue
+        retry = None
+        if stamp < row["expires"] and uid == row["chat_id"]:
+            try:
+                await bot.delete_message(
+                    chat_id=uid, message_id=mid, request_timeout=30
+                )
+            except TelegramRetryAfter as exc:
+                retry = RetryDelay(int(exc.retry_after) + 1)
+            except (TimeoutError, TelegramNetworkError, TelegramServerError):
+                retry = 30 * 2 ** row["attempts"]
+            except TelegramAPIError:
+                pass
+        with transaction() as db:
+            if (
+                retry
+                and row["attempts"] + 1 < MAX_ATTEMPTS
+                and stamp + retry < row["expires"]
+            ):
+                db.execute(
+                    """UPDATE reminder_deletions SET ready=?,attempts=attempts+1
+                    WHERE user_id=? AND message_id=?""",
+                    (stamp + retry, uid, mid),
+                )
+            else:
+                db.execute(
+                    "DELETE FROM reminder_deletions WHERE user_id=? AND message_id=?",
+                    (uid, mid),
+                )
+        if isinstance(retry, RetryDelay):
+            return retry
 
 
 async def deliver(bot, table, row):
+    prefs = auto_settings(row["user_id"])
     now = reputation.now()
     options = {
         "disable_web_page_preview": True,
@@ -574,19 +690,26 @@ async def deliver(bot, table, row):
         "reply_markup": controls(table, row),
     }
     try:
-        await bot.send_message(row["user_id"], notification(table, row, now), **options)
+        message = await bot.send_message(
+            row["user_id"], notification(table, row, now), **options
+        )
     except TelegramBadRequest as exc:
         if table != PERSONAL or not invalid_markup(exc) or row["entities"] == "[]":
             raise
         plain = dict(row, entities="[]")
-        await bot.send_message(
+        message = await bot.send_message(
             row["user_id"], notification(table, plain, now), **options
         )
+
+    queue_deletion(row["user_id"], prefs, message)
 
 
 async def dispatch(bot):
     from services.study_reminders import refresh
 
+    pause = await delete_due(bot)
+    if pause:
+        return pause
     try:
         await refresh()
         tables = (PERSONAL, HOLIDAY, STUDY)
@@ -634,7 +757,12 @@ class RetryDelay(int):
 
 def next_delay(tables):
     stamp = reputation.now().timestamp()
-    delay = 20
+    pending = (
+        _get_connection()
+        .execute("SELECT MIN(ready) FROM reminder_deletions")
+        .fetchone()[0]
+    )
+    delay = min(20, max(0, pending - stamp)) if pending else 20
     for table in tables:
         row = next_row(_get_connection(), table, int(stamp + delay))
         if row:
@@ -755,6 +883,12 @@ def render(uid, draft, options):
             if items
             else t.EMPTY_LIST
         )
+    if screen == "auto":
+        from data.reminders.study import duration
+
+        p = auto_settings(uid)
+        options.update(enabled=p["enabled"], minutes=p["minutes"])
+        return t.AUTO.format(t.AUTO_STATUS[p["enabled"]], duration(p["minutes"]))
     if screen == "holidays":
         return holiday_view(uid, draft, options)
     if screen == "text":

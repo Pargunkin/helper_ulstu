@@ -68,7 +68,7 @@ def back(uid, draft):
     if target in t.CALENDAR:
         path = draft.get("date_path", [])
         if path:
-            draft["parts"], draft["number"] = path[-1]
+            draft["parts"] = path[-1]
             draft["date_path"] = path[:-1]
         elif target == "date":
             draft["parts"] = {}
@@ -111,13 +111,13 @@ def apply_holiday(uid, draft, action):
     )
     if not saved:
         return "stale"
-    return {"enable": "enabled", "disable": "disabled"}.get(action, "settings")
+    return {"enable": "enabled", "disable": "disabled"}.get(action)
 
 
 def calendar_step(draft, screen):
     draft["date_path"] = [
         *draft.get("date_path", []),
-        [draft.get("parts", {}), draft.get("number")],
+        draft.get("parts", {}),
     ]
     go(draft, screen)
 
@@ -147,15 +147,7 @@ def enter_date(draft, value):
         return component(draft, "year", int(value))
     if not re.fullmatch("[0-9]{1,2}", value) or not 1 <= int(value) <= 31:
         return "date"
-    n = int(value)
-    parts = draft.get("parts", {})
-    if n > 12 or draft["screen"] == "day" or "month" in parts and "day" not in parts:
-        return component(draft, "day", n)
-    if draft["screen"] == "month" or "day" in parts and "month" not in parts:
-        return component(draft, "month", n)
-    if draft["screen"] != "ambiguous":
-        calendar_step(draft, "ambiguous")
-    draft["number"] = n
+    return component(draft, "day", int(value))
 
 
 def input_value(draft, value, uid=None, entities=None):
@@ -164,6 +156,10 @@ def input_value(draft, value, uid=None, entities=None):
     screen = draft["screen"]
     if screen != "text":
         value = value.strip()
+    if screen == "auto":
+        if not re.fullmatch("[0-9]{1,4}", value):
+            return "minutes"
+        return service.configure_auto(uid, minutes=int(value))
     if screen == "text":
         if not value.strip() or not 0 < len(value) <= service.MAX_TEXT:
             return "invalid"
@@ -194,15 +190,11 @@ def input_value(draft, value, uid=None, entities=None):
             return "clock"
         if screen == "holiday_time":
             draft["clock"] = value
-            draft["screen"] = "holidays"
-            draft["history"] = draft["history"][:-1]
             return apply_holiday(uid, draft, "clock")
         elif screen == "summary_time":
-            if study.settings(uid)["clock"] == value:
-                return back(uid, draft)
-            study.change(uid, clock=value)
-            back(uid, draft)
-            return "settings"
+            if study.settings(uid)["clock"] != value:
+                study.change(uid, clock=value)
+            draft["clock"] = value
         else:
             due = service.timestamp(draft["day"], value)
             if due <= reputation.now().timestamp():
@@ -270,8 +262,14 @@ def act(uid, draft, action):
     if action in ("years_next", "years_prev"):
         draft["year_page"] += 1 if action == "years_next" else -1
         return
-    if action in ("as_month", "as_day"):
-        return component(draft, action[3:], draft["number"])
+    if action == "auto":
+        go(draft, "auto")
+        return
+    if draft["screen"] == "auto":
+        if action in ("enable", "disable"):
+            return service.configure_auto(uid, enabled=action == "enable")
+        if action.startswith("auto"):
+            return input_value(draft, action[4:], uid)
     if action[0] in "ymd" and action[1:].isdigit():
         return component(
             draft, {"y": "year", "m": "month", "d": "day"}[action[0]], int(action[1:])
@@ -341,20 +339,11 @@ def act(uid, draft, action):
         return apply_holiday(uid, draft, action)
 
 
-def within_function(previous, screen, action):
-    if previous == screen:
-        return True
-    if previous in t.CALENDAR and screen in t.CALENDAR:
-        return True
-    return action != "back" and (previous, screen) in {
-        ("holiday_time", "holidays"),
-        ("summary_time", "summary"),
-    }
+def within_function(previous, screen):
+    return previous == screen or previous in t.CALENDAR and screen in t.CALENDAR
 
 
-async def show(
-    message, state, draft, result=None, previous=None, manual=False, action=None
-):
+async def show(message, state, draft, result=None, previous=None, manual=False):
     service.wake()
     was_error = draft.pop("on_error", False)
     if (
@@ -370,7 +359,7 @@ async def show(
     options = {}
     error = result in t.ERRORS or result in labels.ERRORS
     screen = draft["screen"]
-    edit = not error and not was_error and within_function(previous, screen, action)
+    edit = not error and not was_error and within_function(previous, screen)
     if error:
         draft["on_error"] = True
     navigation = t.BACK | labels.BACK
@@ -438,8 +427,8 @@ async def start(callback: types.CallbackQuery, state: FSMContext):
 
 
 async def answer_action(callback, result):
-    if result in t.ALERTS:
-        await callback.answer(t.ALERTS[result], show_alert=True)
+    if result in t.TOASTS:
+        await callback.answer(t.TOASTS[result], show_alert=False)
     else:
         await safe_answer(callback)
 
@@ -458,23 +447,21 @@ async def process(callback: types.CallbackQuery, state: FSMContext):
             else t.STALE,
         )
         return
-    if callback.data.startswith(("rem:ask:", "rem:stop:", "rem:leave:")):
-        _, action, token = callback.data.split(":", 2)
+    if callback.data.startswith(("rem:ask:", "rem:stop:")):
+        token = callback.data.split(":", 2)[2]
         try:
-            controls = service.notification_action(
-                uid, callback.message.message_id, action, token
-            )
+            stopped = service.notification_action(uid, token)
         except sqlite3.Error:
             await show(callback.message, state, home(), "db")
             await safe_answer(callback)
             return
-        if not controls:
+        if not stopped:
             await safe_answer(callback, t.STALE)
             return
-        await answer_action(callback, action)
+        await answer_action(callback, "stop")
         try:
             await callback.message.edit_reply_markup(
-                reply_markup=get_notification_keyboard(*controls)
+                reply_markup=get_notification_keyboard()
             )
         except TelegramBadRequest as exc:
             if (
@@ -500,9 +487,7 @@ async def process(callback: types.CallbackQuery, state: FSMContext):
         draft = await state.get_data()
         result = "db"
     try:
-        await show(
-            callback.message, state, draft, result, previous=previous, action=action
-        )
+        await show(callback.message, state, draft, result, previous=previous)
     finally:
         await answer_action(callback, result)
 
@@ -515,11 +500,21 @@ async def preview_notification(message: types.Message, command: CommandObject):
         or not reputation.is_admin_username(message.from_user.username)
     ):
         return
-    kind = {"pairs": "pairs", "schedule": "summary"}.get((command.args or "").strip())
+    kind = {"pairs": "pairs", "schedule": "summary", "holiday": "holiday"}.get(
+        (command.args or "").strip()
+    )
     if kind:
+        if kind == "holiday":
+            now = reputation.now()
+            code, year, _ = service.upcoming(message.chat.id, 0, "09:00", now)
+            text = service.notification(
+                service.HOLIDAY, dict(code=code, year=year), now
+            )
+        else:
+            text = study.preview_alert(kind)
         await message.answer(
-            study.preview_alert(kind),
-            reply_markup=get_notification_keyboard(kind, demo=True),
+            text,
+            reply_markup=get_notification_keyboard(demo=True),
             disable_web_page_preview=True,
         )
 
