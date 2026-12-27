@@ -5,7 +5,7 @@ from aiogram.fsm.context import FSMContext
 from data.emoji import ICON_STUDENT, ICON_TOOLS
 from data.weather.texts import TOOL_WEATHER_TEXT
 from data.teachers.texts import TEACHER_TOOL_TEXT
-from data.timetable import PAIRS_MENU
+from data.timetable.texts import PAIRS_MENU
 from data.menu import (
     STUB_FALLBACK_TEXT,
     DOCS_MENU_TEXT,

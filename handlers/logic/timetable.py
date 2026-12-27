@@ -5,7 +5,7 @@ from aiogram import F, Router, types
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
-from data import timetable as texts
+from data.timetable import PAGE_SIZE, texts
 from handlers.logic.common import edit_text_menu, send_text_menu
 from services.keyboards import (
     PairsAction,
@@ -82,17 +82,17 @@ async def _results(
     if not matches:
         await _error(message, state, no_match_text(kind, query), get_pairs_no_match_keyboard(kind))
         return
-    if not 0 <= page * texts.PAGE_SIZE < len(matches):
+    if not 0 <= page * PAGE_SIZE < len(matches):
         await _error(message, state, texts.EXPIRED)
         return
     other_groups = kind == "group" and bool((await state.get_data()).get("other_groups"))
-    start = page * texts.PAGE_SIZE
+    start = page * PAGE_SIZE
     await state.set_state(PairsState.searching)
     await state.set_data({
         "kind": kind,
         "query": query,
         "start": start,
-        "choices": matches[start:start + texts.PAGE_SIZE],
+        "choices": matches[start:start + PAGE_SIZE],
         "pick_favorite": pick_favorite and not other_groups,
         "other_groups": other_groups,
         "return_token": return_token,

@@ -1,21 +1,8 @@
-FIST_PROGRAMS = frozenset({
-    "ИВТИИбд", "ИСТбд", "ИСЭбд", "МОАИСбд", "ПИбд", "ПМбд", "ПСбд",
-    "БИмд", "ИВТИИмд", "ИИБАмд", "ИИПАмд", "ИСТмд", "ПМмд", "ПСмд",
-})
-
-TEACHER_PLACEHOLDERS = {"Неизвестно", "Преподаватели кафедры", "Преподаватели кафедры АСП"}
-
 PAIRS_MENU = (
     "<tg-emoji emoji-id='5413879192267805083'>🗓</tg-emoji> <b>Расписание</b>\n\n"
     "Выберите, что вам нужно: найти <b>расписание конкретной группы</b>, <b>преподавателя</b> "
     "или <b>звонков</b>, нажав на кнопку из предложенных ниже..."
 )
-GROUPS = "Группы"
-TEACHERS = "Преподавателя"
-BELLS = "Звонки"
-FAVORITE = "Избранная"
-OTHER_GROUPS = "Другие группы"
-UNFAVORITE = "Удалить избранную"
 FAVORITE_ADDED = "Группа «{name}» успешно отмечена как избранная"
 FAVORITE_REMOVED = "Группа «{name}» успешно удалена из избранных"
 FAVORITE_PROMPT = (
@@ -67,6 +54,13 @@ NEAREST = (
     "Ближайшая пара: <b>{date} в {time}</b>"
 )
 STALE = "<i>Сохранённая копия от {date}. Данные могли измениться.</i>"
+DATE_FORMAT = "%d.%m.%Y"
+SHORT_DATE_FORMAT = "%d.%m"
+TIME_FORMAT = "%H:%M"
+FIELD_SEPARATOR = " • "
+PEOPLE_SEPARATOR = ", "
+LINE_SEPARATOR = "\n"
+SECTION_SEPARATOR = "\n\n"
 DAY_HEADER = "<blockquote><b>{name}</b>\n{weekday}, {date}</blockquote>"
 SLOT = (
     "<b>{number}–{suffix} пара</b> "
@@ -84,5 +78,10 @@ PAIR_EMOJIS = (
     "5334634271107741691",
 )
 WEEKDAYS = ("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
-SHORT_DAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
-PAGE_SIZE = 8
+
+GROUP_SEARCH = GROUPS_TITLE + "\n\n" + GROUP_PROMPT
+GROUP_SEARCH_WITH_FAVORITE = GROUP_SEARCH + "\n\n" + GROUP_FAVORITE_HINT
+TEACHER_SEARCH = TEACHERS_TITLE + "\n\n" + TEACHER_PROMPT
+SEARCH_RESULTS = "{header}\n\n{prompt}\n\n{footer}"
+TEACHER_LINK = "<a href='{url}'>{display}</a>"
+SLOT_SUFFIX = ("ая", "ья")

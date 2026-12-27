@@ -3,11 +3,12 @@ import json
 import re
 from datetime import date, timedelta
 from html import escape, unescape
-from data.timetable import WEEKDAYS, PAIR_EMOJIS
+from data.timetable.texts import WEEKDAYS, PAIR_EMOJIS
 from itertools import groupby
 
 from data.bells.texts import PAIRS
-from data.reminders import study as t, texts
+from data.reminders import texts
+from data.study_reminders import texts as t
 from services import reminders as s, reputation
 from services.timetable import (
     render_teacher,
@@ -80,31 +81,47 @@ def render_alert(kind, group, day, rows, simulated_start=None):
     )
     blocks = []
     for n, items in slots(rows):
-        lines = [
-            slot_header(n, PAIR_EMOJIS[(n - 1) % len(PAIR_EMOJIS)], simulated_start)
-        ]
+        header = slot_header(
+            n, PAIR_EMOJIS[(n - 1) % len(PAIR_EMOJIS)], simulated_start
+        )
+        entries = []
         for _, subject, teacher, room, subgroup in items:
-            lines.append(escape(format_subject(subject)))
-            label = format_group_name(group)
-            extra = format_group_name(subgroup.strip())
+            label = escape(format_group_name(group))
+            extra = escape(format_group_name(subgroup.strip()))
             if extra:
                 label = (
                     extra
                     if label.casefold() in extra.casefold()
-                    else f"{label} • {extra}"
+                    else t.GROUP_WITH_SUBGROUP.format(group=label, subgroup=extra)
                 )
-            fields = (
-                escape(format_room(room)),
-                render_teacher(format_teacher_name(teacher), teacher, group, day),
-                escape(label),
+            fields = {
+                "room": escape(format_room(room)),
+                "teacher": render_teacher(
+                    format_teacher_name(teacher), teacher, group, day
+                ),
+                "group": label,
+            }
+            details = t.DETAIL_SEPARATOR.join(
+                template.format(value=fields[key])
+                for key, template in t.DETAIL_FIELDS.items()
+                if fields[key]
             )
-            lines.append(" • ".join(filter(None, fields)))
-        blocks.append("\n".join(lines))
-    body = title + "\n\n" + ("\n\n".join(blocks) or t.NO_PAIRS)
+            entries.append(
+                t.ENTRY.format(subject=escape(format_subject(subject)), details=details)
+            )
+        blocks.append(
+            t.LESSON.format(header=header, entries=t.ENTRY_SEPARATOR.join(entries))
+        )
+    body = t.ALERT.format(
+        title=title, lessons=t.LESSON_SEPARATOR.join(blocks) or t.NO_PAIRS
+    )
     if len(body.encode("utf-16-le")) > 8100:
         plain = unescape(re.sub(r"<[^>]+>", "", body)).encode("utf-16-le")
         if len(plain) > 8100:
-            return escape(plain[:8080].decode("utf-16-le", errors="ignore")) + "…"
+            return (
+                escape(plain[:8080].decode("utf-16-le", errors="ignore"))
+                + texts.ELLIPSIS
+            )
     return body
 
 
@@ -286,17 +303,12 @@ def view(uid, draft, options):
         content = {
             "pairs": t.PAIRS.format(t.duration(p["lead"], accusative=True)),
             "summary": t.SUMMARY.format(
-                p["clock"], "придёт" if p["empty"] else "не придёт"
+                p["clock"], t.EMPTY_DAY_STATUS[bool(p["empty"])]
             ),
         }
-        text = (
-            texts.ICON
-            + "<b>"
-            + t.KINDS[screen]
-            + "</b> • "
-            + (texts.ON if p[screen] else texts.OFF)
-            + "\n\n"
-            + content[screen]
+        return t.SETTINGS.format(
+            title=t.KINDS[screen],
+            status=texts.ON if p[screen] else texts.OFF,
+            content=content[screen],
         )
-        return text
     raise ValueError("Invalid study screen")

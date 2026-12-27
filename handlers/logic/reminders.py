@@ -5,7 +5,7 @@ from datetime import date
 from aiogram.exceptions import TelegramBadRequest
 from handlers.logic.common import edit_text_menu
 from state import storage
-from data.reminders import study as labels
+from data.study_reminders import texts as labels
 from datetime import timedelta
 from secrets import token_hex
 
@@ -18,6 +18,7 @@ from data.reminders import texts as t
 from handlers.logic.common import send_text_menu
 from services import reminders as service, reputation
 from services.keyboards import get_reminders_keyboard, get_notification_keyboard
+from services.keyboards.reminders import back_label
 from services import study_reminders as study
 from services.utils import safe_answer, safe_delete
 
@@ -352,20 +353,17 @@ async def show(message, state, draft, result=None, previous=None, manual=False):
     edit = not error and not was_error and within_function(previous, screen)
     if error:
         draft["on_error"] = True
-    navigation = t.BACK | labels.BACK
     if error:
         text = t.ERROR.format(
             labels.ERRORS.get(result) or service.error_text(result)
         ).strip()
-        back_label = t.RETRY.get(screen) or navigation.get(screen, "Назад")
     else:
         text = service.render(message.chat.id, draft, options)
-        back_label = navigation[draft["history"][-1]] if draft["history"] else None
     token = token_hex(8)
     keyboard = get_reminders_keyboard(
         draft["screen"],
         token,
-        back=back_label,
+        back=back_label(screen, draft["history"], error),
         error=error,
         **options,
     )

@@ -54,6 +54,12 @@ JOKE_AFTER = (
     "<tg-emoji emoji-id='5258409420626345095'>🏁</tg-emoji> <b>Пары закончились</b>\n\n"
     "Свобода наступила раньше, чем вы успели дойти до дома."
 )
+GROUP_STATUS = "{note}\n\n{status}"
+GROUP_SUBJECT = "«<b>{subject}</b>»"
+GROUP_ROOM = "в <b>{room}</b>"
+GROUP_TEACHER = "с <b>{teacher}</b>"
+GROUP_FIELD_SEPARATOR = " "
+GROUP_LESSON_SEPARATOR = "; "
 GROUP_NO_WEEK = (
     "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> "
     "Расписание группы <b>{group}</b> на сегодня не опубликовано"

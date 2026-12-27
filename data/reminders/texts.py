@@ -36,6 +36,20 @@ MONTHS = (
     "Ноябрь",
     "Декабрь",
 )
+CUSTOM_EMOJI = "<tg-emoji emoji-id='{emoji_id}'>{value}</tg-emoji>"
+LINK = '<a href="{url}">{value}</a>'
+LANGUAGE_BLOCK = '<pre><code class="language-{language}">{value}</code></pre>'
+DATE_FORMAT = "%d.%m.%Y"
+TIME_FORMAT = "%H:%M"
+TIME_SECONDS_FORMAT = "%H:%M:%S"
+DATE_TIME = "{date} в {clock}"
+CALENDAR_LABEL = "{day} {month}"
+UTC_OFFSET = "UTC{sign}{hours}{minutes}"
+UTC_MINUTES = ":{minutes}"
+DATE_PART_SEPARATOR = " "
+TIME_SCREEN = "{prompt}{current}"
+TEXT_SCREEN = "{prompt}{previous}"
+ELLIPSIS = "…"
 ZONE = "Время указано по <b>Ульяновску</b> (UTC+4)."
 ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS}'>🔔</tg-emoji> "
 
@@ -111,7 +125,6 @@ AUTO = (
     ICON
     + "<b>Автоудаление</b>\n\nСостояние — <b>{}</b>.\nИнтервал — <b>{}</b>.\n\nЭта настройка действует на личные, учебные и праздничные уведомления.\n\nВыберите интервал или введите количество минут от <b>1</b> до <b>1440</b>...\n\n<i>Новый интервал действует только для будущих сообщений. Выключение отменяет все ожидающие удаления.</i>"
 )
-AUTO_INTERVALS = (5, 15, 30, 60, 120, 360, 720, 1440)
 HOLIDAY_TIME = "🇷🇺 <b>Праздники</b> • Время уведомления" + CLOCK
 ON = "включены"
 OFF = "выключены"
@@ -124,6 +137,8 @@ HOLIDAY_NOTICE = (
     "🇷🇺 <b>{name}</b> • {date}\n\n<blockquote>{fact}</blockquote>\n\n{left}"
 )
 TODAY = "Праздник уже <b>сегодня</b>!"
+DAY_COUNT = "{count} {unit}"
+DAY_FORMS = ("день", "дня", "дней")
 DAYS_LEFT = "До праздника — <b>{}</b>!"
 STALE = "Экран устарел. Откройте раздел заново."
 ERRORS = {
@@ -146,29 +161,4 @@ TOASTS = {
     "disabled": "Уведомления выключены",
     "group_selected": "Группа выбрана",
     "stop": "Уведомление отключено",
-}
-BACK = {
-    "home": "Назад в напоминалки",
-    "list": "Назад в список",
-    "card": "Назад в карточку",
-    "text": "Назад к тексту",
-    "date": "Назад к дате",
-    "year": "Назад к году",
-    "month": "Назад к месяцу",
-    "day": "Назад к числу",
-    "time": "Назад ко времени",
-    "repeat": "Назад к повтору",
-    "holidays": "Назад в праздники",
-}
-RETRY = {
-    "date": "Назад к дате",
-    "year": "Назад к дате",
-    "month": "Назад к дате",
-    "day": "Назад к дате",
-    "holiday_time": "Назад ко времени",
-    "summary_time": "Назад ко времени",
-    "auto": "Назад к автоудалению",
-    "preview": "Назад к проверке",
-    "pairs": "Назад к парам",
-    "results": "Назад в поиск",
 }

@@ -17,6 +17,8 @@ KINDS = {
     "pairs": "О парах",
     "summary": "Личное расписание",
 }
+SETTINGS = ICON + "<b>{title}</b> • {status}\n\n{content}"
+EMPTY_DAY_STATUS = ("не придёт", "придёт")
 PAIRS = "Напомню о занятии за <b>{}</b> до начала. Выберите другой вариант или введите количество минут от <b>1</b> до <b>1440</b>..."
 SUMMARY = "В <b>{}</b> по Ульяновску пришлю расписание пар. В дни без пар расписание <b>{}</b>."
 SUMMARY_TIME = ICON + "<b>Личное расписание</b>" + CLOCK
@@ -28,8 +30,19 @@ PAIR_TITLE = (
     f"<tg-emoji emoji-id='{ICON_SCHEDULE}'>🗓</tg-emoji> <b>Напоминание о парах</b>"
 )
 SCHEDULE_TITLE = f"<tg-emoji emoji-id='{ICON_SCHEDULE}'>🗓</tg-emoji> <b>Напоминание о расписании</b>\n<blockquote><b>{{}}</b>, {{}}</blockquote>"
+ALERT = "{title}\n\n{lessons}"
+LESSON_SEPARATOR = "\n\n"
+LESSON = "{header}\n{entries}"
+ENTRY_SEPARATOR = "\n"
+ENTRY = "{subject}\n{details}"
+DETAIL_FIELDS = {
+    "room": "{value}",
+    "teacher": "{value}",
+    "group": "{value}",
+}
+DETAIL_SEPARATOR = " • "
+GROUP_WITH_SUBGROUP = "{group} • {subgroup}"
 NO_PAIRS = "Сегодня пар нет!"
-INTERVALS = (5, 10, 15, 30, 60, 120, 180, 240, 300, 360)
 
 
 def duration(minutes, accusative=False):
@@ -63,9 +76,3 @@ ERRORS = {
     "group": "Не нашёл такую группу... Проверьте написание или попробуйте ещё раз после обновления расписания!",
     "minutes": "Введите <b>целое число минут</b> в указанном диапазоне...",
 }
-BACK = {
-    "study": "Назад к учебным",
-    "groups": "Назад к группе",
-    "summary": "Назад к расписанию",
-}
-BACK_ICONS = {BACK["study"]: ICON_SCHEDULE, BACK["groups"]: ICON_GROUPS}

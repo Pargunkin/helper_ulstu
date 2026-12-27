@@ -1,5 +1,21 @@
 from data.emoji import ICON_FAVORITE, ICON_GROUPS, ICON_PREV, ICON_NEXT
-from data.reminders.study import KINDS, INTERVALS, duration
+
+KINDS = {
+    "pairs": "О парах",
+    "summary": "Личное расписание",
+}
+INTERVALS = {
+    5: "5 минут",
+    10: "10 минут",
+    15: "15 минут",
+    30: "30 минут",
+    60: "1 час",
+    120: "2 часа",
+    180: "3 часа",
+    240: "4 часа",
+    300: "5 часов",
+    360: "6 часов",
+}
 
 
 def study_rows(screen, options, row, grid, marker):
@@ -15,8 +31,8 @@ def study_rows(screen, options, row, grid, marker):
     if screen == "pairs":
         grid(
             [
-                (duration(n), f"s_lead{n}", marker(prefs["lead"] == n))
-                for n in INTERVALS
+                (label, f"s_lead{n}", marker(prefs["lead"] == n))
+                for n, label in INTERVALS.items()
             ],
             2,
         )
