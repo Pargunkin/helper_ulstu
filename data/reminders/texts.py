@@ -40,7 +40,7 @@ ZONE = "Время указано по <b>Ульяновску</b> (UTC+4)."
 ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS}'>🔔</tg-emoji> "
 
 ERROR = "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> {}"
-HOME = ICON + "<b>Напоминалки</b>\n\n{}\n\n🇷🇺 Уведомления о праздниках <b>{}</b>."
+HOME = ICON + "<b>Напоминалки</b>\n\n{}"
 EMPTY_LIST = ERROR.format(
     "<b>Ошибка</b>\n\nУ вас пока нет активных напоминаний... Чтобы создать первое, нажмите «<b>Добавить</b>» в главном меню <b>напоминалок</b>!"
 )
@@ -121,7 +121,7 @@ NOTICE = (
 )
 DELAY = " с задержкой"
 HOLIDAY_NOTICE = (
-    "🇷🇺 <b>{name}</b> • {date}\n\n{left}\n\n<blockquote>{fact}</blockquote>"
+    "🇷🇺 <b>{name}</b> • {date}\n\n<blockquote>{fact}</blockquote>\n\n{left}"
 )
 TODAY = "Праздник уже <b>сегодня</b>!"
 DAYS_LEFT = "До праздника — <b>{}</b>!"

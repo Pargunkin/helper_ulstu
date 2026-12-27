@@ -21,8 +21,10 @@ def study_rows(screen, options, row, grid, marker):
             2,
         )
     if screen == "summary":
-        row(("Изменить время", "s_clock"))
-        row(("В дни без пар", "s_empty", marker(prefs["empty"])))
+        row(
+            ("Изменить время", "s_clock"),
+            ("В дни без пар", "s_empty", marker(prefs["empty"])),
+        )
     if screen == "results":
         for i, label in enumerate(options["items"]):
             row((label, f"s_item{i}"))

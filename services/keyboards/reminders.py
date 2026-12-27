@@ -186,7 +186,7 @@ def get_reminders_keyboard(
         row((label, "retry" if error else "back", icon))
         rows[-1].append(tools)
     else:
-        rows.append([tools, button("Автоудаление", "auto", ICON_DELETE)])
+        rows.append([tools, button("Автоудаление", "auto")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

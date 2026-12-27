@@ -1058,6 +1058,27 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
     def labels(self):
         return [[button.text for button in row] for row in self.rows]
 
+    def test_home_without_holiday_status(self):
+        d = ui.home()
+        self.step(d)
+        self.assertEqual(self.text, t.ICON + "<b>Напоминалки</b>\n\n" + t.EMPTY)
+        self.assertIsNone(self.rows[-1][1].icon_custom_emoji_id)
+        self.step(d, "holidays")
+        self.assertIn(f"Уведомления <b>{t.OFF}</b>", self.text)
+        self.step(d, "enable")
+        self.assertIn(f"Уведомления <b>{t.ON}</b>", self.text)
+        self.step(d, "back")
+        self.assertEqual(self.text, t.HOME.format(t.EMPTY))
+        self.save()
+        self.step(d)
+        nearest = self.text
+        self.assertIn("Ближайшее напоминание", nearest)
+        self.assertNotIn("🇷🇺", nearest)
+        self.step(d, "holidays")
+        self.step(d, "disable")
+        self.step(d, "back")
+        self.assertEqual(self.text, nearest)
+
     def test_exact_layout_and_replace_draft(self):
         self.save()
         d = ui.home()
@@ -1507,10 +1528,26 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         for action in ("s_pairs", "s_summary"):
             rows = await move(action)
             self.assertEqual(rows[-1][0].text, "Назад к учебным")
-            await move("s_toggle", "edit")
+            self.assertEqual(rows[0][0].text, "Включить")
+            rows = await move("s_toggle", "edit")
             if action == "s_pairs":
                 await move("s_lead30", "edit")
             else:
+                self.assertEqual(
+                    [[b.text for b in row] for row in rows],
+                    [
+                        ["Выключить"],
+                        ["Изменить время", "В дни без пар"],
+                        ["Назад к учебным", "Назад в инструменты"],
+                    ],
+                )
+                self.assertIsNone(rows[1][1].icon_custom_emoji_id)
+                rows = await move("s_empty", "edit")
+                self.assertEqual(
+                    rows[1][1].icon_custom_emoji_id, emoji.ICON_CURRENT_FLOOR
+                )
+                self.assertTrue(study.settings(1)["empty"])
+                self.assertTrue(study.settings(1)["summary"])
                 await move("s_clock")
                 await move("hour10", "edit")
                 rows = await move(None, "edit", "10:15:23")
@@ -2286,10 +2323,11 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             for lead in (0, 1, 3, 7):
                 now = s.local(s.timestamp(day - timedelta(days=lead), "09:00"))
                 text = s.notification(s.HOLIDAY, dict(code=code, year=2027), now)
-                self.assertIn(name, text)
-                self.assertIn(day.strftime("%d.%m.%Y"), text)
-                self.assertIn(
-                    "<blockquote>" + t.HOLIDAY_FACTS[code] + "</blockquote>", text
+                left = {0: t.TODAY, 1: "1 день", 3: "3 дня", 7: "7 дней"}[lead]
+                self.assertEqual(
+                    text,
+                    f"🇷🇺 <b>{name}</b> • {day:%d.%m.%Y}\n\n"
+                    f"<blockquote>{t.HOLIDAY_FACTS[code]}</blockquote>\n\n"
+                    + (t.DAYS_LEFT.format(left) if lead else left),
                 )
-                self.assertEqual(t.TODAY in text, lead == 0)
                 self.assertLess(len(text), 4096)
