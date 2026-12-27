@@ -28,6 +28,7 @@ def get_reminders_keyboard(
     minutes=60,
     lead=1,
     clock=None,
+    day=None,
     parts=None,
     year_page=0,
     has_text=False,
@@ -94,8 +95,6 @@ def get_reminders_keyboard(
                 ],
                 2,
             )
-            if minutes not in AUTO_INTERVALS:
-                row((duration(minutes), f"auto{minutes}", marker(True)))
         else:
             for group in ((0, 1), (3, 7)):
                 row(*[(LEADS[n], f"lead{n}", marker(lead == n)) for n in group])
@@ -105,7 +104,8 @@ def get_reminders_keyboard(
 
         study_rows(screen, study, row, grid, marker)
     else:
-        today = reputation.now().date()
+        now = reputation.now()
+        today = now.date()
         parts = parts or {}
         if screen == "text" and has_text:
             row(("Оставить текст", "keep"))
@@ -157,23 +157,21 @@ def get_reminders_keyboard(
                         marker(screen != "time" and clock in (label, label + ":00")),
                     )
                     for n, label in enumerate(hours)
+                    if screen != "time"
+                    or day is None
+                    or day > today
+                    or (day == today and n > now.hour)
                 ],
                 4,
             )
-            if clock and (
-                clock[:5] not in hours or (len(clock) > 5 and clock[-2:] != "00")
-            ):
-                row((clock, "current", marker(screen != "time")))
         elif screen == "repeat":
             for n, label in PERIODS.items():
                 row((label, f"period{n}"))
         elif screen == "preview":
-            leave = (
-                ("Назад к карточке", "leave_preview")
-                if editing
-                else (BACK["home"], "leave_preview", ICON_REMINDERS)
-            )
-            row(("Сохранить", "save"), leave)
+            if editing:
+                row(("Сохранить", "save"), ("Назад к карточке", "leave_preview"))
+            else:
+                row(("Сохранить", "save"))
 
     tools = InlineKeyboardButton(
         text="Назад в инструменты",

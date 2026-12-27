@@ -56,7 +56,12 @@ def _parse_day(raw: str) -> date | None:
 
 
 async def _error(message: types.Message, state: FSMContext, text: str, keyboard=None) -> None:
-    await state.clear()
+    if (await state.get_data()).get("other_groups"):
+        await state.set_state(PairsState.searching)
+        await state.set_data({"kind": "group", "pick_favorite": False, "other_groups": True})
+        keyboard = get_pairs_group_keyboard(other_groups=True)
+    else:
+        await state.clear()
     await send_text_menu(message, text, keyboard or get_pairs_search_back_keyboard())
 
 
@@ -80,6 +85,7 @@ async def _results(
     if not 0 <= page * texts.PAGE_SIZE < len(matches):
         await _error(message, state, texts.EXPIRED)
         return
+    other_groups = kind == "group" and bool((await state.get_data()).get("other_groups"))
     start = page * texts.PAGE_SIZE
     await state.set_state(PairsState.searching)
     await state.set_data({
@@ -87,13 +93,14 @@ async def _results(
         "query": query,
         "start": start,
         "choices": matches[start:start + texts.PAGE_SIZE],
-        "pick_favorite": pick_favorite,
+        "pick_favorite": pick_favorite and not other_groups,
+        "other_groups": other_groups,
         "return_token": return_token,
     })
     await send_text_menu(
         message,
         results_text(kind, query, page, len(matches)),
-        get_pairs_search(kind, matches, page, query, return_token),
+        get_pairs_search(kind, matches, page, query, return_token, other_groups),
     )
 
 
@@ -132,6 +139,8 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
     try:
         if action not in {"day", "unfavorite"}:
             await respond()
+        if action in {"favorite", "unfavorite"} and (await state.get_data()).get("other_groups"):
+            return
         if action == "return_group":
             link = resolve_teacher_link(callback_data.day)
             if link is None:
@@ -151,8 +160,11 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
             if day is None:
                 await _error(message, state, texts.EXPIRED)
                 return
-            await state.set_state(PairsState.viewing)
+            favorite = _favorite(chat_id)
+            other_groups = bool(favorite and favorite != group)
+            await state.set_state(PairsState.searching if other_groups else PairsState.viewing)
             await state.set_data({
+                "other_groups": other_groups,
                 "kind": "group",
                 "query": label,
                 "start": 0,
@@ -166,7 +178,8 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
                     0,
                     day,
                     days,
-                    favorite=_favorite(chat_id) == group,
+                    favorite=favorite == group,
+                    other_groups=other_groups,
                     kind="group",
                 ),
             )
@@ -177,9 +190,10 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
             await send_text_menu(message, prompt_text("teacher"), get_pairs_search_back_keyboard())
             return
         if action == "search_group":
+            other_groups = bool(_favorite(chat_id))
             await state.set_state(PairsState.searching)
-            await state.set_data({"kind": "group", "pick_favorite": False})
-            await send_text_menu(message, prompt_text("group"), get_pairs_group_keyboard())
+            await state.set_data({"kind": "group", "pick_favorite": False, "other_groups": other_groups})
+            await send_text_menu(message, prompt_text("group", other_groups), get_pairs_group_keyboard(other_groups))
             return
         if action == "favorite":
             await state.set_state(PairsState.searching)
@@ -214,6 +228,9 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
                         get_pairs_day(0, today, days, favorite=True),
                     )
                     return
+                if (await state.get_data()).get("other_groups"):
+                    await _error(message, state, texts.UNAVAILABLE)
+                    return
                 app_state.favorite_groups.pop(chat_id, None)
             await state.set_state(PairsState.searching)
             await state.set_data({"kind": "group", "pick_favorite": False})
@@ -239,7 +256,7 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
             return
         offset = index - data["start"]
         if action == "unfavorite":
-            if not 0 <= offset < len(data["choices"]):
+            if not 0 <= offset < len(data["choices"]) or data["choices"][offset][0] != _favorite(chat_id):
                 await _error(message, state, texts.EXPIRED)
                 return
             _, label = data["choices"][offset]
@@ -278,7 +295,8 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
         except Exception:
             logging.exception("Не удалось начислить очки за расписание")
         await respond(texts.FAVORITE_ADDED.format(name=label) if picking else None)
-        await state.set_state(PairsState.viewing)
+        other_groups = data.get("other_groups", False)
+        await state.set_state(PairsState.searching if other_groups else PairsState.viewing)
         text = day_text(
             label,
             data["kind"],
@@ -293,6 +311,7 @@ async def process_pairs_action(callback: types.CallbackQuery, callback_data: Pai
             favorite=data["kind"] == "group" and _favorite(chat_id) == name,
             kind=data["kind"],
             return_token=data.get("return_token"),
+            other_groups=other_groups,
         )
         if callback_data.day:
             await edit_text_menu(message, text, keyboard)

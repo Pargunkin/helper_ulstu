@@ -20,8 +20,6 @@ def study_rows(screen, options, row, grid, marker):
             ],
             2,
         )
-        if prefs["lead"] not in INTERVALS:
-            row((duration(prefs["lead"]), f"s_lead{prefs['lead']}", marker(True)))
     if screen == "summary":
         row(("Изменить время", "s_clock"))
         row(("В дни без пар", "s_empty", marker(prefs["empty"])))

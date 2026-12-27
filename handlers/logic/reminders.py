@@ -186,7 +186,8 @@ def input_value(draft, value, uid=None, entities=None):
     elif screen in t.CALENDAR:
         return enter_date(draft, value)
     elif screen in ("time", "holiday_time", "summary_time"):
-        if not service.valid_clock(value):
+        value = service.parse_clock(value)
+        if value is None:
             return "clock"
         if screen == "holiday_time":
             draft["clock"] = value
@@ -237,10 +238,7 @@ def act(uid, draft, action):
             removed = service.discard(db, uid, draft["drop_key"])
         return "dropped" if removed else None
     if action == "leave_preview":
-        if draft["version"]:
-            return open_card(uid, draft, draft["key"], draft["version"])
-        reset(draft)
-        return
+        return open_card(uid, draft, draft["key"], draft["version"])
     if action == "add" or action.startswith("edit_"):
         error = service.start_wizard(uid, draft.get("key"), draft.get("version", 0))
         if error:
@@ -289,14 +287,6 @@ def act(uid, draft, action):
     elif action in ("today", "tomorrow"):
         day = reputation.now().date() + timedelta(days=int(action == "tomorrow"))
         return input_value(draft, day.strftime("%d.%m.%Y"))
-    elif action == "current":
-        return input_value(
-            draft,
-            service.when(draft["due"]).split()[-1]
-            if draft["screen"] == "time"
-            else draft["clock"],
-            uid,
-        )
     elif action.startswith("hour"):
         return input_value(draft, f"{int(action[4:]):02}:00", uid)
     elif action.startswith("period"):
