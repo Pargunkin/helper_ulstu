@@ -20,7 +20,10 @@ def receive_value(uid, draft, value):
             and 1 <= int(value) <= 1440
         ):
             return "minutes"
+        if study.settings(uid)["lead"] == int(value):
+            return
         study.change(uid, lead=int(value))
+        return "settings"
     else:
         return "buttons"
 
@@ -51,6 +54,9 @@ def choose(uid, draft, action):
         key = "empty" if action == "s_empty" else screen
         p = study.settings(uid)
         study.change(uid, **{key: not p[key]})
+        if action == "s_empty":
+            return "settings"
+        return "disabled" if p[key] else "enabled"
     elif action == "s_clock":
         draft["clock"] = study.settings(uid)["clock"]
         go(draft, "summary_time")
@@ -66,6 +72,9 @@ def choose(uid, draft, action):
         )
         if value not in study.groups():
             return "group"
-        study.change(uid, group=value)
+        changed = study.settings(uid)["group"] != value
+        if changed:
+            study.change(uid, group=value)
         reset(draft)
         go(draft, "study")
+        return "group_selected" if changed else None

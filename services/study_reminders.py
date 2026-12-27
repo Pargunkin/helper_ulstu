@@ -62,9 +62,14 @@ def slot_start(day, n):
     return s.timestamp(date.fromisoformat(day), PAIRS[n - 1][1])
 
 
-def lesson(item):
+def lesson(item, simulated_start=None):
     n, subject, teacher, room, group = item
     _, start, end = PAIRS[n - 1]
+    if simulated_start is not None:
+        day = simulated_start.date()
+        duration = s.timestamp(day, end) - s.timestamp(day, start)
+        start = simulated_start.strftime("%H:%M")
+        end = (simulated_start + timedelta(seconds=duration)).strftime("%H:%M")
     fields = (
         format_subject(subject),
         format_room(room),
@@ -76,9 +81,9 @@ def lesson(item):
     )
 
 
-def slots(rows):
+def slots(rows, simulated_start=None):
     for n, items in groupby(sorted(set(map(tuple, rows))), key=lambda r: r[0]):
-        yield n, "\n".join(lesson(item) for item in items)
+        yield n, "\n".join(lesson(item, simulated_start) for item in items)
 
 
 def summary(day, rows, due):
@@ -90,6 +95,40 @@ def summary(day, rows, due):
     if not lines:
         lines.append(t.FINISHED if rows else t.NO_PAIRS)
     return "\n\n".join(lines)
+
+
+def render_alert(kind, group, day, body):
+    heading = escape(format_group_name(group)) + " • " + day.strftime("%d.%m")
+    return t.ALERT.format(t.KINDS[kind], heading, body)
+
+
+def preview_alert(kind):
+    now = reputation.now()
+    group = next(
+        (
+            name
+            for name, _ in matches(t.DEMO_GROUP)
+            if name.casefold() == t.DEMO_GROUP.casefold()
+        ),
+        t.DEMO_GROUP,
+    )
+    days = [
+        (date.fromisoformat(key), rows)
+        for key, rows in groups().get(group, {}).items()
+        if rows
+    ]
+    day, rows = min(
+        days,
+        key=lambda x: (x[0] < now.date(), abs(x[0] - now.date())),
+        default=(now.date(), [t.DEMO_LESSON]),
+    )
+    if kind == "pairs":
+        start = now + timedelta(minutes=5)
+        day = start.date()
+        _, body = next(slots(rows, start))
+    else:
+        body = summary(day.isoformat(), rows, s.timestamp(day, "00:00"))
+    return render_alert(kind, group, day, body)
 
 
 def revision():
@@ -141,7 +180,6 @@ def rebuild(db, uid, prefs):
             rows = schedule.get(key)
             if not isinstance(rows, list):
                 continue
-            heading = escape(format_group_name(group)) + " • " + day.strftime("%d.%m")
             if prefs["pairs"]:
                 for n, text in slots(rows):
                     start = slot_start(key, n)
@@ -149,7 +187,7 @@ def rebuild(db, uid, prefs):
                         plan(
                             f"pair:{group}:{key}:{n}",
                             "pairs",
-                            t.ALERT.format(t.KINDS["pairs"], heading, text),
+                            render_alert("pairs", group, day, text),
                             start - prefs["lead"] * 60,
                             start,
                         )
@@ -158,9 +196,7 @@ def rebuild(db, uid, prefs):
                 plan(
                     "summary:" + key,
                     "summary",
-                    t.ALERT.format(
-                        t.KINDS["summary"], heading, summary(key, rows, due)
-                    ),
+                    render_alert("summary", group, day, summary(key, rows, due)),
                     due,
                     min(due + 3600, s.timestamp(day + timedelta(days=1), "00:00")),
                 )
