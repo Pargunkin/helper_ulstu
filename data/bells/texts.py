@@ -203,15 +203,15 @@ def status_text(
     now = now or samara_now()
     clock = now.time()
 
-    if now.month in (6, 7, 8):
+    if now.weekday() == 6 or pair_numbers == set():
+        return JOKE_WEEKEND
+
+    if pair_numbers is None and now.month in (6, 7, 8):
         return JOKE_SUMMER
 
     holiday = HOLIDAYS.get((now.month, now.day))
-    if holiday:
+    if pair_numbers is None and holiday:
         return holiday
-
-    if now.weekday() >= 5:
-        return JOKE_WEEKEND
 
     if NIGHT_START <= clock < NIGHT_END:
         return JOKE_NIGHT

@@ -24,10 +24,11 @@ NO_DATA = "\n\n<i>Свежего расписания пока нет. Попр�
 DEMO_GROUP = "ПИбд-12"
 DEMO_LESSON = (1, "Тестовый пример · Математика", "Иванов И И", "101", DEMO_GROUP)
 DEMO_NOTICE = "Это тестовое уведомление. Настройки не изменены."
-ALERT = TITLE + "\n\n<b>{}</b> • {}\n\n{}"
-SLOT = "<b>{} пара</b> • {}–{}\n{}"
+PAIR_TITLE = (
+    f"<tg-emoji emoji-id='{ICON_SCHEDULE}'>🗓</tg-emoji> <b>Напоминание о парах</b>"
+)
+SCHEDULE_TITLE = f"<tg-emoji emoji-id='{ICON_SCHEDULE}'>🗓</tg-emoji> <b>Напоминание о расписании</b>\n<blockquote><b>{{}}</b>, {{}}</blockquote>"
 NO_PAIRS = "Сегодня пар нет!"
-FINISHED = "На сегодня пары уже закончились!"
 INTERVALS = (5, 10, 15, 30, 60, 120, 180, 240, 300, 360)
 
 

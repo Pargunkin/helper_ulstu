@@ -23,7 +23,6 @@ def receive_value(uid, draft, value):
         if study.settings(uid)["lead"] == int(value):
             return
         study.change(uid, lead=int(value))
-        return "settings"
     else:
         return "buttons"
 
@@ -55,7 +54,7 @@ def choose(uid, draft, action):
         p = study.settings(uid)
         study.change(uid, **{key: not p[key]})
         if action == "s_empty":
-            return "settings"
+            return
         return "disabled" if p[key] else "enabled"
     elif action == "s_clock":
         draft["clock"] = study.settings(uid)["clock"]

@@ -79,21 +79,28 @@ def resolve_teacher_link(token: str) -> dict | None:
 
 
 async def bell_status_text(chat_id: int) -> str:
+    moment = now()
+    day = moment.date()
     favorite = app_state.favorite_groups.get(chat_id)
     if not isinstance(favorite, str) or not favorite:
-        return status_text()
-    days = await timetable.schedule(favorite)
-    if days is None:
-        return status_text()
-    day = now().date()
+        return status_text(moment)
     label = format_group_name(favorite)
-    lessons = days.get(day.isoformat())
-    note = favorite_note(label)
-    if lessons is None:
-        return note + "\n\n" + group_no_week_text(label)
+    note = favorite_note(label) + "\n\n"
+    if day.weekday() == 6:
+        return note + status_text(moment)
+    days = timetable.snapshot.get("groups", {}).get(favorite)
+    lessons = days.get(day.isoformat()) if isinstance(days, dict) else None
+    if timetable.failed or not isinstance(lessons, list) or any(
+        not isinstance(row, (list, tuple)) or len(row) != 5
+        or not isinstance(row[0], int) or not 1 <= row[0] <= len(PAIRS)
+        or not all(isinstance(field, str) for field in row[1:])
+        for row in lessons
+    ):
+        return note + group_no_week_text(label)
     pair_numbers = {entry[0] for entry in lessons}
     pair_details = group_pair_details(lessons, favorite, day)
-    return note + "\n\n" + status_text(
+    return note + status_text(
+        moment,
         pair_numbers=pair_numbers,
         group_name=label,
         pair_details=pair_details,
@@ -120,7 +127,17 @@ def format_subject(subject: str) -> str:
     return re.sub(r"\s*[–—-]\s*(?=\d+\s*п/г)", " — ", subject)
 
 
-def _teacher_html(
+def slot_header(number, emoji_id, simulated_start=None):
+    _, start, end = PAIRS[number - 1]
+    if simulated_start is not None:
+        duration = datetime.strptime(end, "%H:%M") - datetime.strptime(start, "%H:%M")
+        start = simulated_start.strftime("%H:%M")
+        end = (simulated_start + duration).strftime("%H:%M")
+    suffix = "ья" if number == 3 else "ая"
+    return texts.SLOT.format(number=number, suffix=suffix, start=start, end=end, emoji_id=emoji_id)
+
+
+def render_teacher(
     display: str, raw_teacher: str, group_key: str, day: date
 ) -> str:
     if (
@@ -141,7 +158,7 @@ def group_pair_details(
         raw_teacher = teacher or ""
         room_text = format_room((room or "").strip())
         teacher_html = (
-            _teacher_html(
+            render_teacher(
                 format_teacher_name(raw_teacher), raw_teacher, group_key, day
             )
             if raw_teacher
@@ -276,16 +293,14 @@ def day_text(
             people.append((display, raw_teacher))
     emojis = random.sample(texts.PAIR_EMOJIS, len(slots))
     for (number, entries), emoji_id in zip(slots.items(), emojis):
-        _, start, end = PAIRS[number - 1]
-        suffix = "ья" if number == 3 else "ая"
-        section = [texts.SLOT.format(number=number, suffix=suffix, start=start, end=end, emoji_id=emoji_id)]
+        section = [slot_header(number, emoji_id)]
         for (subject, room), people in entries.items():
             section.append(escape(subject))
             rendered_people = []
             for display, raw_teacher in people:
                 if kind == "group" and group_key and raw_teacher:
                     rendered_people.append(
-                        _teacher_html(display, raw_teacher, group_key, day)
+                        render_teacher(display, raw_teacher, group_key, day)
                     )
                 else:
                     rendered_people.append(escape(display))
