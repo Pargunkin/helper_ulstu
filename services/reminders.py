@@ -45,13 +45,13 @@ WIZARD = {
 
 class ReminderHTML(HtmlDecoration):
     def custom_emoji(self, value, custom_emoji_id):
-        return f"<tg-emoji emoji-id='{custom_emoji_id}'>{value}</tg-emoji>"
+        return t.CUSTOM_EMOJI.format(emoji_id=custom_emoji_id, value=value)
 
     def link(self, value, link):
-        return f'<a href="{escape(link)}">{value}</a>'
+        return t.LINK.format(url=escape(link), value=value)
 
     def pre_language(self, value, language):
-        return f'<pre><code class="language-{escape(language)}">{value}</code></pre>'
+        return t.LANGUAGE_BLOCK.format(language=escape(language), value=value)
 
 
 def formatted(body, entities, quoted=False):
@@ -224,8 +224,15 @@ def local(due):
     return datetime.fromtimestamp(due, reputation.SAMARA_TZ)
 
 
+def display_clock(moment):
+    return moment.strftime(t.TIME_SECONDS_FORMAT if moment.second else t.TIME_FORMAT)
+
+
 def when(due):
-    return local(due).strftime("%d.%m.%Y в %H:%M" + (":%S" if due % 60 else ""))
+    moment = local(due)
+    return t.DATE_TIME.format(
+        date=moment.strftime(t.DATE_FORMAT), clock=display_clock(moment)
+    )
 
 
 def personal(uid, key=None):
@@ -358,7 +365,7 @@ def configure(uid, lead, clock, version, event):
 
 
 def calendar_label(day):
-    return f"{day.day} {t.GENITIVE[day.month - 1]}"
+    return t.CALENDAR_LABEL.format(day=day.day, month=t.GENITIVE[day.month - 1])
 
 
 def notification(table, row, now):
@@ -369,14 +376,18 @@ def notification(table, row, now):
     if table == PERSONAL:
         due = local(row["due"])
         offset = due.strftime("%z")
-        zone = f"UTC{offset[0]}{int(offset[1:3])}" + (
-            ":" + offset[3:] if offset[3:] != "00" else ""
+        zone = t.UTC_OFFSET.format(
+            sign=offset[0],
+            hours=int(offset[1:3]),
+            minutes=t.UTC_MINUTES.format(minutes=offset[3:])
+            if offset[3:] != "00"
+            else "",
         )
         return t.NOTICE.format(
             delay=t.DELAY if now.timestamp() - row["due"] >= 60 else "",
             body=formatted(row["body"], row["entities"]),
             date=calendar_label(due),
-            clock=due.strftime("%H:%M:%S" if due.second else "%H:%M"),
+            clock=display_clock(due),
             zone=zone,
         )
     day = holiday_date(row["code"], row["year"])
@@ -384,9 +395,11 @@ def notification(table, row, now):
     return t.HOLIDAY_NOTICE.format(
         name=t.HOLIDAYS[row["code"]][2],
         fact=t.HOLIDAY_FACTS[row["code"]],
-        date=day.strftime("%d.%m.%Y"),
+        date=day.strftime(t.DATE_FORMAT),
         left=t.DAYS_LEFT.format(
-            f"{days} " + ("день" if days == 1 else "дня" if days < 5 else "дней")
+            t.DAY_COUNT.format(
+                count=days, unit=t.DAY_FORMS[0 if days == 1 else 1 if days < 5 else 2]
+            )
         )
         if days
         else t.TODAY,
@@ -823,7 +836,7 @@ def holiday_view(uid, draft, options):
     event = upcoming(uid, draft["lead"], draft["clock"], reputation.now())
     code, year, due = event
     text = t.NEXT.format(
-        t.HOLIDAYS[code][2], holiday_date(code, year).strftime("%d.%m.%Y"), when(due)
+        t.HOLIDAYS[code][2], holiday_date(code, year).strftime(t.DATE_FORMAT), when(due)
     )
     if not enabled:
         text = t.IF_ENABLED.format(text)
@@ -846,32 +859,38 @@ def render(uid, draft, options):
             t.GENITIVE[parts["month"] - 1] if "month" in parts else "",
             str(parts.get("year", "")),
         ]
-        hint = t.CHOSEN.format(" ".join(filter(None, selected))) if parts else ""
+        hint = (
+            t.CHOSEN.format(t.DATE_PART_SEPARATOR.join(filter(None, selected)))
+            if parts
+            else ""
+        )
         return t.DATE.format(t.CALENDAR[screen], hint)
     if screen in ("holiday_time", "summary_time", "time"):
         clock = draft.get("clock")
         if screen == "time":
             options["day"] = draft["day"]
-            clock = when(draft["due"]).split()[-1] if draft.get("due") else None
+            clock = display_clock(local(draft["due"])) if draft.get("due") else None
         options["clock"] = clock
         if screen == "summary_time":
-            from data.reminders.study import SUMMARY_TIME
+            from data.study_reminders.texts import SUMMARY_TIME
 
             text = SUMMARY_TIME
         else:
             text = (
                 t.HOLIDAY_TIME
                 if screen == "holiday_time"
-                else t.TIME.format(draft["day"].strftime("%d.%m.%Y"))
+                else t.TIME.format(draft["day"].strftime(t.DATE_FORMAT))
             )
-        return text + (t.CURRENT.format(clock) if clock else "")
+        return t.TIME_SCREEN.format(
+            prompt=text, current=t.CURRENT.format(clock) if clock else ""
+        )
     if screen == "home":
         items = personal(uid)
         if items:
             item = dict(items[0])
             body = " ".join(item["body"].split())
             item["entities"] = "[]"
-            item["body"] = body[:90] + ("…" if len(body) > 90 else "")
+            item["body"] = body[:90] + (t.ELLIPSIS if len(body) > 90 else "")
             nearest = t.NEAREST.format(detail(item))
         else:
             nearest = t.EMPTY
@@ -882,14 +901,9 @@ def render(uid, draft, options):
         page = draft["page"] = min(max(draft.get("page", 0), 0), pages - 1)
         subset = items[page * PAGE_SIZE : (page + 1) * PAGE_SIZE]
         draft["keys"] = [(r["id"], r["version"]) for r in subset]
-        labels = []
-        for item in subset:
-            label = " ".join(item["body"].split())
-            labels.append(
-                local(item["due"]).strftime("%d.%m %H:%M · ")
-                + label[:26]
-                + ("…" if len(label) > 26 else "")
-            )
+        from services.keyboards.reminders import item_label
+
+        labels = [item_label(local(item["due"]), item["body"]) for item in subset]
         options.update(items=labels, page=page, pages=pages)
         return (
             t.LIST.format(len(items), MAX_ACTIVE, page + 1, pages)
@@ -897,7 +911,7 @@ def render(uid, draft, options):
             else t.EMPTY_LIST
         )
     if screen == "auto":
-        from data.reminders.study import duration
+        from data.study_reminders.texts import duration
 
         p = auto_settings(uid)
         options.update(enabled=p["enabled"], minutes=p["minutes"])
@@ -906,11 +920,12 @@ def render(uid, draft, options):
         return holiday_view(uid, draft, options)
     if screen == "text":
         options["has_text"] = bool(draft.get("body"))
-        return t.TEXT.format(MAX_TEXT) + (
+        previous = (
             t.OLD.format(formatted(draft["body"], draft["entities"], True))
             if options["has_text"]
             else ""
         )
+        return t.TEXT_SCREEN.format(prompt=t.TEXT.format(MAX_TEXT), previous=previous)
     if screen == "preview":
         options["editing"] = bool(draft["version"])
     if screen == "repeat":
@@ -929,6 +944,6 @@ def error_text(error):
         {
             "invalid": MAX_TEXT,
             "limit": MAX_ACTIVE,
-            "date": reputation.now().strftime("%d.%m.%Y"),
+            "date": reputation.now().strftime(t.DATE_FORMAT),
         }.get(error)
     )

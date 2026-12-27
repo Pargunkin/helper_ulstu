@@ -18,10 +18,19 @@ from data.emoji import (
     ICON_TOOLS,
     ICON_UNFAVORITE,
 )
-from data.timetable import BELLS, FAVORITE, GROUPS, OTHER_GROUPS, PAGE_SIZE, SHORT_DAYS, TEACHERS, UNFAVORITE
+from data.timetable import PAGE_SIZE
 from services.reputation import now
 from services.timetable import is_exact_match
 from services.timetable_client import monday
+
+
+GROUPS = "Группы"
+TEACHERS = "Преподавателя"
+BELLS = "Звонки"
+FAVORITE = "Избранная"
+OTHER_GROUPS = "Другие группы"
+UNFAVORITE = "Удалить избранную"
+SHORT_DAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
 
 
 class PairsAction(CallbackData, prefix="pairs"):

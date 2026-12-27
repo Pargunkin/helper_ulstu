@@ -6,7 +6,8 @@ from datetime import date, datetime
 from html import escape
 from itertools import permutations
 
-from data import timetable as texts
+from data.timetable import PAGE_SIZE, TEACHER_PLACEHOLDERS, texts
+from data.bells import texts as bells
 from data.bells.texts import (
     PAIRS,
     favorite_note,
@@ -58,10 +59,7 @@ def teacher_link(display: str, teacher: str, group: str, day: date) -> str:
         "day": day.isoformat(),
         "created": timestamp,
     }
-    return (
-        f"<a href='{BOT_START_URL}tr_{token}'>"
-        f"{escape(display)}</a>"
-    )
+    return texts.TEACHER_LINK.format(url=f"{BOT_START_URL}tr_{token}", display=escape(display))
 
 
 def resolve_teacher_link(token: str) -> dict | None:
@@ -85,9 +83,9 @@ async def bell_status_text(chat_id: int) -> str:
     if not isinstance(favorite, str) or not favorite:
         return status_text(moment)
     label = format_group_name(favorite)
-    note = favorite_note(label) + "\n\n"
+    note = favorite_note(label)
     if day.weekday() == 6:
-        return note + status_text(moment)
+        return bells.GROUP_STATUS.format(note=note, status=status_text(moment))
     days = timetable.snapshot.get("groups", {}).get(favorite)
     lessons = days.get(day.isoformat()) if isinstance(days, dict) else None
     if timetable.failed or not isinstance(lessons, list) or any(
@@ -96,15 +94,16 @@ async def bell_status_text(chat_id: int) -> str:
         or not all(isinstance(field, str) for field in row[1:])
         for row in lessons
     ):
-        return note + group_no_week_text(label)
+        return bells.GROUP_STATUS.format(note=note, status=group_no_week_text(label))
     pair_numbers = {entry[0] for entry in lessons}
     pair_details = group_pair_details(lessons, favorite, day)
-    return note + status_text(
+    status = status_text(
         moment,
         pair_numbers=pair_numbers,
         group_name=label,
         pair_details=pair_details,
     )
+    return bells.GROUP_STATUS.format(note=note, status=status)
 
 
 def format_teacher_name(name: str) -> str:
@@ -131,9 +130,9 @@ def slot_header(number, emoji_id, simulated_start=None):
     _, start, end = PAIRS[number - 1]
     if simulated_start is not None:
         duration = datetime.strptime(end, "%H:%M") - datetime.strptime(start, "%H:%M")
-        start = simulated_start.strftime("%H:%M")
-        end = (simulated_start + duration).strftime("%H:%M")
-    suffix = "ья" if number == 3 else "ая"
+        start = simulated_start.strftime(texts.TIME_FORMAT)
+        end = (simulated_start + duration).strftime(texts.TIME_FORMAT)
+    suffix = texts.SLOT_SUFFIX[number == 3]
     return texts.SLOT.format(number=number, suffix=suffix, start=start, end=end, emoji_id=emoji_id)
 
 
@@ -142,7 +141,7 @@ def render_teacher(
 ) -> str:
     if (
         raw_teacher
-        and raw_teacher not in texts.TEACHER_PLACEHOLDERS
+        and raw_teacher not in TEACHER_PLACEHOLDERS
     ):
         return teacher_link(display, raw_teacher, group_key, day)
     return escape(display)
@@ -173,16 +172,16 @@ def group_pair_details(
             continue
         parts = []
         if formatted_subject:
-            parts.append(f"«<b>{escape(formatted_subject)}</b>»")
+            parts.append(bells.GROUP_SUBJECT.format(subject=escape(formatted_subject)))
         if room_text:
-            parts.append(f"в <b>{escape(room_text)}</b>")
+            parts.append(bells.GROUP_ROOM.format(room=escape(room_text)))
         if teacher_html:
-            parts.append(f"с <b>{teacher_html}</b>")
+            parts.append(bells.GROUP_TEACHER.format(teacher=teacher_html))
         if not parts:
             continue
-        piece = " ".join(parts)
+        piece = bells.GROUP_FIELD_SEPARATOR.join(parts)
         details.setdefault(number, []).append(piece)
-    return {number: "; ".join(parts) for number, parts in details.items()}
+    return {number: bells.GROUP_LESSON_SEPARATOR.join(parts) for number, parts in details.items()}
 
 
 def search(kind: str, query: str) -> list[tuple[str, str]]:
@@ -240,18 +239,16 @@ def is_exact_match(kind: str, query: str, name: str, label: str) -> bool:
 
 def prompt_text(kind: str, other_groups: bool = False) -> str:
     if kind == "group":
-        if other_groups:
-            return f"{texts.GROUPS_TITLE}\n\n{texts.GROUP_PROMPT}"
-        return f"{texts.GROUPS_TITLE}\n\n{texts.GROUP_PROMPT}\n\n{texts.GROUP_FAVORITE_HINT}"
-    return f"{texts.TEACHERS_TITLE}\n\n{texts.TEACHER_PROMPT}"
+        return texts.GROUP_SEARCH if other_groups else texts.GROUP_SEARCH_WITH_FAVORITE
+    return texts.TEACHER_SEARCH
 
 
 def results_text(kind: str, query: str, page: int, count: int) -> str:
     header = texts.SEARCH_TITLE.format(query=escape(query))
     prompt = texts.GROUP_PROMPT if kind == "group" else texts.TEACHER_PROMPT
-    pages = (count + texts.PAGE_SIZE - 1) // texts.PAGE_SIZE
+    pages = (count + PAGE_SIZE - 1) // PAGE_SIZE
     footer = texts.RESULTS.format(page=page + 1, pages=pages)
-    return f"{header}\n\n{prompt}\n\n{footer}"
+    return texts.SEARCH_RESULTS.format(header=header, prompt=prompt, footer=footer)
 
 
 def no_match_text(kind: str, query: str) -> str:
@@ -270,17 +267,17 @@ def day_text(
         label = format_group_name(label)
         group_key = group_key or label.replace("–", "-")
     lines = [texts.DAY_HEADER.format(name=escape(label), weekday=texts.WEEKDAYS[day.weekday()],
-                                     date=day.strftime("%d.%m.%Y"))]
+                                     date=day.strftime(texts.DATE_FORMAT))]
     if kind == "group" and (timetable.failed or timetable.snapshot["monday"] != monday(now().date()).isoformat()):
         updated = datetime.fromisoformat(timetable.snapshot["updated"])
-        lines.append(texts.STALE.format(date=updated.strftime("%d.%m.%Y")))
+        lines.append(texts.STALE.format(date=updated.strftime(texts.DATE_FORMAT)))
     lessons = days.get(day.isoformat())
     if not lessons:
         warning = texts.NO_WEEK if lessons is None else texts.NO_LESSONS
         nearest = next((d for d in sorted(days) if d > day.isoformat() and days[d]), None)
         if nearest:
             start = PAIRS[days[nearest][0][0] - 1][1]
-            warning += "\n" + texts.NEAREST.format(date=date.fromisoformat(nearest).strftime("%d.%m"), time=start)
+            warning += texts.LINE_SEPARATOR + texts.NEAREST.format(date=date.fromisoformat(nearest).strftime(texts.SHORT_DATE_FORMAT), time=start)
         lines.append(warning)
     slots = {}
     for number, subject, teacher, room, group in lessons or ():
@@ -307,14 +304,14 @@ def day_text(
                 else:
                     rendered_people.append(escape(display))
             section.append(
-                " • ".join(
+                texts.FIELD_SEPARATOR.join(
                     part
                     for part in (
                         escape(room),
-                        ", ".join(rendered_people),
+                        texts.PEOPLE_SEPARATOR.join(rendered_people),
                     )
                     if part
                 )
             )
-        lines.append("\n".join(section))
-    return "\n\n".join(lines)
+        lines.append(texts.LINE_SEPARATOR.join(section))
+    return texts.SECTION_SEPARATOR.join(lines)

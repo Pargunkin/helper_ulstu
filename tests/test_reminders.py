@@ -35,6 +35,8 @@ with (
     from handlers.logic import reminders as ui
     from data import emoji
     from data.reminders import texts as t
+    from services.keyboards.reminders import BACK, AUTO_INTERVALS
+    from services.keyboards.study_reminders import INTERVALS
 
 
 class RemindersTest(unittest.IsolatedAsyncioTestCase):
@@ -293,14 +295,14 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(last), 2)
             if error:
                 self.assertEqual(len(rows), 1)
-                self.assertEqual(last[0].text, t.BACK[screen])
+                self.assertEqual(last[0].text, BACK[screen])
                 self.assertTrue(
                     sent.call_args.args[1].startswith(
                         "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> "
                     )
                 )
             elif back:
-                self.assertEqual(last[0].text, t.BACK[back])
+                self.assertEqual(last[0].text, BACK[back])
                 self.assertEqual(
                     last[0].icon_custom_emoji_id,
                     emoji.ICON_REMINDERS if back == "home" else None,
@@ -541,9 +543,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             s.remember(1, draft)
         opts = {}
         self.text = s.render(1, draft, opts)
-        from data.reminders.study import BACK
-
-        back = (t.BACK | BACK)[draft["history"][-1]] if draft["history"] else None
+        back = BACK[draft["history"][-1]] if draft["history"] else None
         self.rows = keyboards.get_reminders_keyboard(
             draft["screen"], "a" * 16, back=back, **opts
         ).inline_keyboard
@@ -1185,7 +1185,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(d["day"].isoformat(), "2028-02-29")
 
     def test_independent_study_layout(self):
-        from data.reminders.study import duration
+        from data.study_reminders.texts import duration
 
         self.snapshot({})
         d = ui.home()
@@ -1234,7 +1234,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                     for b in row
                     if b.icon_custom_emoji_id == emoji.ICON_CURRENT_FLOOR
                 ],
-                [expected] if n in study.t.INTERVALS else [],
+                [expected] if n in INTERVALS else [],
             )
         self.step(d, "s_toggle")
         self.step(d, "back")
@@ -1749,7 +1749,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                 self.labels(),
                 [
                     ["Сохранить", "Назад к карточке"],
-                    [t.BACK[previous], "Назад в инструменты"],
+                    [BACK[previous], "Назад в инструменты"],
                 ],
             )
             self.assertIsNone(s.load_draft(1))
@@ -1926,7 +1926,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                     for b in row
                     if b.icon_custom_emoji_id == emoji.ICON_CURRENT_FLOOR
                 ],
-                [study.t.duration(minutes)] if minutes in t.AUTO_INTERVALS else [],
+                [study.t.duration(minutes)] if minutes in AUTO_INTERVALS else [],
             )
         self.assertEqual(self.step(d, "enable"), "auto_enabled")
         self.step(d, "auto30")
@@ -2314,6 +2314,30 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(s.load_draft(1)["body"], "Звонок")
         self.tick(3600)
         self.assertEqual(ui.act(1, d, "hour9"), "past")
+
+    def test_template_personal_and_buttons(self):
+        item = dict(due=self.due, period=0, body="A&B", entities="[]")
+        original = keyboards.get_reminders_keyboard("repeat", "test")
+        with (
+            patch.dict(t.PERIODS, {0: "Разово"}),
+            patch.object(t, "DATE_TIME", "<i>{clock}</i>"),
+            patch.object(t, "DETAIL", "{1} {0} {2}"),
+        ):
+            clock = s.display_clock(s.local(self.due))
+            self.assertEqual(s.detail(item), f"Разово <i>{clock}</i> A&amp;B")
+            self.assertEqual(keyboards.get_reminders_keyboard("repeat", "test"), original)
+
+    def test_template_study_alerts(self):
+        with (
+            patch("data.timetable.texts.SLOT", "<b>{number}</b>"),
+            patch.object(study.t, "ENTRY", "{details} / <b>{subject}</b>"),
+            patch.object(study.t, "DETAIL_FIELDS", {"group": "<i>{value}</i>"}),
+        ):
+            for kind in ("pairs", "summary"):
+                message = study.render_alert(
+                    kind, "ПИбд-12", self.now.date(), [[1, "A&B", "", "101", ""]]
+                )
+                self.assertIn("<b>1</b>\n<i>ПИбд–12</i> / <b>A&amp;B</b>", message)
 
     def test_holiday_descriptions(self):
         self.assertEqual(set(t.HOLIDAY_FACTS), set(t.HOLIDAYS))

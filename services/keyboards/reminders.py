@@ -7,14 +7,83 @@ from data.emoji import (
     ICON_PREV,
     ICON_NEXT,
     ICON_SCHEDULE,
+    ICON_GROUPS,
 )
-from data.reminders.texts import MONTHS
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from data.emoji import ICON_REMINDERS, ICON_TOOLS
-from data.reminders.texts import BACK, RETRY
-from data.reminders.study import BACK_ICONS
-from data.reminders.texts import LEADS, PERIODS
+
+PERIODS = {0: "Один раз", 1: "Ежедневно", 7: "Еженедельно", 14: "Раз в две недели"}
+LEADS = {0: "В день праздника", 1: "За 1 день", 3: "За 3 дня", 7: "За 7 дней"}
+MONTHS = (
+    "Январь",
+    "Февраль",
+    "Март",
+    "Апрель",
+    "Май",
+    "Июнь",
+    "Июль",
+    "Август",
+    "Сентябрь",
+    "Октябрь",
+    "Ноябрь",
+    "Декабрь",
+)
+BACK = {
+    "home": "Назад в напоминалки",
+    "list": "Назад в список",
+    "card": "Назад в карточку",
+    "text": "Назад к тексту",
+    "date": "Назад к дате",
+    "year": "Назад к году",
+    "month": "Назад к месяцу",
+    "day": "Назад к числу",
+    "time": "Назад ко времени",
+    "repeat": "Назад к повтору",
+    "holidays": "Назад в праздники",
+    "study": "Назад к учебным",
+    "groups": "Назад к группе",
+    "summary": "Назад к расписанию",
+}
+RETRY = {
+    "date": "Назад к дате",
+    "year": "Назад к дате",
+    "month": "Назад к дате",
+    "day": "Назад к дате",
+    "holiday_time": "Назад ко времени",
+    "summary_time": "Назад ко времени",
+    "auto": "Назад к автоудалению",
+    "preview": "Назад к проверке",
+    "pairs": "Назад к парам",
+    "results": "Назад в поиск",
+}
+BACK_ICONS = {BACK["study"]: ICON_SCHEDULE, BACK["groups"]: ICON_GROUPS}
+
+AUTO_INTERVALS = {
+    5: "5 минут",
+    15: "15 минут",
+    30: "30 минут",
+    60: "1 час",
+    120: "2 часа",
+    360: "6 часов",
+    720: "12 часов",
+    1440: "24 часа",
+}
+
+
+def item_label(moment, body):
+    label = " ".join(body.split())
+    return (
+        moment.strftime("%d.%m %H:%M · ")
+        + label[:26]
+        + ("…" if len(label) > 26 else "")
+    )
+
+
+def back_label(screen, history, error):
+    if error:
+        return RETRY.get(screen) or BACK.get(screen, "Назад")
+    return BACK[history[-1]] if history else None
 
 
 def get_reminders_keyboard(
@@ -85,13 +154,10 @@ def get_reminders_keyboard(
     elif screen in ("holidays", "auto"):
         row(("Выключить", "disable") if enabled else ("Включить", "enable"))
         if screen == "auto":
-            from data.reminders.study import duration
-            from data.reminders.texts import AUTO_INTERVALS
-
             grid(
                 [
-                    (duration(n), f"auto{n}", marker(minutes == n))
-                    for n in AUTO_INTERVALS
+                    (label, f"auto{n}", marker(minutes == n))
+                    for n, label in AUTO_INTERVALS.items()
                 ],
                 2,
             )
