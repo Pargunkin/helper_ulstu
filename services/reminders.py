@@ -875,9 +875,7 @@ def render(uid, draft, options):
             nearest = t.NEAREST.format(detail(item))
         else:
             nearest = t.EMPTY
-        return t.HOME.format(
-            nearest, t.OFF if settings(uid)["status"] == "off" else t.ON
-        )
+        return t.HOME.format(nearest)
     if screen == "list":
         items = personal(uid)
         pages = max(1, (len(items) + PAGE_SIZE - 1) // PAGE_SIZE)
