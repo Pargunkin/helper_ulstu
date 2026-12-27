@@ -52,11 +52,11 @@ def get_reminders_keyboard(
         return ICON_CURRENT_FLOOR if selected else None
 
     if error:
-        if back and back != BACK["home"]:
-            row((back, "retry", BACK_ICONS.get(back)))
-    elif screen == "home":
+        screen = "error"
+    if screen == "home":
         if pending:
             row(("Добавить", "add"), ("Черновик", "resume"))
+            row(("Удалить черновик", "drop", ICON_DELETE))
         else:
             row(("Добавить", "add"))
         row(
@@ -64,16 +64,14 @@ def get_reminders_keyboard(
             ("Учебные", "study", ICON_SCHEDULE),
             ("Праздники", "holidays"),
         )
-        if pending:
-            row(("Удалить черновик", "drop", ICON_DELETE))
     elif screen == "list":
         for i, label in enumerate(items):
             row((label, f"item{i}"))
         arrows = []
         if page:
-            arrows.append(("‹ Раньше", "prev"))
+            arrows.append(("Назад", "prev", ICON_PREV))
         if page + 1 < pages:
-            arrows.append(("Позже ›", "next"))
+            arrows.append(("Далее", "next", ICON_NEXT))
         if arrows:
             row(*arrows)
         row(("Добавить", "add"))
@@ -90,7 +88,7 @@ def get_reminders_keyboard(
             row(("Выключить", "disable"))
         else:
             row(("Включить", "enable"))
-    elif study is not None:
+    elif study is not None and not error:
         from services.keyboards.study_reminders import study_rows
 
         study_rows(screen, study, row, grid, marker)
@@ -156,17 +154,18 @@ def get_reminders_keyboard(
             for n, label in PERIODS.items():
                 row((label, f"period{n}"))
         elif screen == "preview":
-            row((BACK["repeat"], "back"), ("Сохранить напоминание", "save"))
+            row(("Сохранить напоминание", "save"))
+            back = BACK["repeat"]
 
     tools = InlineKeyboardButton(
         text="Назад в инструменты",
         callback_data="menu_tools",
         icon_custom_emoji_id=ICON_TOOLS,
     )
-    if screen != "home" or error:
-        if not error and back and back != BACK["home"] and screen != "preview":
-            row((back, "back", BACK_ICONS.get(back)))
-        row((BACK["home"], "root", ICON_REMINDERS))
+    if screen != "home":
+        label = back or BACK["home"]
+        icon = ICON_REMINDERS if label == BACK["home"] else BACK_ICONS.get(label)
+        row((label, "retry" if error else "back", icon))
         rows[-1].append(tools)
     else:
         rows.append([tools])
@@ -191,8 +190,6 @@ def get_notification_keyboard(action, token=None, confirm=None):
         )
     if token:
         right = button("Отключить", f"rem:ask:{token}")
-    elif action == "deadlines":
-        right = button("К дедлайнам", "rem:tasks:open")
     else:
         right = button("К напоминалкам", "tool_reminders", ICON_REMINDERS)
     read = get_read_button().inline_keyboard[0][0]

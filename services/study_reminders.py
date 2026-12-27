@@ -22,7 +22,6 @@ DEFAULTS = dict(
     group="",
     pairs=False,
     summary=False,
-    deadlines=True,
     empty=False,
     lead=15,
     clock="07:30",
@@ -45,57 +44,6 @@ def groups():
 
 def matches(query):
     return search("group", query) if groups() else []
-
-
-def deadlines(uid):
-    return (
-        storage._get_connection()
-        .execute(
-            "SELECT * FROM study_deadlines WHERE user_id=? AND due>? ORDER BY due,id LIMIT 50",
-            (uid, int(reputation.now().timestamp())),
-        )
-        .fetchall()
-    )
-
-
-def task_text(item):
-    return t.DETAIL.format(
-        escape(" • ".join(filter(None, (item["title"], item["subject"])))),
-        s.when(item["due"]),
-        s.when(item["due"] - item["lead"] * 60),
-    )
-
-
-def save_task(uid, draft):
-    with s.transaction() as db:
-        if draft["due"] - draft["lead"] * 60 <= reputation.now().timestamp():
-            return "early"
-        if len(deadlines(uid)) >= 50:
-            return "full"
-        if not db.execute(
-            "INSERT OR IGNORE INTO study_deadlines VALUES(?,?,?,?,?,?)",
-            (
-                uid,
-                draft["key"],
-                draft["title"],
-                draft["subject"],
-                draft["due"],
-                draft["lead"],
-            ),
-        ).rowcount:
-            return "stale"
-        s.discard(db, uid, draft["key"])
-        rebuild(db, uid, settings(uid))
-        return "task"
-
-
-def delete_task(uid, key):
-    with s.transaction() as db:
-        removed = db.execute(
-            "DELETE FROM study_deadlines WHERE user_id=? AND id=?", (uid, key)
-        )
-        rebuild(db, uid, settings(uid))
-        return "removed" if removed.rowcount else "stale"
 
 
 def change(uid, **updates):
@@ -133,7 +81,7 @@ def slots(rows):
         yield n, "\n".join(lesson(item) for item in items)
 
 
-def summary(uid, day, rows, due):
+def summary(day, rows, due):
     lines = []
     for n, text in slots(rows):
         if s.timestamp(date.fromisoformat(day), PAIRS[n - 1][2]) <= due:
@@ -141,15 +89,6 @@ def summary(uid, day, rows, due):
         lines.append(text)
     if not lines:
         lines.append(t.FINISHED if rows else t.NO_PAIRS)
-    tasks = [r for r in deadlines(uid) if s.local(r["due"]).date().isoformat() == day]
-    if tasks:
-        lines.append(t.TASKS)
-        for task in tasks:
-            lines.append(
-                s.when(task["due"]).split()[-1]
-                + " • "
-                + escape(" • ".join(filter(None, (task["title"], task["subject"]))))
-            )
     return "\n\n".join(lines)
 
 
@@ -189,32 +128,12 @@ def rebuild(db, uid, prefs):
     stamp = int(now.timestamp())
     group = prefs["group"]
     schedule = groups().get(group) or {}
-    db.execute(
-        "DELETE FROM study_deadlines WHERE user_id=? AND due<=?", (uid, stamp - 60)
-    )
     wanted = set()
 
     def plan(key, kind, body, due, expires):
         wanted.add(key)
         enqueue(db, uid, key, kind, body, due, expires)
 
-    if group and prefs["deadlines"]:
-        for item in db.execute(
-            "SELECT * FROM study_deadlines WHERE user_id=? AND (due>? OR (lead=0 AND due>?))",
-            (uid, stamp, stamp - 60),
-        ):
-            due = item["due"] - item["lead"] * 60
-            plan(
-                "task:" + item["id"],
-                "deadlines",
-                texts.ICON
-                + "<b>"
-                + t.KINDS["deadlines"]
-                + "</b>\n\n"
-                + task_text(item),
-                due,
-                max(item["due"], due + 60),
-            )
     if group:
         for offset in range(3):
             day = now.date() + timedelta(days=offset)
@@ -240,7 +159,7 @@ def rebuild(db, uid, prefs):
                     "summary:" + key,
                     "summary",
                     t.ALERT.format(
-                        t.KINDS["summary"], heading, summary(uid, key, rows, due)
+                        t.KINDS["summary"], heading, summary(key, rows, due)
                     ),
                     due,
                     min(due + 3600, s.timestamp(day + timedelta(days=1), "00:00")),
@@ -314,40 +233,20 @@ def view(uid, draft, options):
             draft["favorite"] = fav
             opts["favorite"] = format_group_name(fav)
         return t.GROUP_PROMPT
-    if screen in ("results", "subject", "deadlines"):
-        if screen == "results":
-            entries = matches(draft["query"])
-        elif screen == "subject":
-            subjects = sorted(
-                {
-                    format_subject(item[1])
-                    for day in groups().get(p["group"], {}).values()
-                    for item in day
-                    if item[1]
-                }
-            )
-            entries = [(v, v) for v in subjects]
-        else:
-            entries = [
-                (task["id"], s.when(task["due"]) + " • " + task["title"][:24])
-                for task in deadlines(uid)
-            ]
+    if screen == "results":
+        entries = matches(draft["query"])
         pages = max(1, (len(entries) + 5) // 6)
         page = draft["study_page"] = max(0, min(pages - 1, draft.get("study_page", 0)))
         visible = entries[page * 6 : page * 6 + 6]
         draft["choices"] = [entry[0] for entry in visible]
         opts.update(items=[entry[1][:60] for entry in visible], page=page, pages=pages)
-        if screen == "results":
-            return t.RESULTS.format(page + 1, pages)
-        if screen == "subject":
-            return t.SUBJECT
+        return t.RESULTS.format(page + 1, pages)
     if screen in t.KINDS:
         content = {
             "pairs": t.PAIRS.format(t.duration(p["lead"], accusative=True)),
             "summary": t.SUMMARY.format(
                 p["clock"], "придёт" if p["empty"] else "не придёт"
             ),
-            "deadlines": t.DEADLINES,
         }
         text = (
             texts.ICON
@@ -359,17 +258,4 @@ def view(uid, draft, options):
             + content[screen]
         )
         return text
-    if screen == "deadline_title":
-        return t.DEADLINE_TITLE
-    if screen == "deadline_lead":
-        return t.LEAD
-    if screen == "deadline_preview":
-        return t.TITLE + "\n\n" + task_text(draft)
-    if screen in ("task", "remove_task"):
-        return (
-            t.TITLE
-            + "\n\n"
-            + task_text(draft["task"])
-            + ("\n\n" + t.DELETE if screen == "remove_task" else "")
-        )
     raise ValueError("Invalid study screen")

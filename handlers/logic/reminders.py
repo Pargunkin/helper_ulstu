@@ -199,14 +199,7 @@ def input_value(draft, value, uid=None, entities=None):
             if due <= reputation.now().timestamp():
                 return "past"
             draft["due"] = due
-            go(
-                draft,
-                "deadline_lead"
-                if draft.get("deadline")
-                else "preview"
-                if draft["version"]
-                else "repeat",
-            )
+            go(draft, "preview" if draft["version"] else "repeat")
     else:
         from handlers.logic.study_reminders import receive_value
 
@@ -215,9 +208,9 @@ def input_value(draft, value, uid=None, entities=None):
 
 def require_group(uid, draft):
     if (
-        draft.get("deadline")
-        or draft["screen"] in (*labels.KINDS, "summary_time", "task", "remove_task")
-    ) and not study.settings(uid)["group"]:
+        draft["screen"] in (*labels.KINDS, "summary_time")
+        and not study.settings(uid)["group"]
+    ):
         reset(draft)
         go(draft, "study")
         return True
@@ -225,9 +218,6 @@ def require_group(uid, draft):
 
 
 def act(uid, draft, action):
-    if action == "root":
-        reset(draft)
-        return
     if require_group(uid, draft):
         return "group"
     if action == "retry":
@@ -247,29 +237,17 @@ def act(uid, draft, action):
         return
     if action.startswith("edit_") and service.load_draft(uid):
         return "draft"
-    if action == "s_new" and not study.settings(uid)["group"]:
-        return "group"
-    if action in ("add", "s_new"):
-        if action == "add" and len(service.personal(uid)) >= service.MAX_ACTIVE:
+    if action == "add":
+        if len(service.personal(uid)) >= service.MAX_ACTIVE:
             return "limit"
         with service.transaction() as db:
             saved = service.load_draft(uid)
             if saved:
                 service.discard(db, uid, saved["key"])
-        for key in (
-            "body",
-            "day",
-            "parts",
-            "date_path",
-            "due",
-            "deadline",
-            "entities",
-            "year_page",
-            "number",
-            "title",
-            "subject",
-        ):
-            draft.pop(key, None)
+        reset(draft)
+        draft.update(key=token_hex(12), version=0, period=0)
+        go(draft, "text")
+        return
     if action == "keep":
         go(draft, "preview" if draft["version"] else "date")
         return
@@ -292,10 +270,7 @@ def act(uid, draft, action):
         return choose(uid, draft, action)
     if action == "back":
         return back(uid, draft)
-    if action == "add":
-        draft.update(key=token_hex(12), version=0, period=0)
-        go(draft, "text")
-    elif action in ("list", "delete", "holiday_time"):
+    if action in ("list", "delete", "holiday_time"):
         go(draft, action)
     elif action in ("next", "prev"):
         draft["page"] += 1 if action == "next" else -1
@@ -356,13 +331,30 @@ def act(uid, draft, action):
         return apply_holiday(uid, draft, action)
 
 
-async def show(message, state, draft, result=None, edit=False, manual=False):
+def within_function(previous, screen, action):
+    if previous == screen:
+        return True
+    if previous in service.WIZARD and screen in service.WIZARD:
+        return True
+    return action != "back" and (previous, screen) in {
+        ("holiday_time", "holidays"),
+        ("summary_time", "summary"),
+    }
+
+
+async def show(
+    message, state, draft, result=None, previous=None, manual=False, action=None
+):
     service.wake()
+    was_error = draft.pop("on_error", False)
     if result != "db" and draft["screen"] in service.WIZARD:
         service.remember(message.chat.id, draft)
     options = {}
     error = result in t.ERRORS or result in labels.ERRORS
     screen = draft["screen"]
+    edit = not error and not was_error and within_function(previous, screen, action)
+    if error:
+        draft["on_error"] = True
     navigation = t.BACK | labels.BACK
     if error:
         text = t.ERROR.format(
@@ -373,9 +365,7 @@ async def show(message, state, draft, result=None, edit=False, manual=False):
         text = service.render(message.chat.id, draft, options)
         back_label = navigation[draft["history"][-1]] if draft["history"] else None
         if result and result != "saved":
-            text = (
-                t.OK + (labels.CONFIRM.get(result) or t.CONFIRM[result]) + "\n\n" + text
-            )
+            text = t.OK + t.CONFIRM[result] + "\n\n" + text
     token = token_hex(8)
     keyboard = get_reminders_keyboard(
         draft["screen"],
@@ -437,14 +427,6 @@ async def process(callback: types.CallbackQuery, state: FSMContext):
     if callback.message.chat.id != uid:
         await safe_answer(callback, t.STALE)
         return
-    if callback.data == "rem:tasks:open":
-        draft = home()
-        go(draft, "study")
-        if study.settings(uid)["group"]:
-            go(draft, "deadlines")
-        await show(callback.message, state, draft)
-        await safe_answer(callback)
-        return
     if callback.data.startswith(("rem:ask:", "rem:stop:", "rem:leave:")):
         _, action, token = callback.data.split(":", 2)
         controls = service.notification_action(
@@ -482,26 +464,10 @@ async def process(callback: types.CallbackQuery, state: FSMContext):
         if action != "save":
             raise
         result = "db"
-    screen = draft["screen"]
-    edit = (
-        action in ("drop", "retry")
-        or previous in t.CALENDAR
-        and screen in (*t.CALENDAR, "time")
-        or screen in t.CALENDAR
-        and previous == "time"
-    )
-    if screen in (
-        "holidays",
-        "holiday_time",
-        "study",
-        "summary",
-        "pairs",
-        "deadlines",
-        "summary_time",
-    ):
-        edit = action not in ("s_pairs", "s_summary", "s_deadlines")
     try:
-        await show(callback.message, state, draft, result, edit=edit)
+        await show(
+            callback.message, state, draft, result, previous=previous, action=action
+        )
     finally:
         if result == "saved":
             await callback.answer(t.SAVED, show_alert=True)
@@ -518,13 +484,5 @@ async def receive(message: types.Message, state: FSMContext):
     result = input_value(
         draft, message.text or "", message.from_user.id, message.entities
     )
-    await show(
-        message,
-        state,
-        draft,
-        result,
-        edit=previous in t.CALENDAR
-        or draft["screen"] in ("holidays", "summary", "pairs"),
-        manual=True,
-    )
     await safe_delete(message)
+    await show(message, state, draft, result, previous=previous, manual=True)
