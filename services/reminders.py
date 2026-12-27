@@ -100,7 +100,7 @@ def load_draft(uid):
     )
     if row:
         draft = json.loads(row[0])
-        if draft.get("deadline"):
+        if draft.get("deadline") or draft.get("version") or not draft.get("body"):
             return None
         if "parts" not in draft:
             draft["parts"] = {k: draft[k] for k in ("year", "month") if k in draft}
@@ -110,6 +110,8 @@ def load_draft(uid):
 
 
 def remember(uid, draft):
+    if draft.get("version") or not draft.get("body"):
+        return
     payload = {
         k: v for k, v in draft.items() if k not in ("allowed", "keys", "choices")
     }
@@ -121,8 +123,24 @@ def remember(uid, draft):
         )
 
 
+def start_wizard(uid, key=None, version=0):
+    with transaction() as db:
+        if version:
+            item = personal(uid, key)
+            if not item or item["version"] != version or item["status"] != "active":
+                return "stale"
+        elif len(personal(uid)) >= MAX_ACTIVE:
+            return "limit"
+        db.execute(
+            "DELETE FROM reminder_drafts WHERE user_id=? AND COALESCE(json_extract(payload,'$.deadline'),0)=0",
+            (uid,),
+        )
+
+
 def discard(db, uid, key):
-    db.execute("DELETE FROM reminder_drafts WHERE user_id=? AND id=?", (uid, key))
+    return db.execute(
+        "DELETE FROM reminder_drafts WHERE user_id=? AND id=?", (uid, key)
+    ).rowcount
 
 
 @contextmanager
@@ -226,7 +244,8 @@ def save(uid, key, body, due, period, version=0, entities="[]"):
             )
         if changed.rowcount:
             revoke(db, uid, "personal", key)
-            discard(db, uid, key)
+            if not version:
+                discard(db, uid, key)
             return "saved"
         return "stale"
 
@@ -732,7 +751,9 @@ def render(uid, draft, options):
             )
         options.update(items=labels, page=page, pages=pages)
         return (
-            t.LIST.format(len(items), MAX_ACTIVE, page + 1, pages) if items else t.EMPTY
+            t.LIST.format(len(items), MAX_ACTIVE, page + 1, pages)
+            if items
+            else t.EMPTY_LIST
         )
     if screen == "holidays":
         return holiday_view(uid, draft, options)
@@ -743,6 +764,8 @@ def render(uid, draft, options):
             if options["has_text"]
             else ""
         )
+    if screen == "preview":
+        options["editing"] = bool(draft["version"])
     if screen == "repeat":
         return t.REPEAT.format(when(draft["due"]))
     if screen not in ("card", "delete", "preview"):

@@ -10,6 +10,7 @@ from datetime import timedelta
 from secrets import token_hex
 
 from aiogram import F, Router, types
+from aiogram.filters import Command, CommandObject
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
@@ -64,9 +65,6 @@ def open_card(uid, draft, key, version):
 
 def back(uid, draft):
     target = draft["history"][-1]
-    if draft["screen"] == "preview" and target != "repeat":
-        draft["screen"] = "repeat"
-        return
     if target in t.CALENDAR:
         path = draft.get("date_path", [])
         if path:
@@ -93,6 +91,12 @@ def apply_holiday(uid, draft, action):
     if not action.startswith("lead"):
         draft["lead"] = current["lead"]
     enabled = action == "enable" or (action != "disable" and current["status"] != "off")
+    if (draft["lead"], draft["clock"], enabled) == (
+        current["lead"],
+        current["clock"],
+        current["status"] != "off",
+    ):
+        return
     event = (
         service.upcoming(uid, draft["lead"], draft["clock"], reputation.now())
         if enabled
@@ -105,7 +109,9 @@ def apply_holiday(uid, draft, action):
     draft.update(
         lead=current["lead"], clock=current["clock"], version=current["version"]
     )
-    return None if saved else "stale"
+    if not saved:
+        return "stale"
+    return {"enable": "enabled", "disable": "disabled"}.get(action, "settings")
 
 
 def calendar_step(draft, screen):
@@ -192,8 +198,11 @@ def input_value(draft, value, uid=None, entities=None):
             draft["history"] = draft["history"][:-1]
             return apply_holiday(uid, draft, "clock")
         elif screen == "summary_time":
+            if study.settings(uid)["clock"] == value:
+                return back(uid, draft)
             study.change(uid, clock=value)
-            return back(uid, draft)
+            back(uid, draft)
+            return "settings"
         else:
             due = service.timestamp(draft["day"], value)
             if due <= reputation.now().timestamp():
@@ -233,17 +242,20 @@ def act(uid, draft, action):
         return
     if action == "drop":
         with service.transaction() as db:
-            service.discard(db, uid, draft["drop_key"])
+            removed = service.discard(db, uid, draft["drop_key"])
+        return "dropped" if removed else None
+    if action == "leave_preview":
+        if draft["version"]:
+            return open_card(uid, draft, draft["key"], draft["version"])
+        reset(draft)
         return
-    if action.startswith("edit_") and service.load_draft(uid):
-        return "draft"
-    if action == "add":
-        if len(service.personal(uid)) >= service.MAX_ACTIVE:
-            return "limit"
-        with service.transaction() as db:
-            saved = service.load_draft(uid)
-            if saved:
-                service.discard(db, uid, saved["key"])
+    if action == "add" or action.startswith("edit_"):
+        error = service.start_wizard(uid, draft.get("key"), draft.get("version", 0))
+        if error:
+            return error
+        if action != "add":
+            go(draft, action[5:])
+            return
         reset(draft)
         draft.update(key=token_hex(12), version=0, period=0)
         go(draft, "text")
@@ -276,8 +288,6 @@ def act(uid, draft, action):
         draft["page"] += 1 if action == "next" else -1
     elif action.startswith("item"):
         return open_card(uid, draft, *draft["keys"][int(action[4:])])
-    elif action.startswith("edit_"):
-        go(draft, action[5:])
     elif action in ("today", "tomorrow"):
         day = reputation.now().date() + timedelta(days=int(action == "tomorrow"))
         return input_value(draft, day.strftime("%d.%m.%Y"))
@@ -334,7 +344,7 @@ def act(uid, draft, action):
 def within_function(previous, screen, action):
     if previous == screen:
         return True
-    if previous in service.WIZARD and screen in service.WIZARD:
+    if previous in t.CALENDAR and screen in t.CALENDAR:
         return True
     return action != "back" and (previous, screen) in {
         ("holiday_time", "holidays"),
@@ -347,8 +357,16 @@ async def show(
 ):
     service.wake()
     was_error = draft.pop("on_error", False)
-    if result != "db" and draft["screen"] in service.WIZARD:
-        service.remember(message.chat.id, draft)
+    if (
+        result != "db"
+        and draft["screen"] in service.WIZARD
+        and not draft.get("version")
+        and draft.get("body")
+    ):
+        try:
+            service.remember(message.chat.id, draft)
+        except sqlite3.Error:
+            result = "db"
     options = {}
     error = result in t.ERRORS or result in labels.ERRORS
     screen = draft["screen"]
@@ -364,8 +382,6 @@ async def show(
     else:
         text = service.render(message.chat.id, draft, options)
         back_label = navigation[draft["history"][-1]] if draft["history"] else None
-        if result and result != "saved":
-            text = t.OK + t.CONFIRM[result] + "\n\n" + text
     token = token_hex(8)
     keyboard = get_reminders_keyboard(
         draft["screen"],
@@ -421,21 +437,41 @@ async def start(callback: types.CallbackQuery, state: FSMContext):
     await safe_answer(callback)
 
 
+async def answer_action(callback, result):
+    if result in t.ALERTS:
+        await callback.answer(t.ALERTS[result], show_alert=True)
+    else:
+        await safe_answer(callback)
+
+
 @router.callback_query(F.message.chat.type == "private", F.data.startswith("rem:"))
 async def process(callback: types.CallbackQuery, state: FSMContext):
     uid = callback.from_user.id
     if callback.message.chat.id != uid:
         await safe_answer(callback, t.STALE)
         return
+    if callback.data == "rem:demo":
+        await safe_answer(
+            callback,
+            labels.DEMO_NOTICE
+            if reputation.is_admin_username(callback.from_user.username)
+            else t.STALE,
+        )
+        return
     if callback.data.startswith(("rem:ask:", "rem:stop:", "rem:leave:")):
         _, action, token = callback.data.split(":", 2)
-        controls = service.notification_action(
-            uid, callback.message.message_id, action, token
-        )
+        try:
+            controls = service.notification_action(
+                uid, callback.message.message_id, action, token
+            )
+        except sqlite3.Error:
+            await show(callback.message, state, home(), "db")
+            await safe_answer(callback)
+            return
         if not controls:
             await safe_answer(callback, t.STALE)
             return
-        await safe_answer(callback, t.STOPPED if action == "stop" else None)
+        await answer_action(callback, action)
         try:
             await callback.message.edit_reply_markup(
                 reply_markup=get_notification_keyboard(*controls)
@@ -461,18 +497,31 @@ async def process(callback: types.CallbackQuery, state: FSMContext):
     try:
         result = act(callback.from_user.id, draft, action)
     except sqlite3.Error:
-        if action != "save":
-            raise
+        draft = await state.get_data()
         result = "db"
     try:
         await show(
             callback.message, state, draft, result, previous=previous, action=action
         )
     finally:
-        if result == "saved":
-            await callback.answer(t.SAVED, show_alert=True)
-        else:
-            await safe_answer(callback)
+        await answer_action(callback, result)
+
+
+@router.message(Command("test_reminders"), F.chat.type == "private")
+async def preview_notification(message: types.Message, command: CommandObject):
+    if (
+        not message.from_user
+        or message.from_user.id != message.chat.id
+        or not reputation.is_admin_username(message.from_user.username)
+    ):
+        return
+    kind = {"pairs": "pairs", "schedule": "summary"}.get((command.args or "").strip())
+    if kind:
+        await message.answer(
+            study.preview_alert(kind),
+            reply_markup=get_notification_keyboard(kind, demo=True),
+            disable_web_page_preview=True,
+        )
 
 
 @router.message(Reminders.active, F.chat.type == "private", ~F.text.startswith("/"))
@@ -481,8 +530,12 @@ async def receive(message: types.Message, state: FSMContext):
     if not draft.get("screen") or message.chat.id != message.from_user.id:
         return
     previous = draft["screen"]
-    result = input_value(
-        draft, message.text or "", message.from_user.id, message.entities
-    )
+    try:
+        result = input_value(
+            draft, message.text or "", message.from_user.id, message.entities
+        )
+    except sqlite3.Error:
+        draft = await state.get_data()
+        result = "db"
     await safe_delete(message)
     await show(message, state, draft, result, previous=previous, manual=True)

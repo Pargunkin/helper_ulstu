@@ -31,6 +31,7 @@ def get_reminders_keyboard(
     year_page=0,
     has_text=False,
     pending=False,
+    editing=False,
     study=None,
     error=False,
 ):
@@ -74,7 +75,6 @@ def get_reminders_keyboard(
             arrows.append(("Далее", "next", ICON_NEXT))
         if arrows:
             row(*arrows)
-        row(("Добавить", "add"))
     elif screen == "card":
         row(("Изменить текст", "edit_text"), ("Дата и время", "edit_date"))
         row(("Изменить повтор", "edit_repeat"), ("Удалить", "delete", ICON_DELETE))
@@ -141,7 +141,11 @@ def get_reminders_keyboard(
             hours = [f"{n:02}:00" for n in range(24)]
             grid(
                 [
-                    (label, f"hour{n}", marker(clock in (label, label + ":00")))
+                    (
+                        label,
+                        f"hour{n}",
+                        marker(screen != "time" and clock in (label, label + ":00")),
+                    )
                     for n, label in enumerate(hours)
                 ],
                 4,
@@ -149,13 +153,17 @@ def get_reminders_keyboard(
             if clock and (
                 clock[:5] not in hours or (len(clock) > 5 and clock[-2:] != "00")
             ):
-                row((clock, "current", ICON_CURRENT_FLOOR))
+                row((clock, "current", marker(screen != "time")))
         elif screen == "repeat":
             for n, label in PERIODS.items():
                 row((label, f"period{n}"))
         elif screen == "preview":
-            row(("Сохранить напоминание", "save"))
-            back = BACK["repeat"]
+            leave = (
+                ("Назад к карточке", "leave_preview")
+                if editing
+                else (BACK["home"], "leave_preview", ICON_REMINDERS)
+            )
+            row(("Сохранить", "save"), leave)
 
     tools = InlineKeyboardButton(
         text="Назад в инструменты",
@@ -172,7 +180,7 @@ def get_reminders_keyboard(
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def get_notification_keyboard(action, token=None, confirm=None):
+def get_notification_keyboard(action, token=None, confirm=None, *, demo=False):
     from services.keyboards.anon import get_read_button
     from data.reminders.texts import STOP_LABELS
 
@@ -188,8 +196,8 @@ def get_notification_keyboard(action, token=None, confirm=None):
                 [button("Оставить", f"rem:leave:{confirm}")],
             ]
         )
-    if token:
-        right = button("Отключить", f"rem:ask:{token}")
+    if demo or token:
+        right = button("Отключить", "rem:demo" if demo else f"rem:ask:{token}")
     else:
         right = button("К напоминалкам", "tool_reminders", ICON_REMINDERS)
     read = get_read_button().inline_keyboard[0][0]
