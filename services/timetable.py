@@ -238,8 +238,10 @@ def is_exact_match(kind: str, query: str, name: str, label: str) -> bool:
     return len(words) <= len(name_words) and words == name_words[:len(words)]
 
 
-def prompt_text(kind: str) -> str:
+def prompt_text(kind: str, other_groups: bool = False) -> str:
     if kind == "group":
+        if other_groups:
+            return f"{texts.GROUPS_TITLE}\n\n{texts.GROUP_PROMPT}"
         return f"{texts.GROUPS_TITLE}\n\n{texts.GROUP_PROMPT}\n\n{texts.GROUP_FAVORITE_HINT}"
     return f"{texts.TEACHERS_TITLE}\n\n{texts.TEACHER_PROMPT}"
 

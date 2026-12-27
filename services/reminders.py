@@ -197,10 +197,22 @@ def parse_date(value):
 
 
 def valid_clock(value):
-    return bool(re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?", value))
+    return bool(
+        re.fullmatch(r"(?:[01]?[0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?", value)
+    )
+
+
+def parse_clock(value):
+    if valid_clock(value):
+        return "0" + value if value[1] == ":" else value
+    return None
 
 
 def timestamp(day, clock):
+    if len(clock) in (4, 7):
+        clock = parse_clock(clock)
+        if clock is None:
+            raise ValueError("Invalid clock")
     return int(
         datetime.combine(
             day, time.fromisoformat(clock), reputation.SAMARA_TZ
@@ -330,7 +342,8 @@ def schedule(db, uid, lead, clock, version, event):
 
 
 def configure(uid, lead, clock, version, event):
-    if lead not in t.LEADS or not valid_clock(clock):
+    clock = parse_clock(clock)
+    if lead not in t.LEADS or not clock:
         return False
     with transaction() as db:
         current = settings(uid)
@@ -370,6 +383,7 @@ def notification(table, row, now):
     days = (day - now.date()).days
     return t.HOLIDAY_NOTICE.format(
         name=t.HOLIDAYS[row["code"]][2],
+        fact=t.HOLIDAY_FACTS[row["code"]],
         date=day.strftime("%d.%m.%Y"),
         left=t.DAYS_LEFT.format(
             f"{days} " + ("день" if days == 1 else "дня" if days < 5 else "дней")
@@ -837,6 +851,7 @@ def render(uid, draft, options):
     if screen in ("holiday_time", "summary_time", "time"):
         clock = draft.get("clock")
         if screen == "time":
+            options["day"] = draft["day"]
             clock = when(draft["due"]).split()[-1] if draft.get("due") else None
         options["clock"] = clock
         if screen == "summary_time":

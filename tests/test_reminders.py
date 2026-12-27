@@ -521,7 +521,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             "24:01",
             "12:60:00",
             "12:01:60",
-            "2:00:00",
+            "002:00:00",
             "00:00:0",
             "00:00:00:01",
         ):
@@ -559,12 +559,9 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             if draft["screen"] == "preview":
                 self.assertEqual(
                     self.labels()[0],
-                    [
-                        "Сохранить",
-                        "Назад к карточке"
-                        if draft["version"]
-                        else "Назад в напоминалки",
-                    ],
+                    ["Сохранить", "Назад к карточке"]
+                    if draft["version"]
+                    else ["Сохранить"],
                 )
             else:
                 self.assertFalse(
@@ -1093,12 +1090,13 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             self.labels(),
             [
-                ["Сохранить", "Назад в напоминалки"],
+                ["Сохранить"],
                 ["Назад к повтору", "Назад в инструменты"],
             ],
         )
-        self.step(d, "leave_preview")
-        self.assertEqual(d["screen"], "home")
+        self.assertNotIn("leave_preview", self.actions)
+        d = ui.home()
+        self.step(d)
         self.step(d, "resume")
         self.assertEqual(d["screen"], "preview")
         d = ui.home()
@@ -1204,6 +1202,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             (125, "2 часа 5 минут"),
             (1440, "24 часа"),
         ):
+            self.assertEqual(len(self.rows), 7)
             self.assertEqual(duration(n), expected)
             self.step(d, value=str(n))
             self.assertIn(expected.replace("минута", "минуту"), self.text)
@@ -1214,7 +1213,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                     for b in row
                     if b.icon_custom_emoji_id == emoji.ICON_CURRENT_FLOOR
                 ],
-                [expected],
+                [expected] if n in study.t.INTERVALS else [],
             )
         self.step(d, "s_toggle")
         self.step(d, "back")
@@ -1523,7 +1522,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                         for b in row
                         if b.icon_custom_emoji_id == emoji.ICON_CURRENT_FLOOR
                     ],
-                    ["10:15:23"],
+                    [],
                 )
                 await move("back")
             await move("back")
@@ -1720,7 +1719,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             self.step(d, "back")
             self.assertEqual(d["screen"], previous)
             if field == "date":
-                self.assertIn("current", self.actions)
+                self.assertNotIn("current", self.actions)
+                self.assertIn("09:30:15", self.text)
                 self.assertFalse(
                     any(b.icon_custom_emoji_id for row in self.rows[:-1] for b in row)
                 )
@@ -1880,6 +1880,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             self.step(d, value=str(minutes))
             self.assertEqual(d["screen"], "auto")
             self.assertEqual(s.auto_settings(1)["minutes"], minutes)
+            self.assertIn(study.t.duration(minutes), self.text)
+            self.assertEqual(len(self.rows), 6)
             self.assertEqual(
                 [
                     b.text
@@ -1887,7 +1889,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                     for b in row
                     if b.icon_custom_emoji_id == emoji.ICON_CURRENT_FLOOR
                 ],
-                [study.t.duration(minutes)],
+                [study.t.duration(minutes)] if minutes in t.AUTO_INTERVALS else [],
             )
         self.assertEqual(self.step(d, "enable"), "auto_enabled")
         self.step(d, "auto30")
@@ -2088,18 +2090,206 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             [b.text for b in rows[-2]], ["Удалить избранную", "Другие группы"]
         )
-        await click(PairsAction.unpack(rows[-2][1].callback_data))
+
+        def check_other(rows):
+            self.assertEqual(
+                [b.text for b in rows[-1]], ["Назад в избранную", "Назад в инструменты"]
+            )
+            self.assertIsNone(rows[-1][0].icon_custom_emoji_id)
+            self.assertFalse(
+                {"Избранная", "Удалить избранную", "Другие группы"}
+                & {b.text for row in rows for b in row}
+            )
+            return PairsAction.unpack(rows[-1][0].callback_data)
+
+        async def query(text):
+            await handler.process_pairs_query(
+                self.callback("x").message.model_copy(update={"text": text}), state
+            )
+            rows = send.await_args.args[2].inline_keyboard
+            check_other(rows)
+            return rows
+
+        other = PairsAction.unpack(rows[-2][1].callback_data)
+        prompt = await click(other)
+        self.assertNotIn("избранную", send.await_args.args[1])
+        self.assertEqual(len(prompt), 1)
+        back = check_other(prompt)
+        await click(back)
+        self.assertIn("Мат", send.await_args.args[1])
+        await click(other)
+        await query("НетТакойГруппы")
+        study.groups().update({f"ПИбд-{i}": {} for i in range(20, 35)})
+        page = await query("ПИ")
+        check_other(await click(PairsAction.unpack(page[-2][-1].callback_data)))
+        await click(PairsAction(action="favorite"))
+        await click(PairsAction(action="unfavorite"))
         self.assertFalse((await state.get_data())["pick_favorite"])
         await handler.process_pairs_query(
             self.callback("x").message.model_copy(update={"text": "ПИ11"}), state
         )
-        await click(
-            PairsAction.unpack(
-                send.await_args.args[2].inline_keyboard[0][0].callback_data
-            )
-        )
+        results = send.await_args.args[2].inline_keyboard
+        check_other(results)
+        rows = await click(PairsAction.unpack(results[0][0].callback_data))
+        back = check_other(rows)
         self.assertIn("Физика", send.await_args.args[1])
+        with patch.object(handler, "edit_text_menu", new_callable=AsyncMock) as edit:
+            await click(PairsAction.unpack(rows[0][0].callback_data))
+            check_other(edit.await_args.args[2].inline_keyboard)
+        same = await query("ПИ12")
+        check_other(await click(PairsAction.unpack(same[0][0].callback_data)))
         self.assertEqual(storage.favorite_groups[1], "ПИбд-12")
         self.assertEqual(study.settings(1), before)
-        await click(PairsAction(action="group"))
+        original = study.groups().pop("ПИбд-12")
+        check_other(await click(back))
+        self.assertEqual(storage.favorite_groups[1], "ПИбд-12")
+        study.groups()["ПИбд-12"] = original
+        await click(back)
         self.assertIn("Мат", send.await_args.args[1])
+
+    async def test_empty_day_before_night(self):
+        from services import timetable as tt
+        from data.bells import texts as bells
+
+        days = {}
+        self.snapshot(days)
+        self.enterContext(patch.object(tt, "now", side_effect=lambda: self.now))
+        storage.favorite_groups[1] = "ПИбд-12"
+        for day in (24, 26):
+            for hour, minute, second in (
+                (0, 0, 0),
+                (2, 30, 0),
+                (5, 59, 59),
+                (6, 0, 0),
+                (23, 59, 59),
+            ):
+                self.now = self.now.replace(
+                    day=day, hour=hour, minute=minute, second=second
+                )
+                key = self.now.date().isoformat()
+                days[key] = []
+                self.assertIn(bells.JOKE_WEEKEND, await tt.bell_status_text(1))
+                study.timetable.failed = True
+                self.assertIn("не опубликовано", await tt.bell_status_text(1))
+                study.timetable.failed = False
+                del days[key]
+                self.assertIn("не опубликовано", await tt.bell_status_text(1))
+                if hour < 6:
+                    days[key] = [[1, "Мат", "", "", ""]]
+                    self.assertIn(bells.JOKE_NIGHT, await tt.bell_status_text(1))
+                    self.assertIn(bells.JOKE_NIGHT, await tt.bell_status_text(2))
+
+    def test_clock_normalization(self):
+        self.snapshot({})
+        study.change(1, group="ПИбд-12")
+        for raw, expected in (
+            ("0:00", "00:00"),
+            ("8:17", "08:17"),
+            ("08:17", "08:17"),
+            ("8:17:30", "08:17:30"),
+            ("08:17:30", "08:17:30"),
+            ("9:59:59", "09:59:59"),
+            ("23:59:59", "23:59:59"),
+        ):
+            self.assertEqual(s.parse_clock(raw), expected)
+            self.assertEqual(
+                s.timestamp(self.now.date(), raw),
+                s.timestamp(self.now.date(), expected),
+            )
+            for path, read in (
+                (("holidays", "holiday_time"), s.settings),
+                (("study", "s_summary", "s_clock"), study.settings),
+            ):
+                d = ui.home()
+                self.step(d)
+                for action in path:
+                    self.step(d, action)
+                self.step(d, value=raw)
+                self.assertEqual(read(1)["clock"], expected)
+                self.assertEqual(
+                    d["screen"],
+                    "summary_time" if path[-1] == "s_clock" else "holiday_time",
+                )
+                self.assertIn(expected, self.text)
+                self.assertEqual(len(self.rows), 7)
+                self.assertNotIn("current", self.actions)
+            for editing in (0, 1):
+                d = dict(
+                    screen="time",
+                    day=self.now.date() + timedelta(days=1),
+                    version=editing,
+                    history=["date"],
+                )
+                self.assertIsNone(ui.input_value(d, raw, 1))
+                self.assertEqual(d["due"], s.timestamp(d["day"], expected))
+        for value in (
+            "8:1",
+            "8:17:3",
+            "8:60",
+            "8:59:60",
+            "24:00",
+            "-1:00",
+            "0:0",
+            "8:07:00.0",
+            "008:10",
+        ):
+            self.assertIsNone(s.parse_clock(value))
+
+    def test_hour_buttons_and_expiry(self):
+        for hour, minute, second in (
+            (0, 0, 0),
+            (8, 0, 0),
+            (8, 59, 59),
+            (22, 59, 59),
+            (23, 0, 0),
+            (23, 59, 59),
+        ):
+            self.now = self.now.replace(hour=hour, minute=minute, second=second)
+            for version in (0, 1):
+                for delta in (-1, 0, 1):
+                    d = dict(
+                        screen="time",
+                        history=["date"],
+                        day=self.now.date() + timedelta(days=delta),
+                        version=version,
+                    )
+                    self.step(d)
+                    first = 0 if delta > 0 else hour + 1 if delta == 0 else 24
+                    self.assertEqual(
+                        {a for a in self.actions if a.startswith("hour")},
+                        {f"hour{h}" for h in range(first, 24)},
+                    )
+        self.now = self.now.replace(hour=8, minute=17, second=29)
+        d = ui.home()
+        self.step(d)
+        self.step(d, "add")
+        self.step(d, value="Звонок")
+        self.step(d, "today")
+        self.assertEqual(self.step(d, value="8:17:29"), "past")
+        self.assertEqual(self.step(d, value="08:16"), "past")
+        self.step(d, value="8:17:30")
+        self.step(d, "period0")
+        self.assertIn("08:17:30", self.text)
+        self.tick(1)
+        self.assertEqual(self.step(d, "save"), "past")
+        self.assertEqual(d["screen"], "time")
+        self.assertFalse(s.personal(1))
+        self.assertEqual(s.load_draft(1)["body"], "Звонок")
+        self.tick(3600)
+        self.assertEqual(ui.act(1, d, "hour9"), "past")
+
+    def test_holiday_descriptions(self):
+        self.assertEqual(set(t.HOLIDAY_FACTS), set(t.HOLIDAYS))
+        self.assertEqual(len(set(t.HOLIDAY_FACTS.values())), 8)
+        for code, (_, _, name) in t.HOLIDAYS.items():
+            day = s.holiday_date(code, 2027)
+            for lead in (0, 1, 3, 7):
+                now = s.local(s.timestamp(day - timedelta(days=lead), "09:00"))
+                text = s.notification(s.HOLIDAY, dict(code=code, year=2027), now)
+                self.assertIn(name, text)
+                self.assertIn(day.strftime("%d.%m.%Y"), text)
+                self.assertIn(
+                    "<blockquote>" + t.HOLIDAY_FACTS[code] + "</blockquote>", text
+                )
+                self.assertEqual(t.TODAY in text, lead == 0)
+                self.assertLess(len(text), 4096)

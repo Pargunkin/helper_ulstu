@@ -40,7 +40,9 @@ def _tools():
                                 icon_custom_emoji_id=ICON_TOOLS)
 
 
-def _pairs():
+def _pairs(other_groups=False):
+    if other_groups:
+        return _button("Назад в избранную", "group")
     return InlineKeyboardButton(text="Назад в расписание", callback_data="tool_schedule",
                                 icon_custom_emoji_id=ICON_SCHEDULE)
 
@@ -75,7 +77,9 @@ def get_pairs_no_match_keyboard(kind: str):
     return InlineKeyboardMarkup(inline_keyboard=[[back, _tools()]])
 
 
-def get_pairs_group_keyboard():
+def get_pairs_group_keyboard(other_groups=False):
+    if other_groups:
+        return InlineKeyboardMarkup(inline_keyboard=[[_pairs(True), _tools()]])
     return InlineKeyboardMarkup(inline_keyboard=[
         [_button(FAVORITE, "favorite", icon=ICON_FAVORITE)],
         [_pairs(), _tools()],
@@ -88,6 +92,7 @@ def get_pairs_search(
     page: int,
     query: str = "",
     return_token: str | None = None,
+    other_groups: bool = False,
 ):
     start = page * PAGE_SIZE
     width = 2 if kind == "group" else 1
@@ -106,7 +111,7 @@ def get_pairs_search(
     if kind == "teacher" and return_token:
         back = _button("Назад к группе", "return_group", day=return_token, icon=ICON_GROUPS)
     else:
-        back = _pairs()
+        back = _pairs(other_groups)
     rows.append([back, _tools()])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -118,6 +123,7 @@ def get_pairs_day(
     favorite: bool = False,
     kind: str = "group",
     return_token: str | None = None,
+    other_groups: bool = False,
 ):
     today = now().date()
     start = monday(day)
@@ -140,7 +146,9 @@ def get_pairs_day(
         nav.append(_button("След. неделя", "day", index, following.isoformat(), ICON_NEXT))
     if nav:
         rows.append(nav)
-    if favorite:
+    if other_groups:
+        back = _pairs(True)
+    elif favorite:
         rows.append([
             _button(UNFAVORITE, "unfavorite", index, day.isoformat(), ICON_UNFAVORITE),
             _button(OTHER_GROUPS, "search_group", icon=ICON_GROUPS),
