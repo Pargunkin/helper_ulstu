@@ -41,12 +41,12 @@ KINDS = {
     "pairs": "О парах",
     "summary": "Личное расписание",
 }
-SETTINGS = "{icon}<b>{title}</b>\n\n{status}\n\n{content}"
+SETTINGS = "{icon}<b>{title}</b>\n\n{status}\n{content}"
 SETTINGS_ICONS = {"pairs": PAIRS_ICON, "summary": SCHEDULE_ICON}
 NOTICE_STATUS = "Уведомления <b>{}</b>"
 EMPTY_DAY_STATUS = ("не придёт", "придёт")
 PAIRS = "Напомню о занятии за <b>{}</b> до начала... Выберите <b>другой вариант</b> из предложенных кнопок ниже или введите своё количество минут от <b>1</b> до <b>1440</b>..."
-SUMMARY = "<b>В {}</b> пришлю расписание пар... В дни без пар расписание <b>{}</b>.\n\nВы можете менять <b>соответствующие настройки</b>, используя кнопки, которые можно увидеть ниже..."
+SUMMARY = "<b>В {}</b> пришлю расписание пар... В дни без пар расписание <b>{}</b>. Вы можете менять <b>соответствующие настройки</b>, используя кнопки, которые можно увидеть ниже..."
 SUMMARY_TIME = SCHEDULE_ICON + "<b>Личное расписание</b>" + CLOCK_BODY
 SUMMARY_TIME_CUSTOM = (
     SUMMARY_TIME + "\n\n<blockquote>Отправлю в <b>{}</b></blockquote>"
