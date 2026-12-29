@@ -601,8 +601,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             [["Сегодня", "Завтра"], ["Выбор года"]],
         )
         self.step(d, "back")
-        self.assertEqual(self.text, t.TEXT.format(s.MAX_TEXT))
-        self.assertNotIn("<b><i>Сд</i>ел</b>", self.text)
+        self.assertIn(t.TEXT.format(s.MAX_TEXT), self.text)
+        self.assertIn("<b><i>Сд</i>ел</b>", self.text)
         self.step(d, value="🔔 Сдел\n<a>", entities=entities)
         self.step(d, "years")
         self.step(d, "y2026")
@@ -693,9 +693,9 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             "edit_text",
         ):
             self.step(d, action)
-        self.assertEqual(self.text, t.TEXT_EDIT.format(s.MAX_TEXT))
+        self.assertIn(t.TEXT_EDIT.format(s.MAX_TEXT), self.text)
         self.assertNotIn("keep", self.actions)
-        self.assertNotIn("<a href=", self.text)
+        self.assertIn("<a href=", self.text)
         self.step(d, value="<changed>")
         d = ui.home()
         self.step(d)
@@ -1607,7 +1607,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         for field in ("text", "date", "repeat"):
             await move("edit_" + field)
             if field == "text":
-                self.assertEqual(events[-1][2]["text"], t.TEXT_EDIT.format(s.MAX_TEXT))
+                self.assertIn(t.TEXT_EDIT.format(s.MAX_TEXT), events[-1][2]["text"])
                 await invalid(" ", "Назад к тексту")
                 await move(None, value="временная правка")
             elif field == "date":
@@ -1665,7 +1665,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                 else "send",
             )
         self.assertEqual(alerts.await_count, 2)
-        self.assertNotIn("Данные", events[-1][2]["text"])
+        self.assertIn("Данные", events[-1][2]["text"])
         await move("back")
         await move("resume")
         self.assertEqual((await state.get_data())["body"], "Данные")

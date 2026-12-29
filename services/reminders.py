@@ -919,7 +919,13 @@ def render(uid, draft, options):
     if screen == "holidays":
         return holiday_view(uid, draft, options)
     if screen == "text":
-        return (t.TEXT_EDIT if draft.get("version") else t.TEXT).format(MAX_TEXT)
+        prompt = (t.TEXT_EDIT if draft.get("version") else t.TEXT).format(MAX_TEXT)
+        previous = (
+            t.OLD.format(formatted(draft["body"], draft["entities"], True))
+            if draft.get("body")
+            else ""
+        )
+        return t.TEXT_SCREEN.format(prompt=prompt, previous=previous)
     if screen == "preview":
         options["editing"] = bool(draft["version"])
     if screen == "repeat":

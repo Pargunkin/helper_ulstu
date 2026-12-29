@@ -1,10 +1,15 @@
 from data.emoji import (
+    ICON_DELETE,
     ICON_REMINDERS,
     ICON_REMINDERS_ADD,
     ICON_REMINDERS_AUTO,
+    ICON_REMINDERS_DATE,
+    ICON_REMINDERS_EDIT_TEXT,
     ICON_REMINDERS_HOLIDAYS,
     ICON_REMINDERS_LIST,
+    ICON_REMINDERS_REPEAT,
     ICON_REMINDERS_SAVE,
+    ICON_REMINDERS_TIME,
 )
 
 HOLIDAYS = {
@@ -55,6 +60,7 @@ UTC_OFFSET = "UTC{sign}{hours}{minutes}"
 UTC_MINUTES = ":{minutes}"
 DATE_PART_SEPARATOR = " "
 TIME_SCREEN = "{prompt}{current}"
+TEXT_SCREEN = "{prompt}{previous}"
 ELLIPSIS = "…"
 ZONE = "Время указано по <b>Ульяновску</b> (<i>UTC+4</i>)."
 ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS}'>🔔</tg-emoji> "
@@ -75,17 +81,18 @@ CARD = (
     "<tg-emoji emoji-id='5461117441612462242'>🙂</tg-emoji> <b>Личное напоминание</b>\n\n{}"
 )
 DELETE = (
-    ICON
+    f"<tg-emoji emoji-id='{ICON_DELETE}'>🗑</tg-emoji> "
     + "<b>Удалить напоминание?</b>\n\n{}\n\n<i>Восстановить его уже не получится...</i>"
 )
 TEXT = (
-    ICON
+    f"<tg-emoji emoji-id='{ICON_REMINDERS_ADD}'>➕</tg-emoji> "
     + "<b>О чём вам напомнить?</b>\n\nОтправьте мне <b>текст напоминания</b> одним сообщением (<i>до {} символов</i>)..."
 )
 TEXT_EDIT = (
-    ICON
-    + "<b>О чём вам напомнить?</b>\n\nОтправьте мне <b>текст напоминания</b>, на который нужно заменить <b>предыдущий вариант</b>,  одним сообщением (<i>до {} символов</i>)..."
+    f"<tg-emoji emoji-id='{ICON_REMINDERS_EDIT_TEXT}'>✏️</tg-emoji> "
+    + "<b>О чём вам напомнить?</b>\n\nОтправьте мне <b>текст напоминания</b>, на который нужно заменить <b>предыдущий вариант</b>, одним сообщением (<i>до {} символов</i>)..."
 )
+OLD = "\n\n<blockquote>{}</blockquote>\nМожете отправить новый текст или оставить прежний..."
 GENITIVE = (
     "января",
     "февраля",
@@ -101,7 +108,7 @@ GENITIVE = (
     "декабря",
 )
 DATE = (
-    ICON
+    f"<tg-emoji emoji-id='{ICON_REMINDERS_DATE}'>🎁</tg-emoji> "
     + "<b>На какую дату?</b>\n\n{}{}\n\nИли введите дату в формате <code>ДД.ММ.ГГГГ</code> или <code>ГГГГ.ММ.ДД</code>..."
 )
 CALENDAR = {
@@ -116,14 +123,18 @@ CLOCK = (
     + ZONE
     + "</blockquote>"
 )
-TIME = ICON + "<b>Во сколько вам напомнить?</b> • {}" + CLOCK
+TIME = (
+    f"<tg-emoji emoji-id='{ICON_REMINDERS_TIME}'>⚙️</tg-emoji> "
+    + "<b>Во сколько вам напомнить?</b> • {}"
+    + CLOCK
+)
 CURRENT = "\n\nВыбрано — <b>{}</b>"
 REPEAT = (
-    ICON
+    f"<tg-emoji emoji-id='{ICON_REMINDERS_REPEAT}'>🕯</tg-emoji> "
     + "<b>Как часто напоминать?</b>\n\nПервое напоминание придёт <b>{}</b>. Выберите один из вариантов ниже..."
 )
 PREVIEW = (
-    ICON
+    f"<tg-emoji emoji-id='{ICON_REMINDERS_SAVE}'>📥</tg-emoji> "
     + "<b>Всё верно?</b>\n\n{}\n\n"
     + ZONE
     + f"\nЕсли всё в порядке, нажмите «<tg-emoji emoji-id='{ICON_REMINDERS_SAVE}'>📥</tg-emoji> <b>Сохранить</b>»!"
