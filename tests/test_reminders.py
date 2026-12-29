@@ -1962,7 +1962,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.pending()[0]["ready"], self.due + 60)
         body = self.bot.send_message.await_args.args[1]
         self.assertIn(
-            "<blockquote><b>24 декабря</b> в 09:00 <i>(UTC+4)</i></blockquote>", body
+            "<blockquote><b>24 декабря</b> в 09:00 (<i>UTC+4</i>)</blockquote>", body
         )
         self.assertNotIn("Ульяновск", body)
         s.configure_auto(1, minutes=1440)
