@@ -406,20 +406,11 @@ def notification(table, row, now):
         return queued_alert(row)
     if table == PERSONAL:
         due = local(row["due"])
-        offset = due.strftime("%z")
-        zone = t.UTC_OFFSET.format(
-            sign=offset[0],
-            hours=int(offset[1:3]),
-            minutes=t.UTC_MINUTES.format(minutes=offset[3:])
-            if offset[3:] != "00"
-            else "",
-        )
         return t.NOTICE.format(
             delay=t.DELAY if now.timestamp() - row["due"] >= 60 else "",
             body=formatted(row["body"], row["entities"]),
             date=calendar_label(due),
             clock=display_clock(due),
-            zone=zone,
         )
     day = holiday_date(row["code"], row["year"])
     days = (day - now.date()).days
