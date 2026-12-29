@@ -1159,7 +1159,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                     self.text,
                 )
             for phrase in ("Можете просто отправить", "ДД.ММ.ГГГГ", "ГГГГ.ММ.ДД"):
-                self.assertIn(phrase, self.text)
+                self.assertNotIn(phrase, self.text)
             self.step(d, value="2029.03.01")
             self.assertEqual(d["day"].isoformat(), "2029-03-01")
         from itertools import permutations

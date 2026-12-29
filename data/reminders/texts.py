@@ -109,11 +109,11 @@ GENITIVE = (
 )
 DATE = (
     f"<tg-emoji emoji-id='{ICON_REMINDERS_DATE}'>🎁</tg-emoji> "
-    + "<b>На какую дату?</b>\n\n{}{}\n\nМожете просто отправить <b>дату</b> в формате <code>ДД.ММ.ГГГГ</code> или <code>ГГГГ.ММ.ДД</code>..."
+    + "<b>На какую дату?</b>\n\n{}{}"
 )
 DATE_EDIT = (
     f"<tg-emoji emoji-id='{ICON_REMINDERS_DATE}'>🎁</tg-emoji> "
-    + "<b>Дата и время</b>\n\n{}{}\n\nМожете просто отправить <b>дату</b> в формате <code>ДД.ММ.ГГГГ</code> или <code>ГГГГ.ММ.ДД</code>..."
+    + "<b>Дата и время</b>\n\n{}{}"
 )
 CALENDAR = {
     "date": "Выберите <b>день</b> ниже или отправьте <b>дату</b> по частям...",
