@@ -1272,6 +1272,21 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             self.labels()[:2], [["Выбрать группу"], ["О парах", "Личное расписание"]]
         )
+        self.assertIn(
+            "<tg-emoji emoji-id='5456140674028019486'>⚡️</tg-emoji> "
+            "Ваша группа — <b>ПИбд–12</b>.",
+            self.text,
+        )
+        self.assertIn(
+            "<tg-emoji emoji-id='5210952531676504517'>❌</tg-emoji> "
+            "Уведомления о парах <b>выключены</b>",
+            self.text,
+        )
+        self.assertIn(
+            "<tg-emoji emoji-id='5210952531676504517'>❌</tg-emoji> "
+            "Уведомления о расписании <b>выключены</b>",
+            self.text,
+        )
         self.assertNotIn("s_toggle", self.actions)
         self.step(d, "s_pairs")
         self.assertEqual(
@@ -1308,6 +1323,11 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             )
         self.step(d, "s_toggle")
         self.step(d, "back")
+        self.assertIn(
+            "<tg-emoji emoji-id='5206607081334906820'>✅</tg-emoji> "
+            "Уведомления о парах <b>включены</b>",
+            self.text,
+        )
         self.assertEqual(
             self.rows[1][0].icon_custom_emoji_id, emoji.ICON_REMINDERS_PAIRS
         )
