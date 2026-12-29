@@ -50,7 +50,7 @@ DATE_PART_SEPARATOR = " "
 TIME_SCREEN = "{prompt}{current}"
 TEXT_SCREEN = "{prompt}{previous}"
 ELLIPSIS = "…"
-ZONE = "Время указано по <b>Ульяновску</b> (UTC+4)."
+ZONE = "Время указано по <b>Ульяновску</b> (<i>UTC+4</i>)."
 ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS}'>🔔</tg-emoji> "
 
 ERROR = "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> {}"
@@ -72,7 +72,7 @@ DELETE = (
 )
 TEXT = (
     ICON
-    + "<b>О чём вам напомнить?</b>\n\nОтправьте мне <b>текст напоминания</b> одним сообщением (до {} символов)..."
+    + "<b>О чём вам напомнить?</b>\n\nОтправьте мне <b>текст напоминания</b> одним сообщением (<i>до {} символов</i>)..."
 )
 OLD = "\n\n<blockquote>{}</blockquote>\nМожете отправить новый текст или оставить прежний..."
 GENITIVE = (
@@ -117,7 +117,7 @@ PREVIEW = (
     + ZONE
     + "\nЕсли всё в порядке, нажмите «<b>Сохранить</b>»!"
 )
-HOLIDAY = "🇷🇺 <b>Праздники</b>\n\nУведомления <b>{}</b>.\n<b>{}</b> в <b>{}</b> • Ульяновск (UTC+4)\n\n<blockquote>{}</blockquote>\n\n<i>Срок и время меняются сразу после выбора.</i>"
+HOLIDAY = "🇷🇺 <b>Праздники</b>\n\nУведомления <b>{}</b>.\n<b>{}</b> в <b>{}</b> • Ульяновск (<i>UTC+4</i>)\n\n<blockquote>{}</blockquote>\n\n<i>Срок и время меняются сразу после выбора.</i>"
 NEXT = "<b>{}</b> • {}\nНапомню {}"
 IF_ENABLED = "Если включить уведомления...\n{}"
 AUTO_STATUS = ("выключено", "включено")
@@ -130,7 +130,7 @@ ON = "включены"
 OFF = "выключены"
 NOTICE = (
     ICON
-    + "<b>Напоминание{delay}</b>\n\n{body}\n\n<blockquote><b>{date}</b> в {clock} <i>({zone})</i></blockquote>"
+    + "<b>Напоминание{delay}</b>\n\n{body}\n\n<blockquote><b>{date}</b> в {clock} (<i>{zone}</i>)</blockquote>"
 )
 DELAY = " с задержкой"
 HOLIDAY_NOTICE = (
