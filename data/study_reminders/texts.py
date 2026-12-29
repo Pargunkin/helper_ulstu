@@ -36,7 +36,7 @@ NO_DATA = "\n\n<i>Свежего расписания пока нет. Попр�
 DEMO_GROUP = "ПИбд-12"
 DEMO_LESSON = (1, "Тестовый пример · Математика", "Иванов И И", "101", DEMO_GROUP)
 DEMO_NOTICE = "Это тестовое уведомление, никакие настройки не были изменены"
-PAIR_TITLE = SCHEDULE_ICON + "<b>Напоминание о парах</b>"
+PAIR_TITLE = PAIRS_ICON + "<b>Напоминание о парах</b>"
 SCHEDULE_TITLE = (
     SCHEDULE_ICON
     + "<b>Напоминание о расписании</b>\n<blockquote><b>{}</b>, {}</blockquote>"
