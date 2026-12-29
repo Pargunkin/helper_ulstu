@@ -1,5 +1,7 @@
 from data.emoji import (
     ICON_GROUPS,
+    ICON_REMINDERS_DISABLE,
+    ICON_REMINDERS_ENABLE,
     ICON_REMINDERS_PAIRS,
     ICON_REMINDERS_SCHEDULE,
     ICON_REMINDERS_STUDY,
@@ -12,7 +14,20 @@ PAIRS_ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS_PAIRS}'>✨</tg-emoji> "
 SCHEDULE_ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS_SCHEDULE}'>🗓</tg-emoji> "
 TITLE = STUDY_ICON + "<b>Учебные</b>"
 GROUP = GROUP_ICON + "<b>Группа</b>"
-HOME = TITLE + "\n\nВаша группа — <b>{}</b>.\n\nВыберите, о чём мне напоминать..."
+GROUP_LINE = (
+    "<tg-emoji emoji-id='5456140674028019486'>⚡️</tg-emoji> "
+    + "Ваша группа — <b>{}</b>."
+)
+PAIRS_STATUS = "Уведомления о парах <b>{}</b>"
+SUMMARY_STATUS = "Уведомления о расписании <b>{}</b>"
+STATUS_ICONS = {
+    True: f"<tg-emoji emoji-id='{ICON_REMINDERS_ENABLE}'>✅</tg-emoji> ",
+    False: f"<tg-emoji emoji-id='{ICON_REMINDERS_DISABLE}'>❌</tg-emoji> ",
+}
+HOME = (
+    TITLE
+    + "\n\n{}\n{}\n{}\n\nВыберите, о чём мне напоминать..."
+)
 FIRST = (
     TITLE
     + "\n\nДля начала выберите <b>группу ФИСТ</b> или введите её название... Избранная группа в расписании останется прежней!"

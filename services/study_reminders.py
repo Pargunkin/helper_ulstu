@@ -277,7 +277,18 @@ def view(uid, draft, options):
     if screen == "study":
         if not p["group"]:
             return t.FIRST
-        text = t.HOME.format(escape(format_group_name(p["group"])))
+        statuses = {
+            key: t.STATUS_ICONS[bool(p[key])]
+            + (t.PAIRS_STATUS if key == "pairs" else t.SUMMARY_STATUS).format(
+                texts.ON if p[key] else texts.OFF
+            )
+            for key in ("pairs", "summary")
+        }
+        text = t.HOME.format(
+            t.GROUP_LINE.format(escape(format_group_name(p["group"]))),
+            statuses["pairs"],
+            statuses["summary"],
+        )
         if (
             timetable.failed
             or not groups()
