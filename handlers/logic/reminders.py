@@ -251,9 +251,6 @@ def act(uid, draft, action):
         draft.update(key=token_hex(12), version=0, period=0)
         go(draft, "text")
         return
-    if action == "keep":
-        go(draft, "preview" if draft["version"] else "date")
-        return
     if action == "years":
         draft["year_page"] = 0
         calendar_step(draft, "year")

@@ -17,7 +17,6 @@ from data.emoji import (
     ICON_REMINDERS_EDIT_TEXT,
     ICON_REMINDERS_ENABLE,
     ICON_REMINDERS_HOLIDAYS,
-    ICON_REMINDERS_KEEP,
     ICON_REMINDERS_LIST,
     ICON_REMINDERS_NEXT,
     ICON_REMINDERS_PAIRS,
@@ -137,7 +136,6 @@ def get_reminders_keyboard(
     day=None,
     parts=None,
     year_page=0,
-    has_text=False,
     pending=False,
     editing=False,
     study=None,
@@ -223,8 +221,6 @@ def get_reminders_keyboard(
         now = reputation.now()
         today = now.date()
         parts = parts or {}
-        if screen == "text" and has_text:
-            row(("Оставить текст", "keep", ICON_REMINDERS_KEEP))
         if screen == "date":
             row(("Сегодня", "today", ICON_TODAY), ("Завтра", "tomorrow"))
             row(("Выбор года", "years", ICON_REMINDERS_YEAR))
