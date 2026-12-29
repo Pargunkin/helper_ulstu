@@ -302,7 +302,31 @@ def settings(uid):
     return dict(row) if row else dict(status="off", lead=1, clock="09:00", version=0)
 
 
+def orthodox_easter(year):
+    a = year % 4
+    b = year % 7
+    c = year % 19
+    d = (19 * c + 15) % 30
+    e = (2 * a + 4 * b - d + 34) % 7
+    month = (d + e + 114) // 31
+    day = ((d + e + 114) % 31) + 1
+    shift = year // 100 - year // 400 - 2
+    return date(year, month, day) + timedelta(days=shift)
+
+
 def holiday_date(code, year):
+    if code == "easter":
+        return orthodox_easter(year)
+    if code == "maslenitsa":
+        return orthodox_easter(year) - timedelta(days=55)
+    if code == "trinity":
+        return orthodox_easter(year) + timedelta(days=49)
+    if code == "fathers_day":
+        first = date(year, 10, 1)
+        return first + timedelta(days=(6 - first.weekday()) % 7 + 14)
+    if code == "mothers_day":
+        last = date(year, 11, 30)
+        return last - timedelta(days=(last.weekday() + 1) % 7)
     month, day, _ = t.HOLIDAYS[code]
     return date(year, month, day)
 
@@ -317,12 +341,16 @@ def upcoming(uid, lead, clock, now):
             ),
         )
     )
+    best = None
     for year in range(now.year, now.year + 3):
         for code in t.HOLIDAYS:
             due = timestamp(holiday_date(code, year) - timedelta(days=lead), clock)
-            if due > now.timestamp() and (code, year) not in delivered:
-                return code, year, due
-    raise ValueError("No upcoming holiday")
+            if due >= now.timestamp() and (code, year) not in delivered:
+                if best is None or due < best[2]:
+                    best = (code, year, due)
+    if best is None:
+        raise ValueError("No upcoming holiday")
+    return best
 
 
 def schedule(db, uid, lead, clock, version, event):
