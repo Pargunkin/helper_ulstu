@@ -158,7 +158,7 @@ CARD = (
 )
 DELETE = (
     f"<tg-emoji emoji-id='{ICON_DELETE}'>🗑</tg-emoji> "
-    + "<b>Удалить напоминание?</b>\n\n{}\n\n<i>Восстановить его уже не получится...</i>"
+    + "<b>Удаление</b>\n\n{}\n\n<i>Восстановить его уже не получится...</i>"
 )
 TEXT = (
     f"<tg-emoji emoji-id='{ICON_REMINDERS_ADD}'>➕</tg-emoji> "
