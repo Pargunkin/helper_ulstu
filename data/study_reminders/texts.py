@@ -1,8 +1,17 @@
-from data.emoji import ICON_SCHEDULE, ICON_GROUPS
-from data.reminders.texts import CLOCK, ICON
+from data.emoji import (
+    ICON_GROUPS,
+    ICON_REMINDERS_PAIRS,
+    ICON_REMINDERS_SCHEDULE,
+    ICON_REMINDERS_STUDY,
+)
+from data.reminders.texts import CLOCK
 
-TITLE = f"<tg-emoji emoji-id='{ICON_SCHEDULE}'>🗓</tg-emoji> <b>Учебные</b>"
-GROUP = f"<tg-emoji emoji-id='{ICON_GROUPS}'>👥</tg-emoji> <b>Группа</b>"
+STUDY_ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS_STUDY}'>🧶</tg-emoji> "
+GROUP_ICON = f"<tg-emoji emoji-id='{ICON_GROUPS}'>👥</tg-emoji> "
+PAIRS_ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS_PAIRS}'>✨</tg-emoji> "
+SCHEDULE_ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS_SCHEDULE}'>🗓</tg-emoji> "
+TITLE = STUDY_ICON + "<b>Учебные</b>"
+GROUP = GROUP_ICON + "<b>Группа</b>"
 HOME = TITLE + "\n\nВаша группа — <b>{}</b>.\n\nВыберите, о чём мне напоминать..."
 FIRST = (
     TITLE
@@ -17,19 +26,21 @@ KINDS = {
     "pairs": "О парах",
     "summary": "Личное расписание",
 }
-SETTINGS = ICON + "<b>{title}</b> • {status}\n\n{content}"
+SETTINGS = "{icon}<b>{title}</b> • {status}\n\n{content}"
+SETTINGS_ICONS = {"pairs": PAIRS_ICON, "summary": SCHEDULE_ICON}
 EMPTY_DAY_STATUS = ("не придёт", "придёт")
 PAIRS = "Напомню о занятии за <b>{}</b> до начала. Выберите другой вариант или введите количество минут от <b>1</b> до <b>1440</b>..."
 SUMMARY = "В <b>{}</b> по Ульяновску пришлю расписание пар. В дни без пар расписание <b>{}</b>."
-SUMMARY_TIME = ICON + "<b>Личное расписание</b>" + CLOCK
+SUMMARY_TIME = SCHEDULE_ICON + "<b>Личное расписание</b>" + CLOCK
 NO_DATA = "\n\n<i>Свежего расписания пока нет. Попробуйте позже...</i>"
 DEMO_GROUP = "ПИбд-12"
 DEMO_LESSON = (1, "Тестовый пример · Математика", "Иванов И И", "101", DEMO_GROUP)
 DEMO_NOTICE = "Это тестовое уведомление, никакие настройки не были изменены"
-PAIR_TITLE = (
-    f"<tg-emoji emoji-id='{ICON_SCHEDULE}'>🗓</tg-emoji> <b>Напоминание о парах</b>"
+PAIR_TITLE = PAIRS_ICON + "<b>Напоминание о парах</b>"
+SCHEDULE_TITLE = (
+    SCHEDULE_ICON
+    + "<b>Напоминание о расписании</b>\n<blockquote><b>{}</b>, {}</blockquote>"
 )
-SCHEDULE_TITLE = f"<tg-emoji emoji-id='{ICON_SCHEDULE}'>🗓</tg-emoji> <b>Напоминание о расписании</b>\n<blockquote><b>{{}}</b>, {{}}</blockquote>"
 ALERT = "{title}\n\n{lessons}"
 LESSON_SEPARATOR = "\n\n"
 LESSON = "{header}\n{entries}"

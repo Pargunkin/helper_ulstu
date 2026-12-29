@@ -307,6 +307,7 @@ def view(uid, draft, options):
             ),
         }
         return t.SETTINGS.format(
+            icon=t.SETTINGS_ICONS[screen],
             title=t.KINDS[screen],
             status=texts.ON if p[screen] else texts.OFF,
             content=content[screen],
