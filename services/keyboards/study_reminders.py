@@ -3,7 +3,6 @@ from data.emoji import (
     ICON_GROUPS,
     ICON_PREV,
     ICON_REMINDERS_DISABLE,
-    ICON_REMINDERS_EMPTY_DAY,
     ICON_REMINDERS_ENABLE,
     ICON_REMINDERS_NEXT,
     ICON_REMINDERS_PAIRS,
@@ -60,7 +59,7 @@ def study_rows(screen, options, row, grid, marker):
     if screen == "summary":
         row(
             ("Изменить время", "s_clock", ICON_REMINDERS_TIME),
-            ("В дни без пар", "s_empty", ICON_REMINDERS_EMPTY_DAY),
+            ("В дни без пар", "s_empty", marker(prefs["empty"])),
         )
     if screen == "results":
         for i, label in enumerate(options["items"]):

@@ -58,6 +58,7 @@ def choose(uid, draft, action):
         return "disabled" if p[key] else "enabled"
     elif action == "s_clock":
         draft["clock"] = study.settings(uid)["clock"]
+        draft.pop("custom_clock", None)
         go(draft, "summary_time")
     elif action.startswith("s_lead"):
         return receive_value(uid, draft, action[6:])

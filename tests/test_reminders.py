@@ -1274,7 +1274,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertIn(
             "<tg-emoji emoji-id='5456140674028019486'>⚡️</tg-emoji> "
-            "Ваша группа — <b>ПИбд–12</b>.",
+            "Ваша группа — <b>ПИбд–12</b>\n",
             self.text,
         )
         self.assertIn(
@@ -1623,6 +1623,13 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             rows = await move(action)
             self.assertEqual(rows[-1][0].text, "Назад к учебным")
             self.assertEqual(rows[0][0].text, "Включить")
+            text = events[-1][2]["text"]
+            self.assertIn("Уведомления <b>выключены</b>", text)
+            if action == "s_pairs":
+                self.assertIn(
+                    "Выберите <b>другой вариант</b> из предложенных кнопок ниже",
+                    text,
+                )
             rows = await move("s_toggle", "edit")
             if action == "s_pairs":
                 await move("s_lead30", "edit")
@@ -1635,18 +1642,36 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                         ["Назад к учебным", "Назад в инструменты"],
                     ],
                 )
-                self.assertEqual(
-                    rows[1][1].icon_custom_emoji_id, emoji.ICON_REMINDERS_EMPTY_DAY
+                self.assertIsNone(rows[1][1].icon_custom_emoji_id)
+                self.assertIn(
+                    "✅</tg-emoji> Уведомления <b>включены</b>",
+                    events[-1][2]["text"],
+                )
+                self.assertIn(
+                    "<b>В 07:30</b> пришлю расписание пар... "
+                    "В дни без пар расписание <b>не придёт</b>.",
+                    events[-1][2]["text"],
+                )
+                self.assertIn(
+                    "Вы можете менять <b>соответствующие настройки</b>, "
+                    "используя кнопки, которые можно увидеть ниже...",
+                    events[-1][2]["text"],
                 )
                 rows = await move("s_empty", "edit")
                 self.assertEqual(
-                    rows[1][1].icon_custom_emoji_id, emoji.ICON_REMINDERS_EMPTY_DAY
+                    rows[1][1].icon_custom_emoji_id, emoji.ICON_CURRENT_FLOOR
                 )
                 self.assertTrue(study.settings(1)["empty"])
                 self.assertTrue(study.settings(1)["summary"])
                 await move("s_clock")
+                self.assertNotIn("<blockquote>", events[-1][2]["text"])
                 await move("hour10", "edit")
+                self.assertNotIn("<blockquote>", events[-1][2]["text"])
                 rows = await move(None, "edit", "10:15:23")
+                self.assertIn(
+                    "<blockquote>Отправлю в <b>10:15:23</b></blockquote>",
+                    events[-1][2]["text"],
+                )
                 self.assertEqual(study.settings(1)["clock"], "10:15:23")
                 self.assertEqual(
                     [
@@ -2357,7 +2382,14 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                     d["screen"],
                     "summary_time" if path[-1] == "s_clock" else "holiday_time",
                 )
-                self.assertIn(expected, self.text)
+                option = expected in {f"{h:02}:00" for h in range(24)}
+                if option:
+                    self.assertNotIn("<blockquote>", self.text)
+                else:
+                    self.assertIn(
+                        f"<blockquote>Отправлю в <b>{expected}</b></blockquote>",
+                        self.text,
+                    )
                 self.assertEqual(len(self.rows), 7)
                 self.assertNotIn("current", self.actions)
             for editing in (0, 1):

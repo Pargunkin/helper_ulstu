@@ -317,10 +317,13 @@ def view(uid, draft, options):
                 p["clock"], t.EMPTY_DAY_STATUS[bool(p["empty"])]
             ),
         }
+        status = t.STATUS_ICONS[bool(p[screen])] + t.NOTICE_STATUS.format(
+            texts.ON if p[screen] else texts.OFF
+        )
         return t.SETTINGS.format(
             icon=t.SETTINGS_ICONS[screen],
             title=t.KINDS[screen],
-            status=texts.ON if p[screen] else texts.OFF,
+            status=status,
             content=content[screen],
         )
     raise ValueError("Invalid study screen")
