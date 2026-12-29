@@ -321,6 +321,9 @@ def holiday_date(code, year):
         return orthodox_easter(year) - timedelta(days=55)
     if code == "trinity":
         return orthodox_easter(year) + timedelta(days=49)
+    if code == "city_day":
+        first = date(year, 9, 1)
+        return first + timedelta(days=(6 - first.weekday()) % 7 + 7)
     if code == "fathers_day":
         first = date(year, 10, 1)
         return first + timedelta(days=(6 - first.weekday()) % 7 + 14)
