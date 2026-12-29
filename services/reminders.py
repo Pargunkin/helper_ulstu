@@ -900,11 +900,7 @@ def render(uid, draft, options):
     if screen == "home":
         items = personal(uid)
         if items:
-            item = dict(items[0])
-            body = " ".join(item["body"].split())
-            item["entities"] = "[]"
-            item["body"] = body[:90] + (t.ELLIPSIS if len(body) > 90 else "")
-            nearest = t.NEAREST.format(detail(item))
+            nearest = t.NEAREST.format(detail(dict(items[0])))
         else:
             nearest = t.EMPTY
         return t.HOME.format(nearest)

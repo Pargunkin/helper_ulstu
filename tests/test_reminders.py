@@ -1085,6 +1085,34 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.step(d, "back")
         self.assertEqual(self.text, nearest)
 
+    def test_nearest_formatted(self):
+        import json
+        from aiogram.types import MessageEntity
+
+        entities = [
+            MessageEntity(type="bold", offset=0, length=4).model_dump(
+                mode="json", exclude_none=True
+            ),
+            MessageEntity(
+                type="custom_emoji",
+                offset=5,
+                length=2,
+                custom_emoji_id=emoji.ICON_REMINDERS,
+            ).model_dump(mode="json", exclude_none=True),
+        ]
+        self.assertEqual(
+            s.save(1, "a", "Сдел 🔔 текст", self.due, 0, entities=json.dumps(entities)),
+            "saved",
+        )
+        d = ui.home()
+        self.step(d)
+        self.assertIn(
+            "<blockquote><b>Сдел</b> <tg-emoji emoji-id='"
+            + emoji.ICON_REMINDERS
+            + "'>🔔</tg-emoji> текст</blockquote>",
+            self.text,
+        )
+
     def test_exact_layout_and_replace_draft(self):
         self.save()
         d = ui.home()
