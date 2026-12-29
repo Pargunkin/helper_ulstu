@@ -816,7 +816,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         for a in (None, "study", "s_groups"):
             self.step(d, a)
         self.assertIn("s_fav", self.actions)
-        self.assertIn(["Избранное (ПИбд–11)"], self.labels())
+        self.assertIn(["Избранная (ПИбд–11)"], self.labels())
         self.step(d, value="ПИ12")
         self.step(d, "s_item0")
         self.assertEqual(study.settings(1)["group"], "ПИбд-12")
