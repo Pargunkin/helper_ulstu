@@ -1,4 +1,9 @@
-from data.emoji import ICON_REMINDERS, ICON_REMINDERS_ADD, ICON_REMINDERS_SAVE
+from data.emoji import (
+    ICON_REMINDERS,
+    ICON_REMINDERS_ADD,
+    ICON_REMINDERS_LIST,
+    ICON_REMINDERS_SAVE,
+)
 
 HOLIDAYS = {
     "new_year": (1, 1, "Новый год"),
@@ -61,10 +66,12 @@ EMPTY = f"Вы пока <b>ничего не запланировали</b>... �
 NEAREST = "<b>Ближайшее напоминание</b>\n{}"
 DETAIL = "<b>{}</b> • {}\n<blockquote>{}</blockquote>"
 LIST = (
-    ICON
+    f"<tg-emoji emoji-id='{ICON_REMINDERS_LIST}'>🔍</tg-emoji> "
     + "<b>Мои</b> <tg-emoji emoji-id='5260284397189346108'>🔴</tg-emoji> <b>{}</b> из <b>{}</b>\n\nВыберите напоминание, чтобы <b>изменить</b> или <b>удалить</b> его, нажав на соответствующую кнопку ниже...\n\nСтраница <b>{}</b> из <b>{}</b>"
 )
-CARD = ICON + "<b>Личное напоминание</b>\n\n{}"
+CARD = (
+    "<tg-emoji emoji-id='5461117441612462242'>🙂</tg-emoji> <b>Личное напоминание</b>\n\n{}"
+)
 DELETE = (
     ICON
     + "<b>Удалить напоминание?</b>\n\n{}\n\n<i>Восстановить его уже не получится...</i>"
