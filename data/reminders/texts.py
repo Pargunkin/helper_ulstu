@@ -258,7 +258,7 @@ ON = "включены"
 OFF = "выключены"
 NOTICE = (
     ICON
-    + "<b>Напоминание{delay}</b>\n\n{body}\n\n<blockquote><b>{date}</b> в {clock} (<i>{zone}</i>)</blockquote>"
+    + "<b>Напоминание{delay}</b>\n\n{body}\n\n<blockquote>Запланировано на <b>{date} в {clock}</b></blockquote>"
 )
 DELAY = " с задержкой"
 HOLIDAY_NOTICE = (

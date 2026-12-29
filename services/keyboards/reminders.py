@@ -318,6 +318,6 @@ def get_notification_keyboard(token=None, *, demo=False):
             ICON_REMINDERS_DISABLE,
         )
     else:
-        right = button("К напоминалкам", "tool_reminders", ICON_REMINDERS)
+        right = button("В напоминалки", "tool_reminders", ICON_REMINDERS)
     read = get_read_button().inline_keyboard[0][0]
     return InlineKeyboardMarkup(inline_keyboard=[[read, right]])

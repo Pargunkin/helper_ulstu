@@ -1408,7 +1408,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             self.notification_buttons(c) for c in self.bot.send_message.await_args_list
         ]
         self.assertCountEqual(
-            [b.text for b in buttons], ["К напоминалкам", "Отключить", "Отключить"]
+            [b.text for b in buttons], ["В напоминалки", "Отключить", "Отключить"]
         )
         controls = (
             storage._get_connection()
@@ -1432,7 +1432,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         edit.assert_awaited_once()
         self.assertEqual(
             edit.call_args.kwargs["reply_markup"].inline_keyboard[0][1].text,
-            "К напоминалкам",
+            "В напоминалки",
         )
         alerts.assert_awaited_once_with("Уведомление было успешно отключено", show_alert=False)
         self.assertEqual([r["id"] for r in s.personal(1)], ["other"])
@@ -2042,7 +2042,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.pending()[0]["ready"], self.due + 60)
         body = self.bot.send_message.await_args.args[1]
         self.assertIn(
-            "<blockquote><b>24 декабря</b> в 09:00 (<i>UTC+4</i>)</blockquote>", body
+            "<blockquote>Запланировано на <b>24 декабря в 09:00</b></blockquote>",
+            body,
         )
         self.assertNotIn("Ульяновск", body)
         s.configure_auto(1, minutes=1440)
