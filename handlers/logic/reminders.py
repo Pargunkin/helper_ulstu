@@ -151,7 +151,7 @@ def enter_date(draft, value):
     return component(draft, "day", int(value))
 
 
-def input_value(draft, value, uid=None, entities=None):
+def input_value(draft, value, uid=None, entities=None, manual=True):
     if uid is not None and require_group(uid, draft):
         return "group"
     screen = draft["screen"]
@@ -192,6 +192,7 @@ def input_value(draft, value, uid=None, entities=None):
             return "clock"
         if screen == "holiday_time":
             draft["clock"] = value
+            draft["custom_clock"] = manual
             return apply_holiday(uid, draft, "clock")
         elif screen == "summary_time":
             if study.settings(uid)["clock"] != value:
@@ -277,6 +278,8 @@ def act(uid, draft, action):
     if action == "back":
         return back(uid, draft)
     if action in ("list", "delete", "holiday_time"):
+        if action == "holiday_time":
+            draft.pop("custom_clock", None)
         go(draft, action)
     elif action in ("next", "prev"):
         draft["page"] += 1 if action == "next" else -1
@@ -286,7 +289,7 @@ def act(uid, draft, action):
         day = reputation.now().date() + timedelta(days=int(action == "tomorrow"))
         return input_value(draft, day.strftime("%d.%m.%Y"))
     elif action.startswith("hour"):
-        return input_value(draft, f"{int(action[4:]):02}:00", uid)
+        return input_value(draft, f"{int(action[4:]):02}:00", uid, manual=False)
     elif action.startswith("period"):
         draft["period"] = int(action[6:])
         go(draft, "preview")
@@ -319,6 +322,7 @@ def act(uid, draft, action):
         draft.update(
             lead=current["lead"], clock=current["clock"], version=current["version"]
         )
+        draft.pop("custom_clock", None)
         go(draft, "holidays")
     elif action.startswith("lead"):
         draft["lead"] = int(action[4:])

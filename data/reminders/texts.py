@@ -4,7 +4,9 @@ from data.emoji import (
     ICON_REMINDERS_ADD,
     ICON_REMINDERS_AUTO,
     ICON_REMINDERS_DATE,
+    ICON_REMINDERS_DISABLE,
     ICON_REMINDERS_EDIT_TEXT,
+    ICON_REMINDERS_ENABLE,
     ICON_REMINDERS_HOLIDAYS,
     ICON_REMINDERS_LIST,
     ICON_REMINDERS_REPEAT,
@@ -168,9 +170,8 @@ CALENDAR_EDIT = {
     "date": "Выберите <b>день</b> ниже или отправьте <b>дату</b> по частям (<i>или в формате <code>ДД.ММ.ГГГГ</code> или наоборот</i>) вместо тех, на которые нужно заменить <b>предыдущий вариант</b>...",
 }
 CHOSEN = "\n\nВыбрано — <b>{}</b>"
-CLOCK = (
-    "\n\nВыберите <b>время</b>, нажав на соответствующую кнопку ниже, или отправьте его вручную в формате <code>09:30</code> или <code>09:30:15</code>...\n\n<blockquote>{}</blockquote>"
-)
+CLOCK_BODY = "\n\nВыберите <b>время</b>, нажав на соответствующую кнопку ниже, или отправьте его вручную в формате <code>09:30</code> или <code>09:30:15</code>..."
+CLOCK = CLOCK_BODY + "\n\n<blockquote>{}</blockquote>"
 TIME = (
     f"<tg-emoji emoji-id='{ICON_REMINDERS_DATE}'>🎁</tg-emoji> "
     + "<b>Во сколько вам напомнить?</b>"
@@ -199,10 +200,15 @@ PREVIEW_EDIT = (
 )
 HOLIDAY = (
     f"<tg-emoji emoji-id='{ICON_REMINDERS_HOLIDAYS}'>🍾</tg-emoji> "
-    + "<b>Праздники</b>\n\nУведомления <b>{}</b>.\n<b>{}</b> в <b>{}</b> • Ульяновск (<i>UTC+4</i>)\n\n<blockquote>{}</blockquote>"
+    + "<b>Праздники</b>\n\n{}\n<b>{}</b> в <b>{}</b>"
 )
-NEXT = "<b>{}</b> • {}\nНапомню {}"
-IF_ENABLED = "Если включить уведомления...\n{}"
+HOLIDAY_NEXT = HOLIDAY + "\n\n<blockquote>{}</blockquote>"
+HOLIDAY_ON = f"<tg-emoji emoji-id='{ICON_REMINDERS_ENABLE}'>✅</tg-emoji> Уведомления <b>включены</b>"
+HOLIDAY_OFF = f"<tg-emoji emoji-id='{ICON_REMINDERS_DISABLE}'>❌</tg-emoji> Уведомления <b>выключены</b>"
+NEXT = (
+    "<b>{}</b> <tg-emoji emoji-id='5366297259640135580'>🔴</tg-emoji> {}\n"
+    + "Напомню <b>{}</b>"
+)
 AUTO_STATUS = ("выключено", "включено")
 AUTO = (
     f"<tg-emoji emoji-id='{ICON_REMINDERS_AUTO}'>💥</tg-emoji> "
@@ -211,7 +217,10 @@ AUTO = (
 HOLIDAY_TIME = (
     f"<tg-emoji emoji-id='{ICON_REMINDERS_TIME}'>⚙️</tg-emoji> "
     + "<b>Изменить время</b>"
-    + CLOCK
+    + CLOCK_BODY
+)
+HOLIDAY_TIME_CUSTOM = (
+    HOLIDAY_TIME + "\n\n<blockquote>Отправлю в <b>{}</b></blockquote>"
 )
 ON = "включены"
 OFF = "выключены"
