@@ -211,7 +211,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_holidays(self):
         self.assertEqual(s.settings(1)["status"], "off")
-        self.assertEqual(len(t.HOLIDAYS), 28)
+        self.assertEqual(len(t.HOLIDAYS), 30)
         for lead in (0, 1, 3, 7):
             code, year, due = self.enable(lead, "10:10")
             self.assertEqual((code, year), ("new_year", 2027))
@@ -2411,6 +2411,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             s.holiday_date("maslenitsa", 2027).isoformat(), "2027-03-08"
         )
         self.assertEqual(s.holiday_date("trinity", 2027).isoformat(), "2027-06-20")
+        self.assertEqual(s.holiday_date("city_day", 2027).isoformat(), "2027-09-12")
+        self.assertEqual(s.holiday_date("university", 2027).isoformat(), "2027-09-18")
         self.assertEqual(
             s.holiday_date("fathers_day", 2027).isoformat(), "2027-10-17"
         )
