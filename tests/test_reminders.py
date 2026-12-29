@@ -211,7 +211,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_holidays(self):
         self.assertEqual(s.settings(1)["status"], "off")
-        self.assertEqual(len(t.HOLIDAYS), 8)
+        self.assertEqual(len(t.HOLIDAYS), 28)
         for lead in (0, 1, 3, 7):
             code, year, due = self.enable(lead, "10:10")
             self.assertEqual((code, year), ("new_year", 2027))
@@ -236,7 +236,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.tick(9 * s.DAY)
         await s.dispatch(self.bot)
         self.bot.send_message.assert_not_called()
-        self.assertEqual(s.settings(1)["code"], "defender")
+        self.assertEqual(s.settings(1)["code"], "baptism")
 
     async def test_today_holiday(self):
         self.now = s.local(self.enable(0)[2])
@@ -2403,7 +2403,20 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
 
     def test_holiday_descriptions(self):
         self.assertEqual(set(t.HOLIDAY_FACTS), set(t.HOLIDAYS))
-        self.assertEqual(len(set(t.HOLIDAY_FACTS.values())), 8)
+        self.assertEqual(len(set(t.HOLIDAY_FACTS.values())), len(t.HOLIDAYS))
+        self.assertEqual(s.holiday_date("easter", 2025).isoformat(), "2025-04-20")
+        self.assertEqual(s.holiday_date("easter", 2026).isoformat(), "2026-04-12")
+        self.assertEqual(s.holiday_date("easter", 2027).isoformat(), "2027-05-02")
+        self.assertEqual(
+            s.holiday_date("maslenitsa", 2027).isoformat(), "2027-03-08"
+        )
+        self.assertEqual(s.holiday_date("trinity", 2027).isoformat(), "2027-06-20")
+        self.assertEqual(
+            s.holiday_date("fathers_day", 2027).isoformat(), "2027-10-17"
+        )
+        self.assertEqual(
+            s.holiday_date("mothers_day", 2027).isoformat(), "2027-11-28"
+        )
         for code, (_, _, name) in t.HOLIDAYS.items():
             day = s.holiday_date(code, 2027)
             for lead in (0, 1, 3, 7):
