@@ -351,8 +351,12 @@ async def show(message, state, draft, result=None, previous=None, manual=False):
     if error:
         draft["on_error"] = True
     if error:
-        text = t.ERROR.format(
-            labels.ERRORS.get(result) or service.error_text(result)
+        error_message = labels.ERRORS.get(result) or service.error_text(result)
+        prefix = t.ERROR.split("{}", 1)[0]
+        text = (
+            error_message
+            if error_message.startswith(prefix)
+            else t.ERROR.format(error_message)
         ).strip()
     else:
         text = service.render(message.chat.id, draft, options)

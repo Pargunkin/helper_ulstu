@@ -877,16 +877,20 @@ def render(uid, draft, options):
             options["day"] = draft["day"]
             clock = display_clock(local(draft["due"])) if draft.get("due") else None
         options["clock"] = clock
-        if screen == "summary_time":
+        if screen == "time":
+            date_text = draft["day"].strftime(t.DATE_FORMAT)
+            summary = (
+                t.DATE_TIME.format(date=date_text, clock=clock)
+                if clock
+                else date_text
+            )
+            text = t.TIME.format(summary)
+        elif screen == "holiday_time":
+            text = t.HOLIDAY_TIME.format(clock or "")
+        else:
             from data.study_reminders.texts import SUMMARY_TIME
 
-            text = SUMMARY_TIME
-        else:
-            text = (
-                t.HOLIDAY_TIME
-                if screen == "holiday_time"
-                else t.TIME.format(draft["day"].strftime(t.DATE_FORMAT))
-            )
+            text = SUMMARY_TIME.format(clock or "")
         return t.TIME_SCREEN.format(
             prompt=text, current=t.CURRENT.format(clock) if clock else ""
         )
