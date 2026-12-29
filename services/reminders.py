@@ -884,16 +884,13 @@ def render(uid, draft, options):
                 if clock
                 else date_text
             )
-            text = t.TIME.format(summary)
-        elif screen == "holiday_time":
-            text = t.HOLIDAY_TIME.format(clock or "")
-        else:
-            from data.study_reminders.texts import SUMMARY_TIME
+            template = t.TIME_EDIT if draft.get("version") else t.TIME
+            return template.format(summary)
+        if screen == "holiday_time":
+            return t.HOLIDAY_TIME.format(clock or "")
+        from data.study_reminders.texts import SUMMARY_TIME
 
-            text = SUMMARY_TIME.format(clock or "")
-        return t.TIME_SCREEN.format(
-            prompt=text, current=t.CURRENT.format(clock) if clock else ""
-        )
+        return SUMMARY_TIME.format(clock or "")
     if screen == "home":
         items = personal(uid)
         if items:

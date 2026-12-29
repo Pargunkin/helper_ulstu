@@ -59,7 +59,6 @@ CALENDAR_LABEL = "{day} {month}"
 UTC_OFFSET = "UTC{sign}{hours}{minutes}"
 UTC_MINUTES = ":{minutes}"
 DATE_PART_SEPARATOR = " "
-TIME_SCREEN = "{prompt}{current}"
 TEXT_SCREEN = "{prompt}{previous}"
 ELLIPSIS = "…"
 ZONE = "Время указано по <b>Ульяновску</b> (<i>UTC+4</i>)."
@@ -125,16 +124,20 @@ CALENDAR_EDIT = {
     **CALENDAR,
     "date": "Выберите <b>день</b> ниже или отправьте <b>дату</b> по частям (<i>или в формате <code>ДД.ММ.ГГГГ</code> или наоборот</i>) вместо тех, на которые нужно заменить <b>предыдущий вариант</b>...",
 }
-CHOSEN = "\nВыбрано — <b>{}</b>"
+CHOSEN = "\n\nВыбрано — <b>{}</b>"
 CLOCK = (
-    "\n\nВыберите <b>время</b>, нажав на соответствующую кнопку ниже, или введите его вручную в формате <code>09:30</code> или <code>09:30:15</code>...\n\n<blockquote>{}</blockquote>"
+    "\n\nВыберите <b>время</b>, нажав на соответствующую кнопку ниже, или отправьте его вручную в формате <code>09:30</code> или <code>09:30:15</code>...\n\n<blockquote>{}</blockquote>"
 )
 TIME = (
-    f"<tg-emoji emoji-id='{ICON_REMINDERS_TIME}'>⚙️</tg-emoji> "
+    f"<tg-emoji emoji-id='{ICON_REMINDERS_DATE}'>🎁</tg-emoji> "
     + "<b>Во сколько вам напомнить?</b>"
     + CLOCK
 )
-CURRENT = "\n\nВыбрано — <b>{}</b>"
+TIME_EDIT = (
+    f"<tg-emoji emoji-id='{ICON_REMINDERS_DATE}'>🎁</tg-emoji> "
+    + "<b>Время</b>"
+    + CLOCK
+)
 REPEAT = (
     f"<tg-emoji emoji-id='{ICON_REMINDERS_REPEAT}'>🕯</tg-emoji> "
     + "<b>Как часто напоминать?</b>\n\nПервое напоминание придёт <b>{}</b>. Выберите один из вариантов ниже..."
