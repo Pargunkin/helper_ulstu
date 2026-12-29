@@ -559,7 +559,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             if draft["screen"] == "preview":
                 self.assertEqual(
                     self.labels()[0],
-                    ["Сохранить", "Назад к карточке"]
+                    ["Сохранить", "Назад в карточку"]
                     if draft["version"]
                     else ["Сохранить"],
                 )
@@ -1780,7 +1780,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 self.labels(),
                 [
-                    ["Сохранить", "Назад к карточке"],
+                    ["Сохранить", "Назад в карточку"],
                     [BACK[previous], "Назад в инструменты"],
                 ],
             )

@@ -61,7 +61,6 @@ UTC_MINUTES = ":{minutes}"
 DATE_PART_SEPARATOR = " "
 TEXT_SCREEN = "{prompt}{previous}"
 ELLIPSIS = "…"
-ZONE = "Время указано по <b>Ульяновску</b> (<i>UTC+4</i>)."
 ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS}'>🔔</tg-emoji> "
 
 ERROR = "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> {}"
@@ -140,13 +139,19 @@ TIME_EDIT = (
 )
 REPEAT = (
     f"<tg-emoji emoji-id='{ICON_REMINDERS_REPEAT}'>🕯</tg-emoji> "
-    + "<b>Как часто напоминать?</b>\n\nПервое напоминание придёт <b>{}</b>. Выберите один из вариантов ниже..."
+    + "<b>Как часто напоминать?</b>\n\nПервое напоминание придёт <b>{}</b>. Выберите <b>один из вариантов</b> повторения, нажав на соответствующую кнопку из предложенных ниже..."
+)
+REPEAT_EDIT = (
+    f"<tg-emoji emoji-id='{ICON_REMINDERS_REPEAT}'>🕯</tg-emoji> "
+    + "<b>Как часто напоминать?</b>\n\nПервое напоминание придёт <b>{}</b>. Выберите <b>один из вариантов</b> повторения, на который нужно заменить <b>предыдущий вариант</b>, нажав на соответствующую кнопку из предложенных ниже..."
 )
 PREVIEW = (
-    f"<tg-emoji emoji-id='{ICON_REMINDERS_SAVE}'>📥</tg-emoji> "
-    + "<b>Всё верно?</b>\n\n{}\n\n"
-    + ZONE
-    + f"\nЕсли всё в порядке, нажмите «<tg-emoji emoji-id='{ICON_REMINDERS_SAVE}'>📥</tg-emoji> <b>Сохранить</b>»!"
+    "<tg-emoji emoji-id='5210956306952758910'>👀</tg-emoji> "
+    + f"<b>Всё верно?</b>\n\n{{}}\n\nЕсли всё в порядке, нажмите на «<tg-emoji emoji-id='{ICON_REMINDERS_SAVE}'>📥</tg-emoji> <b>Сохранить</b>»!"
+)
+PREVIEW_EDIT = (
+    "<tg-emoji emoji-id='5210956306952758910'>👀</tg-emoji> "
+    + f"<b>Проверка</b>\n\n{{}}\n\nЕсли всё в порядке, нажмите на «<tg-emoji emoji-id='{ICON_REMINDERS_SAVE}'>📥</tg-emoji> <b>Сохранить</b>»!"
 )
 HOLIDAY = (
     f"<tg-emoji emoji-id='{ICON_REMINDERS_HOLIDAYS}'>🍾</tg-emoji> "

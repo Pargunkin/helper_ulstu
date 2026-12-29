@@ -942,14 +942,18 @@ def render(uid, draft, options):
     if screen == "preview":
         options["editing"] = bool(draft["version"])
     if screen == "repeat":
-        return t.REPEAT.format(when(draft["due"]))
+        template = t.REPEAT_EDIT if draft.get("version") else t.REPEAT
+        return template.format(when(draft["due"]))
     if screen not in ("card", "delete", "preview"):
         from services.study_reminders import view
 
         return view(uid, draft, options)
-    return {"card": t.CARD, "delete": t.DELETE, "preview": t.PREVIEW}[screen].format(
-        detail(draft)
-    )
+    template = {
+        "card": t.CARD,
+        "delete": t.DELETE,
+        "preview": t.PREVIEW_EDIT if draft.get("version") else t.PREVIEW,
+    }[screen]
+    return template.format(detail(draft))
 
 
 def error_text(error):
