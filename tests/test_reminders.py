@@ -1910,7 +1910,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         d = ui.home()
         self.step(d)
         self.step(d, "list")
-        self.assertIn("<b>Ошибка</b>", self.text)
+        self.assertIn("5447644880824181073", self.text)
+        self.assertIn("активных напоминаний", self.text)
         self.assertEqual(
             self.labels(), [["Назад в напоминалки", "Назад в инструменты"]]
         )

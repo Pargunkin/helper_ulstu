@@ -906,7 +906,7 @@ def render(uid, draft, options):
         labels = [item_label(local(item["due"]), item["body"]) for item in subset]
         options.update(items=labels, page=page, pages=pages)
         return (
-            t.LIST.format(len(items), MAX_ACTIVE, page + 1, pages)
+            t.LIST.format(page + 1, pages, len(items), MAX_ACTIVE)
             if items
             else t.EMPTY_LIST
         )
