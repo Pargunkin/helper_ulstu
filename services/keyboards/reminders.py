@@ -1,17 +1,34 @@
 from services.reminders import possible
 from services import reputation
 from data.emoji import (
+    ICON_BACK,
     ICON_CURRENT_FLOOR,
     ICON_DELETE,
-    ICON_TODAY,
-    ICON_PREV,
-    ICON_NEXT,
-    ICON_SCHEDULE,
     ICON_GROUPS,
+    ICON_PREV,
+    ICON_TODAY,
+    ICON_TOOLS,
+    ICON_REMINDERS,
+    ICON_REMINDERS_ADD,
+    ICON_REMINDERS_AUTO,
+    ICON_REMINDERS_DATE,
+    ICON_REMINDERS_DISABLE,
+    ICON_REMINDERS_DRAFT,
+    ICON_REMINDERS_EDIT_TEXT,
+    ICON_REMINDERS_ENABLE,
+    ICON_REMINDERS_HOLIDAYS,
+    ICON_REMINDERS_KEEP,
+    ICON_REMINDERS_LIST,
+    ICON_REMINDERS_NEXT,
+    ICON_REMINDERS_PAIRS,
+    ICON_REMINDERS_REPEAT,
+    ICON_REMINDERS_SAVE,
+    ICON_REMINDERS_SCHEDULE,
+    ICON_REMINDERS_STUDY,
+    ICON_REMINDERS_TIME,
+    ICON_REMINDERS_YEAR,
 )
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
-
-from data.emoji import ICON_REMINDERS, ICON_TOOLS
 
 PERIODS = {0: "Один раз", 1: "Ежедневно", 7: "Еженедельно", 14: "Раз в две недели"}
 LEADS = {0: "В день праздника", 1: "За 1 день", 3: "За 3 дня", 7: "За 7 дней"}
@@ -57,7 +74,27 @@ RETRY = {
     "pairs": "Назад к парам",
     "results": "Назад в поиск",
 }
-BACK_ICONS = {BACK["study"]: ICON_SCHEDULE, BACK["groups"]: ICON_GROUPS}
+BACK_ICONS = {
+    BACK["home"]: ICON_REMINDERS,
+    BACK["list"]: ICON_REMINDERS_LIST,
+    BACK["card"]: ICON_REMINDERS,
+    BACK["text"]: ICON_REMINDERS_EDIT_TEXT,
+    BACK["date"]: ICON_REMINDERS_DATE,
+    BACK["year"]: ICON_REMINDERS_YEAR,
+    BACK["month"]: ICON_REMINDERS_DATE,
+    BACK["day"]: ICON_REMINDERS_DATE,
+    BACK["time"]: ICON_REMINDERS_TIME,
+    BACK["repeat"]: ICON_REMINDERS_REPEAT,
+    BACK["holidays"]: ICON_REMINDERS_HOLIDAYS,
+    BACK["study"]: ICON_REMINDERS_STUDY,
+    BACK["groups"]: ICON_GROUPS,
+    BACK["summary"]: ICON_REMINDERS_SCHEDULE,
+    RETRY["auto"]: ICON_REMINDERS_AUTO,
+    RETRY["preview"]: ICON_REMINDERS_SAVE,
+    RETRY["pairs"]: ICON_REMINDERS_PAIRS,
+    RETRY["results"]: ICON_GROUPS,
+    "Назад": ICON_BACK,
+}
 
 AUTO_INTERVALS = {
     5: "5 минут",
@@ -127,14 +164,17 @@ def get_reminders_keyboard(
         screen = "error"
     if screen == "home":
         if pending:
-            row(("Добавить", "add"), ("Черновик", "resume"))
+            row(
+                ("Добавить", "add", ICON_REMINDERS_ADD),
+                ("Черновик", "resume", ICON_REMINDERS_DRAFT),
+            )
             row(("Удалить черновик", "drop", ICON_DELETE))
         else:
-            row(("Добавить", "add"))
+            row(("Добавить", "add", ICON_REMINDERS_ADD))
         row(
-            ("Мои", "list"),
-            ("Учебные", "study", ICON_SCHEDULE),
-            ("Праздники", "holidays"),
+            ("Мои", "list", ICON_REMINDERS_LIST),
+            ("Учебные", "study", ICON_REMINDERS_STUDY),
+            ("Праздники", "holidays", ICON_REMINDERS_HOLIDAYS),
         )
     elif screen == "list":
         for i, label in enumerate(items):
@@ -143,16 +183,26 @@ def get_reminders_keyboard(
         if page:
             arrows.append(("Назад", "prev", ICON_PREV))
         if page + 1 < pages:
-            arrows.append(("Далее", "next", ICON_NEXT))
+            arrows.append(("Далее", "next", ICON_REMINDERS_NEXT))
         if arrows:
             row(*arrows)
     elif screen == "card":
-        row(("Изменить текст", "edit_text"), ("Дата и время", "edit_date"))
-        row(("Изменить повтор", "edit_repeat"), ("Удалить", "delete", ICON_DELETE))
+        row(
+            ("Изменить текст", "edit_text", ICON_REMINDERS_EDIT_TEXT),
+            ("Дата и время", "edit_date", ICON_REMINDERS_DATE),
+        )
+        row(
+            ("Изменить повтор", "edit_repeat", ICON_REMINDERS_REPEAT),
+            ("Удалить", "delete", ICON_DELETE),
+        )
     elif screen == "delete":
         row(("Да, удалить", "confirm", ICON_DELETE))
     elif screen in ("holidays", "auto"):
-        row(("Выключить", "disable") if enabled else ("Включить", "enable"))
+        row(
+            ("Выключить", "disable", ICON_REMINDERS_DISABLE)
+            if enabled
+            else ("Включить", "enable", ICON_REMINDERS_ENABLE)
+        )
         if screen == "auto":
             grid(
                 [
@@ -164,7 +214,7 @@ def get_reminders_keyboard(
         else:
             for group in ((0, 1), (3, 7)):
                 row(*[(LEADS[n], f"lead{n}", marker(lead == n)) for n in group])
-            row(("Изменить время", "holiday_time"))
+            row(("Изменить время", "holiday_time", ICON_REMINDERS_TIME))
     elif study is not None and not error:
         from services.keyboards.study_reminders import study_rows
 
@@ -174,10 +224,10 @@ def get_reminders_keyboard(
         today = now.date()
         parts = parts or {}
         if screen == "text" and has_text:
-            row(("Оставить текст", "keep"))
+            row(("Оставить текст", "keep", ICON_REMINDERS_KEEP))
         if screen == "date":
             row(("Сегодня", "today", ICON_TODAY), ("Завтра", "tomorrow"))
-            row(("Выбор года", "years"))
+            row(("Выбор года", "years", ICON_REMINDERS_YEAR))
         elif screen == "year":
             first = today.year + year_page * 12
             grid(
@@ -192,7 +242,7 @@ def get_reminders_keyboard(
             if year_page:
                 arrows.append(("Назад", "years_prev", ICON_PREV))
             if first + 12 < 9999:
-                arrows.append(("Далее", "years_next", ICON_NEXT))
+                arrows.append(("Далее", "years_next", ICON_REMINDERS_NEXT))
             if arrows:
                 row(*arrows)
         elif screen == "month":
@@ -235,9 +285,12 @@ def get_reminders_keyboard(
                 row((label, f"period{n}"))
         elif screen == "preview":
             if editing:
-                row(("Сохранить", "save"), ("Назад к карточке", "leave_preview"))
+                row(
+                    ("Сохранить", "save", ICON_REMINDERS_SAVE),
+                    ("Назад к карточке", "leave_preview"),
+                )
             else:
-                row(("Сохранить", "save"))
+                row(("Сохранить", "save", ICON_REMINDERS_SAVE))
 
     tools = InlineKeyboardButton(
         text="Назад в инструменты",
@@ -246,13 +299,11 @@ def get_reminders_keyboard(
     )
     if screen != "home":
         label = back or BACK["home"]
-        icon = ICON_REMINDERS if label == BACK["home"] else BACK_ICONS.get(label)
-        if label == RETRY["auto"]:
-            icon = ICON_DELETE
+        icon = BACK_ICONS.get(label)
         row((label, "retry" if error else "back", icon))
         rows[-1].append(tools)
     else:
-        rows.append([tools, button("Автоудаление", "auto")])
+        rows.append([tools, button("Автоудаление", "auto", ICON_REMINDERS_AUTO)])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -265,7 +316,11 @@ def get_notification_keyboard(token=None, *, demo=False):
         )
 
     if demo or token:
-        right = button("Отключить", "rem:demo" if demo else f"rem:stop:{token}")
+        right = button(
+            "Отключить",
+            "rem:demo" if demo else f"rem:stop:{token}",
+            ICON_REMINDERS_DISABLE,
+        )
     else:
         right = button("К напоминалкам", "tool_reminders", ICON_REMINDERS)
     read = get_read_button().inline_keyboard[0][0]
