@@ -747,6 +747,9 @@ async def deliver(bot, table, row):
         "request_timeout": 30,
         "reply_markup": controls(table, row),
     }
+    effect_id = t.HOLIDAY_EFFECTS.get(row["code"]) if table == HOLIDAY else None
+    if effect_id:
+        options["message_effect_id"] = effect_id
     try:
         message = await bot.send_message(
             row["user_id"], notification(table, row, now), **options
