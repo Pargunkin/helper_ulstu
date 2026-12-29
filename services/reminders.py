@@ -867,7 +867,10 @@ def render(uid, draft, options):
         edit = bool(draft.get("version"))
         template = t.DATE_EDIT if edit else t.DATE
         calendar = t.CALENDAR_EDIT if edit else t.CALENDAR
-        return template.format(calendar[screen], hint)
+        text = template.format(calendar[screen], hint)
+        if edit and draft.get("due"):
+            text += t.OLD.format(when(draft["due"]))
+        return text
     if screen in ("holiday_time", "summary_time", "time"):
         clock = draft.get("clock")
         if screen == "time":

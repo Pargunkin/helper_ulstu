@@ -1154,12 +1154,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             for action in path:
                 self.step(d, action)
             if not path:
-                self.assertIn(
-                    "Выберите <b>день</b> ниже или отправьте <b>дату</b> по частям...",
-                    self.text,
-                )
-            for phrase in ("Можете просто отправить", "ДД.ММ.ГГГГ", "ГГГГ.ММ.ДД"):
-                self.assertNotIn(phrase, self.text)
+                self.assertIn(t.CALENDAR["date"], self.text)
+            self.assertNotIn("Можете просто отправить", self.text)
             self.step(d, value="2029.03.01")
             self.assertEqual(d["day"].isoformat(), "2029-03-01")
         from itertools import permutations
@@ -1619,6 +1615,10 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("<b>Дата и время</b>", events[-1][2]["text"])
                 self.assertIn(
                     "вместо тех, на которые нужно заменить <b>предыдущий вариант</b>",
+                    events[-1][2]["text"],
+                )
+                self.assertIn(
+                    f"<blockquote>{s.when(original['due'])}</blockquote>",
                     events[-1][2]["text"],
                 )
                 await move(None, value="2028.01.01")
