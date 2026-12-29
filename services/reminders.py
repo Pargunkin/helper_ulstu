@@ -864,15 +864,16 @@ def holiday_view(uid, draft, options):
     current = settings(uid)
     enabled = current["status"] != "off"
     options.update(enabled=enabled, lead=draft["lead"])
+    status = t.HOLIDAY_ON if enabled else t.HOLIDAY_OFF
+    if not enabled:
+        return t.HOLIDAY.format(status, t.LEADS[draft["lead"]], draft["clock"])
     event = upcoming(uid, draft["lead"], draft["clock"], reputation.now())
     code, year, due = event
     text = t.NEXT.format(
         t.HOLIDAYS[code][2], holiday_date(code, year).strftime(t.DATE_FORMAT), when(due)
     )
-    if not enabled:
-        text = t.IF_ENABLED.format(text)
-    return t.HOLIDAY.format(
-        t.ON if enabled else t.OFF, t.LEADS[draft["lead"]], draft["clock"], text
+    return t.HOLIDAY_NEXT.format(
+        status, t.LEADS[draft["lead"]], draft["clock"], text
     )
 
 
@@ -924,7 +925,9 @@ def render(uid, draft, options):
             template = t.TIME_EDIT if draft.get("version") else t.TIME
             return template.format(summary)
         if screen == "holiday_time":
-            return t.HOLIDAY_TIME.format(clock or "")
+            if draft.get("custom_clock"):
+                return t.HOLIDAY_TIME_CUSTOM.format(clock or "")
+            return t.HOLIDAY_TIME
         from data.study_reminders.texts import SUMMARY_TIME
 
         return SUMMARY_TIME.format(clock or "")
