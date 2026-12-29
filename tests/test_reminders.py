@@ -584,6 +584,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         d = ui.home()
         self.step(d)
         self.step(d, "add")
+        self.assertEqual(self.text, t.TEXT.format(s.MAX_TEXT))
         entities = [
             MessageEntity(
                 type="custom_emoji",
@@ -600,8 +601,9 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             [["Сегодня", "Завтра"], ["Выбор года"]],
         )
         self.step(d, "back")
+        self.assertEqual(self.text, t.TEXT.format(s.MAX_TEXT))
         self.assertNotIn("<b><i>Сд</i>ел</b>", self.text)
-        self.step(d, "keep")
+        self.step(d, value="🔔 Сдел\n<a>", entities=entities)
         self.step(d, "years")
         self.step(d, "y2026")
         self.assertNotIn("m11", self.actions)
@@ -691,6 +693,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             "edit_text",
         ):
             self.step(d, action)
+        self.assertEqual(self.text, t.TEXT_EDIT.format(s.MAX_TEXT))
+        self.assertNotIn("keep", self.actions)
         self.assertNotIn("<a href=", self.text)
         self.step(d, value="<changed>")
         d = ui.home()
@@ -1603,6 +1607,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         for field in ("text", "date", "repeat"):
             await move("edit_" + field)
             if field == "text":
+                self.assertEqual(events[-1][2]["text"], t.TEXT_EDIT.format(s.MAX_TEXT))
                 await invalid(" ", "Назад к тексту")
                 await move(None, value="временная правка")
             elif field == "date":
@@ -1612,7 +1617,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                 await move("period14")
             rows = await move("back")
             if field == "text":
-                await move("keep")
+                await move("back")
             elif field == "date":
                 self.assertFalse(
                     any(btn.icon_custom_emoji_id for row in rows[:-1] for btn in row)
@@ -1622,7 +1627,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                 await move(None, value="12:30:45")
             else:
                 await move("period1")
-            await move("leave_preview")
+            if field != "text":
+                await move("leave_preview")
             self.assertEqual((await state.get_data())["screen"], "card")
             self.assertIsNone(s.load_draft(1))
             self.assertEqual(dict(s.personal(1, "0")), original)
