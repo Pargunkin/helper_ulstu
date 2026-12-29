@@ -1153,6 +1153,11 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             self.step(d, value="Дело")
             for action in path:
                 self.step(d, action)
+            if not path:
+                self.assertIn(
+                    "Выберите <b>день</b> ниже или отправьте <b>дату</b> по частям...",
+                    self.text,
+                )
             for phrase in ("Или введите дату", "ДД.ММ.ГГГГ", "ГГГГ.ММ.ДД"):
                 self.assertIn(phrase, self.text)
             self.step(d, value="2029.03.01")
@@ -1611,6 +1616,11 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                 await invalid(" ", "Назад к тексту")
                 await move(None, value="временная правка")
             elif field == "date":
+                self.assertIn("<b>Дата и время</b>", events[-1][2]["text"])
+                self.assertIn(
+                    "вместо тех, на которые нужно заменить <b>предыдущий вариант</b>",
+                    events[-1][2]["text"],
+                )
                 await move(None, value="2028.01.01")
                 await move("hour15")
             else:
