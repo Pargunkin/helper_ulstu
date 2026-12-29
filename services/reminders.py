@@ -856,7 +856,13 @@ def render(uid, draft, options):
         options.update(parts=parts, year_page=draft.get("year_page", 0))
         selected = [
             str(parts["day"]) if "day" in parts else "",
-            t.GENITIVE[parts["month"] - 1] if "month" in parts else "",
+            (
+                t.GENITIVE[parts["month"] - 1]
+                if "day" in parts
+                else t.MONTHS[parts["month"] - 1].lower()
+            )
+            if "month" in parts
+            else "",
             str(parts.get("year", "")),
         ]
         hint = (

@@ -1158,6 +1158,14 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("Можете просто отправить", self.text)
             self.step(d, value="2029.03.01")
             self.assertEqual(d["day"].isoformat(), "2029-03-01")
+        d = ui.home()
+        self.step(d)
+        self.step(d, "add")
+        self.step(d, value="Дело")
+        self.step(d, value="декабрь")
+        self.assertIn("Выбрано — <b>декабрь</b>", self.text)
+        self.step(d, value="25")
+        self.assertIn("Выбрано — <b>25 декабря</b>", self.text)
         from itertools import permutations
 
         for seq in permutations(("12", "октября", "2027")):
