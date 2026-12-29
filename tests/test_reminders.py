@@ -35,7 +35,7 @@ with (
     from handlers.logic import reminders as ui
     from data import emoji
     from data.reminders import texts as t
-    from services.keyboards.reminders import BACK, AUTO_INTERVALS
+    from services.keyboards.reminders import BACK, BACK_ICONS, AUTO_INTERVALS
     from services.keyboards.study_reminders import INTERVALS
 
 
@@ -305,7 +305,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(last[0].text, BACK[back])
                 self.assertEqual(
                     last[0].icon_custom_emoji_id,
-                    emoji.ICON_REMINDERS if back == "home" else None,
+                    BACK_ICONS.get(BACK[back]),
                 )
             for row in rows:
                 for btn in row:
@@ -336,8 +336,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         await check("preview", "repeat")
         self.assertIn("&lt;hello&gt;", sent.call_args.args[1])
         save = await press("save")
-        alert.assert_awaited_once_with("Напоминание сохранено", show_alert=False)
-        self.assertNotIn("Напоминание сохранено", sent.call_args.args[1])
+        alert.assert_awaited_once_with("Напоминание было успешно сохранено", show_alert=False)
+        self.assertNotIn("Напоминание было успешно сохранено", sent.call_args.args[1])
         await ui.process(self.callback(save), state)
         self.assertEqual(answer.call_args.args[1], t.STALE)
         self.assertEqual(len(s.personal(1)), 1)
@@ -367,7 +367,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         await press("back")
         await press("delete")
         await press("confirm")
-        alert.assert_awaited_with("Напоминание удалено", show_alert=False)
+        alert.assert_awaited_with("Напоминание было успешно удалено", show_alert=False)
         self.assertEqual(sent.call_args.args[1], t.EMPTY_LIST)
         self.assertIn("Добавить", sent.call_args.args[1])
         self.assertEqual(len(sent.call_args.args[2].inline_keyboard), 1)
@@ -777,7 +777,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(edit.await_count, 5)
         self.assertEqual(
             [c.args[0] for c in alerts.await_args_list],
-            ["Уведомления включены", "Уведомления выключены"],
+            ["Уведомления были успешно включены", "Уведомления были успешно выключены"],
         )
         self.assertTrue(all(not c.kwargs["show_alert"] for c in alerts.await_args_list))
 
@@ -1062,7 +1062,9 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         d = ui.home()
         self.step(d)
         self.assertEqual(self.text, t.ICON + "<b>Напоминалки</b>\n\n" + t.EMPTY)
-        self.assertIsNone(self.rows[-1][1].icon_custom_emoji_id)
+        self.assertEqual(
+            self.rows[-1][1].icon_custom_emoji_id, emoji.ICON_REMINDERS_AUTO
+        )
         self.step(d, "holidays")
         self.assertIn(f"Уведомления <b>{t.OFF}</b>", self.text)
         self.step(d, "enable")
@@ -1234,12 +1236,16 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                     for b in row
                     if b.icon_custom_emoji_id == emoji.ICON_CURRENT_FLOOR
                 ],
-                [expected] if n in INTERVALS else [],
+                ["Включить"] + ([expected] if n in INTERVALS else []),
             )
         self.step(d, "s_toggle")
         self.step(d, "back")
-        self.assertEqual(self.rows[1][0].icon_custom_emoji_id, emoji.ICON_CURRENT_FLOOR)
-        self.assertIsNone(self.rows[1][1].icon_custom_emoji_id)
+        self.assertEqual(
+            self.rows[1][0].icon_custom_emoji_id, emoji.ICON_REMINDERS_PAIRS
+        )
+        self.assertEqual(
+            self.rows[1][1].icon_custom_emoji_id, emoji.ICON_REMINDERS_SCHEDULE
+        )
         for a in ("s_summary", "s_toggle", "back", "s_pairs", "s_toggle", "back"):
             self.step(d, a)
         storage.close_db()
@@ -1298,7 +1304,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         edit.reset_mock()
         old = await click("drop")
         await ui.process(self.callback(old), state)
-        alert.assert_awaited_once_with("Черновик удалён", show_alert=False)
+        alert.assert_awaited_once_with("Черновик был успешно удалён", show_alert=False)
         edit.assert_awaited_once()
         send.assert_not_awaited()
         await click("study")
@@ -1360,7 +1366,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             edit.call_args.kwargs["reply_markup"].inline_keyboard[0][1].text,
             "К напоминалкам",
         )
-        alerts.assert_awaited_once_with("Уведомление отключено", show_alert=False)
+        alerts.assert_awaited_once_with("Уведомление было успешно отключено", show_alert=False)
         self.assertEqual([r["id"] for r in s.personal(1)], ["other"])
 
     async def test_topic_controls(self):
@@ -1433,7 +1439,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         await click("retry")
         answer.reset_mock()
         await click("save")
-        answer.assert_awaited_once_with("Напоминание сохранено", show_alert=False)
+        answer.assert_awaited_once_with("Напоминание было успешно сохранено", show_alert=False)
         self.assertEqual(len(s.personal(1)), 1)
         self.assertEqual((await state.get_data())["screen"], "list")
 
@@ -1541,10 +1547,12 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                         ["Назад к учебным", "Назад в инструменты"],
                     ],
                 )
-                self.assertIsNone(rows[1][1].icon_custom_emoji_id)
+                self.assertEqual(
+                    rows[1][1].icon_custom_emoji_id, emoji.ICON_REMINDERS_EMPTY_DAY
+                )
                 rows = await move("s_empty", "edit")
                 self.assertEqual(
-                    rows[1][1].icon_custom_emoji_id, emoji.ICON_CURRENT_FLOOR
+                    rows[1][1].icon_custom_emoji_id, emoji.ICON_REMINDERS_EMPTY_DAY
                 )
                 self.assertTrue(study.settings(1)["empty"])
                 self.assertTrue(study.settings(1)["summary"])
@@ -1878,7 +1886,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         )
         alert.assert_not_awaited()
         await click("s_item0")
-        alert.assert_awaited_once_with("Группа выбрана", show_alert=False)
+        alert.assert_awaited_once_with("Группа была успешно выбрана", show_alert=False)
         alert.reset_mock()
         await click("s_pairs")
         with patch.object(
@@ -1892,11 +1900,11 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         alert.assert_not_awaited()
         await click("s_toggle")
         self.assertTrue(study.settings(1)["pairs"])
-        alert.assert_awaited_once_with("Уведомления включены", show_alert=False)
+        alert.assert_awaited_once_with("Уведомления были успешно включены", show_alert=False)
         await click("s_toggle")
-        alert.assert_awaited_with("Уведомления выключены", show_alert=False)
+        alert.assert_awaited_with("Уведомления были успешно выключены", show_alert=False)
         self.assertFalse(study.settings(1)["pairs"])
-        self.assertNotIn("Уведомления выключены", send.call_args.args[1])
+        self.assertNotIn("Уведомления были успешно выключены", send.call_args.args[1])
 
     def test_auto_menu_and_limits(self):
         d = ui.home()
@@ -1926,7 +1934,8 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                     for b in row
                     if b.icon_custom_emoji_id == emoji.ICON_CURRENT_FLOOR
                 ],
-                [study.t.duration(minutes)] if minutes in AUTO_INTERVALS else [],
+                ["Включить"]
+                + ([study.t.duration(minutes)] if minutes in AUTO_INTERVALS else []),
             )
         self.assertEqual(self.step(d, "enable"), "auto_enabled")
         self.step(d, "auto30")
