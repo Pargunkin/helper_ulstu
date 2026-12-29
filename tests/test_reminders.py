@@ -859,7 +859,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         from services import timetable as tt
         import re
 
-        self.assertIn("<b>Напоминание о парах</b>", body)
+        self.assertIn("<b>Напоминание о паре</b>", body)
         self.assertNotIn("24.12", body)
         links = re.findall("start=tr_([a-f0-9]+)'>([^<]+)</a>", body)
         self.assertEqual(len(links), 2)
@@ -1786,7 +1786,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         sent = " ".join(c.args[1] for c in self.bot.send_message.await_args_list)
         self.assertNotIn("УСТАРЕВШИЙ ТЕКСТ", sent)
         self.assertIn("Напоминание о расписании", sent)
-        self.assertIn("Напоминание о парах", sent)
+        self.assertIn("Напоминание о паре", sent)
         self.assertIn("&lt;b&gt;&amp;", sent)
         self.assertFalse(s.personal(1))
         state = FSMContext(
