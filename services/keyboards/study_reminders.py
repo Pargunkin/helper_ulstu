@@ -39,7 +39,7 @@ def study_rows(screen, options, row, grid, marker):
         if prefs["group"]:
             row(*[(KINDS[k], "s_" + k, KIND_ICONS[k]) for k in ("pairs", "summary")])
     if screen == "groups" and "favorite" in options:
-        row(("Избранная • " + options["favorite"], "s_fav", ICON_FAVORITE))
+        row((f"Избранное ({options['favorite']})", "s_fav", ICON_FAVORITE))
     if screen in KINDS:
         row(
             (
