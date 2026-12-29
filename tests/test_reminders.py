@@ -223,6 +223,10 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.now = s.local(due)
         await s.dispatch(self.bot)
         self.assertIn("Новый год", self.bot.send_message.call_args.args[1])
+        self.assertEqual(
+            self.bot.send_message.call_args.kwargs["message_effect_id"],
+            t.HOLIDAY_EFFECTS["new_year"],
+        )
         storage.close_db()
         self.assertEqual(self.enable(0)[0], "christmas")
         self.assertFalse(s.configure(1, 1, "09:00", 1, None))
@@ -2426,6 +2430,9 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
 
     def test_holiday_descriptions(self):
         self.assertEqual(set(t.HOLIDAY_FACTS), set(t.HOLIDAYS))
+        self.assertEqual(set(t.HOLIDAY_EFFECTS), set(t.HOLIDAYS))
+        for effect_id in t.HOLIDAY_EFFECTS.values():
+            self.assertTrue(effect_id.isdigit())
         self.assertEqual(len(set(t.HOLIDAY_FACTS.values())), len(t.HOLIDAYS))
         self.assertEqual(s.holiday_date("easter", 2025).isoformat(), "2025-04-20")
         self.assertEqual(s.holiday_date("easter", 2026).isoformat(), "2026-04-12")
