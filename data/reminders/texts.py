@@ -48,7 +48,6 @@ UTC_OFFSET = "UTC{sign}{hours}{minutes}"
 UTC_MINUTES = ":{minutes}"
 DATE_PART_SEPARATOR = " "
 TIME_SCREEN = "{prompt}{current}"
-TEXT_SCREEN = "{prompt}{previous}"
 ELLIPSIS = "…"
 ZONE = "Время указано по <b>Ульяновску</b> (<i>UTC+4</i>)."
 ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS}'>🔔</tg-emoji> "
@@ -74,7 +73,6 @@ TEXT = (
     ICON
     + "<b>О чём вам напомнить?</b>\n\nОтправьте мне <b>текст напоминания</b> одним сообщением (<i>до {} символов</i>)..."
 )
-OLD = "\n\n<blockquote>{}</blockquote>\nМожете отправить новый текст или оставить прежний..."
 GENITIVE = (
     "января",
     "февраля",
