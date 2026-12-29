@@ -1,4 +1,4 @@
-from data.emoji import ICON_REMINDERS
+from data.emoji import ICON_REMINDERS, ICON_REMINDERS_ADD, ICON_REMINDERS_SAVE
 
 HOLIDAYS = {
     "new_year": (1, 1, "Новый год"),
@@ -56,9 +56,9 @@ ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS}'>🔔</tg-emoji> "
 ERROR = "<tg-emoji emoji-id='5447644880824181073'>⚠️</tg-emoji> {}"
 HOME = ICON + "<b>Напоминалки</b>\n\n{}"
 EMPTY_LIST = ERROR.format(
-    "<b>Ошибка</b>\n\nУ вас пока нет активных напоминаний... Чтобы создать первое, нажмите «<b>Добавить</b>» в главном меню <b>напоминалок</b>!"
+    f"<b>Ошибка</b>\n\nУ вас пока нет активных напоминаний... Чтобы создать первое, нажмите «<tg-emoji emoji-id='{ICON_REMINDERS_ADD}'>➕</tg-emoji> <b>Добавить</b>» в главном меню <b>напоминалок</b>!"
 )
-EMPTY = "Вы пока ничего не запланировали... Нажмите «<b>Добавить</b>», и я напомню вам о самом важном!"
+EMPTY = f"Вы пока ничего не запланировали... Нажмите «<tg-emoji emoji-id='{ICON_REMINDERS_ADD}'>➕</tg-emoji> <b>Добавить</b>», и я напомню вам о самом важном!"
 NEAREST = "<b>Ближайшее напоминание</b>\n{}"
 DETAIL = "<b>{}</b> • {}\n<blockquote>{}</blockquote>"
 LIST = (
@@ -115,7 +115,7 @@ PREVIEW = (
     ICON
     + "<b>Всё верно?</b>\n\n{}\n\n"
     + ZONE
-    + "\nЕсли всё в порядке, нажмите «<b>Сохранить</b>»!"
+    + f"\nЕсли всё в порядке, нажмите «<tg-emoji emoji-id='{ICON_REMINDERS_SAVE}'>📥</tg-emoji> <b>Сохранить</b>»!"
 )
 HOLIDAY = "🇷🇺 <b>Праздники</b>\n\nУведомления <b>{}</b>.\n<b>{}</b> в <b>{}</b> • Ульяновск (<i>UTC+4</i>)\n\n<blockquote>{}</blockquote>\n\n<i>Срок и время меняются сразу после выбора.</i>"
 NEXT = "<b>{}</b> • {}\nНапомню {}"
