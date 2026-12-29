@@ -283,7 +283,7 @@ def get_reminders_keyboard(
             if editing:
                 row(
                     ("Сохранить", "save", ICON_REMINDERS_SAVE),
-                    ("Назад к карточке", "leave_preview"),
+                    ("Назад в карточку", "leave_preview"),
                 )
             else:
                 row(("Сохранить", "save", ICON_REMINDERS_SAVE))
