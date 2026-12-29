@@ -1050,7 +1050,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         await ui.show(msg, state, d)
         for value in ("<hello>", "2026.99.99"):
             await ui.receive(msg.model_copy(update={"text": value}), state)
-        self.assertNotIn("Или введите дату", send.call_args.args[1])
+        self.assertNotIn("Можете просто отправить", send.call_args.args[1])
         self.assertIn("5447644880824181073", send.call_args.args[1])
         await main.ExitAnonOnCommandMiddleware()(
             AsyncMock(), Mock(text="/start"), {"state": state}
@@ -1158,7 +1158,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                     "Выберите <b>день</b> ниже или отправьте <b>дату</b> по частям...",
                     self.text,
                 )
-            for phrase in ("Или введите дату", "ДД.ММ.ГГГГ", "ГГГГ.ММ.ДД"):
+            for phrase in ("Можете просто отправить", "ДД.ММ.ГГГГ", "ГГГГ.ММ.ДД"):
                 self.assertIn(phrase, self.text)
             self.step(d, value="2029.03.01")
             self.assertEqual(d["day"].isoformat(), "2029-03-01")
@@ -1299,7 +1299,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         for a in ("years", "years_next", "years_prev", "y2028", "m2"):
             await click(a)
         await write("30.02.2028")
-        self.assertNotIn("Или введите дату", send.call_args.args[1])
+        self.assertNotIn("Можете просто отправить", send.call_args.args[1])
         self.assertEqual(
             send.call_args.args[2].inline_keyboard[0][0].text, "Назад к дате"
         )
