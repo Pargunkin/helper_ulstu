@@ -92,7 +92,7 @@ TEXT_EDIT = (
     f"<tg-emoji emoji-id='{ICON_REMINDERS_EDIT_TEXT}'>✏️</tg-emoji> "
     + "<b>О чём вам напомнить?</b>\n\nОтправьте мне <b>текст напоминания</b>, на который нужно заменить <b>предыдущий вариант</b>, одним сообщением (<i>до {} символов</i>)..."
 )
-OLD = "\n\n<blockquote>{}</blockquote>\nМожете отправить новый текст или оставить прежний..."
+OLD = "\n\n<blockquote>{}</blockquote>"
 GENITIVE = (
     "января",
     "февраля",
