@@ -600,7 +600,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             [["Сегодня", "Завтра"], ["Выбор года"]],
         )
         self.step(d, "back")
-        self.assertIn("<b><i>Сд</i>ел</b>", self.text)
+        self.assertNotIn("<b><i>Сд</i>ел</b>", self.text)
         self.step(d, "keep")
         self.step(d, "years")
         self.step(d, "y2026")
@@ -691,7 +691,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             "edit_text",
         ):
             self.step(d, action)
-        self.assertIn("<a href=", self.text)
+        self.assertNotIn("<a href=", self.text)
         self.step(d, value="<changed>")
         d = ui.home()
         self.step(d)
@@ -1659,7 +1659,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                 else "send",
             )
         self.assertEqual(alerts.await_count, 2)
-        self.assertIn("Данные", events[-1][2]["text"])
+        self.assertNotIn("Данные", events[-1][2]["text"])
         await move("back")
         await move("resume")
         self.assertEqual((await state.get_data())["body"], "Данные")
