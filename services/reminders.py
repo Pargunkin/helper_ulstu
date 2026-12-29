@@ -228,6 +228,15 @@ def display_clock(moment):
     return moment.strftime(t.TIME_SECONDS_FORMAT if moment.second else t.TIME_FORMAT)
 
 
+def clock_option(clock):
+    parts = (clock or "").split(":")
+    return (
+        len(parts) in (2, 3)
+        and parts[1] == "00"
+        and (len(parts) == 2 or parts[2] == "00")
+    )
+
+
 def when(due):
     moment = local(due)
     return t.DATE_TIME.format(
@@ -918,13 +927,16 @@ def render(uid, draft, options):
             )
             template = t.TIME_EDIT if draft.get("version") else t.TIME
             return template.format(summary)
+        custom = draft.get("custom_clock") and not clock_option(clock)
         if screen == "holiday_time":
-            if draft.get("custom_clock"):
+            if custom:
                 return t.HOLIDAY_TIME_CUSTOM.format(clock or "")
             return t.HOLIDAY_TIME
-        from data.study_reminders.texts import SUMMARY_TIME
+        from data.study_reminders import texts as study_texts
 
-        return SUMMARY_TIME.format(clock or "")
+        if custom:
+            return study_texts.SUMMARY_TIME_CUSTOM.format(clock or "")
+        return study_texts.SUMMARY_TIME
     if screen == "home":
         items = personal(uid)
         if items:

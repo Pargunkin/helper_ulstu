@@ -6,7 +6,7 @@ from data.emoji import (
     ICON_REMINDERS_SCHEDULE,
     ICON_REMINDERS_STUDY,
 )
-from data.reminders.texts import CLOCK
+from data.reminders.texts import CLOCK_BODY
 
 STUDY_ICON = f"<tg-emoji emoji-id='{ICON_REMINDERS_STUDY}'>🧶</tg-emoji> "
 GROUP_ICON = f"<tg-emoji emoji-id='{ICON_GROUPS}'>👥</tg-emoji> "
@@ -16,7 +16,7 @@ TITLE = STUDY_ICON + "<b>Учебные</b>"
 GROUP = GROUP_ICON + "<b>Группа</b>"
 GROUP_LINE = (
     "<tg-emoji emoji-id='5456140674028019486'>⚡️</tg-emoji> "
-    + "Ваша группа — <b>{}</b>."
+    + "Ваша группа — <b>{}</b>"
 )
 PAIRS_STATUS = "Уведомления о парах <b>{}</b>"
 SUMMARY_STATUS = "Уведомления о расписании <b>{}</b>"
@@ -41,12 +41,16 @@ KINDS = {
     "pairs": "О парах",
     "summary": "Личное расписание",
 }
-SETTINGS = "{icon}<b>{title}</b> • {status}\n\n{content}"
+SETTINGS = "{icon}<b>{title}</b>\n\n{status}\n\n{content}"
 SETTINGS_ICONS = {"pairs": PAIRS_ICON, "summary": SCHEDULE_ICON}
+NOTICE_STATUS = "Уведомления <b>{}</b>"
 EMPTY_DAY_STATUS = ("не придёт", "придёт")
-PAIRS = "Напомню о занятии за <b>{}</b> до начала. Выберите другой вариант или введите количество минут от <b>1</b> до <b>1440</b>..."
-SUMMARY = "В <b>{}</b> по Ульяновску пришлю расписание пар. В дни без пар расписание <b>{}</b>."
-SUMMARY_TIME = SCHEDULE_ICON + "<b>Личное расписание</b>" + CLOCK
+PAIRS = "Напомню о занятии за <b>{}</b> до начала... Выберите <b>другой вариант</b> из предложенных кнопок ниже или введите своё количество минут от <b>1</b> до <b>1440</b>..."
+SUMMARY = "<b>В {}</b> пришлю расписание пар... В дни без пар расписание <b>{}</b>.\n\nВы можете менять <b>соответствующие настройки</b>, используя кнопки, которые можно увидеть ниже..."
+SUMMARY_TIME = SCHEDULE_ICON + "<b>Личное расписание</b>" + CLOCK_BODY
+SUMMARY_TIME_CUSTOM = (
+    SUMMARY_TIME + "\n\n<blockquote>Отправлю в <b>{}</b></blockquote>"
+)
 NO_DATA = "\n\n<i>Свежего расписания пока нет. Попробуйте позже...</i>"
 DEMO_GROUP = "ПИбд-12"
 DEMO_LESSON = (1, "Тестовый пример · Математика", "Иванов И И", "101", DEMO_GROUP)

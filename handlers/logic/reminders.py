@@ -198,6 +198,7 @@ def input_value(draft, value, uid=None, entities=None, manual=True):
             if study.settings(uid)["clock"] != value:
                 study.change(uid, clock=value)
             draft["clock"] = value
+            draft["custom_clock"] = manual
         else:
             due = service.timestamp(draft["day"], value)
             if due <= reputation.now().timestamp():
