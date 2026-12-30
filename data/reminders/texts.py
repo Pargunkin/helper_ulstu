@@ -274,7 +274,8 @@ HOLIDAY_EMOJIS = (
     "<tg-emoji emoji-id='5363938656874673963'>🎉</tg-emoji>",
 )
 HOLIDAY_NOTICE = (
-    "{icon} <b>{name}</b> • {date}\n\n<blockquote>{fact}</blockquote>\n\n{left}"
+    "{icon} <b>{name}</b> <tg-emoji emoji-id='5368446233641787523'>🎉</tg-emoji> "
+    + "{date}\n\n<blockquote>{fact}</blockquote>\n\n{left}"
 )
 TODAY = "Праздник уже <b>сегодня</b>!"
 DAY_COUNT = "{count} {unit}"

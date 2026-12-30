@@ -498,19 +498,22 @@ async def preview_notification(message: types.Message, command: CommandObject):
         (command.args or "").strip()
     )
     if kind:
+        options = {
+            "reply_markup": get_notification_keyboard(demo=True),
+            "disable_web_page_preview": True,
+        }
         if kind == "holiday":
             now = reputation.now()
             code, year, _ = service.upcoming(message.chat.id, 0, "09:00", now)
             text = service.notification(
                 service.HOLIDAY, dict(code=code, year=year), now
             )
+            effect_id = t.HOLIDAY_EFFECTS.get(code)
+            if effect_id:
+                options["message_effect_id"] = effect_id
         else:
             text = study.preview_alert(kind)
-        await message.answer(
-            text,
-            reply_markup=get_notification_keyboard(demo=True),
-            disable_web_page_preview=True,
-        )
+        await message.answer(text, **options)
 
 
 @router.message(Reminders.active, F.chat.type == "private", ~F.text.startswith("/"))
