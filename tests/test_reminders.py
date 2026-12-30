@@ -1964,6 +1964,11 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                 self.assertNotIn("Алгебра", text)
             elif arg == "holiday":
                 self.assertIn("Новый год", text)
+                self.assertIn("5368446233641787523", text)
+                self.assertIn(
+                    reply.call_args.kwargs.get("message_effect_id"),
+                    t.HOLIDAY_EFFECTS.values(),
+                )
             else:
                 self.assertIn("Напоминание о расписании", text)
                 self.assertIn("Алгебра", text)
@@ -2530,7 +2535,9 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                 )
                 self.assertEqual(
                     text,
-                    f"{icon} <b>{name}</b> • {day:%d.%m.%Y}\n\n"
+                    f"{icon} <b>{name}</b> "
+                    "<tg-emoji emoji-id='5368446233641787523'>🎉</tg-emoji> "
+                    f"{day:%d.%m.%Y}\n\n"
                     f"<blockquote>{t.HOLIDAY_FACTS[code]}</blockquote>\n\n"
                     + (t.DAYS_LEFT.format(left) if lead else left),
                 )
