@@ -479,6 +479,23 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(s.settings(1)["status"], "off")
         self.assertEqual(self.enable(0)[0], "christmas")
 
+    async def test_holiday_effect_fallback(self):
+        from aiogram.exceptions import TelegramBadRequest
+
+        event = self.enable()
+        self.now = s.local(event[2])
+        self.bot.send_message.side_effect = [
+            TelegramBadRequest(
+                method=self.method,
+                message="Telegram server says - Bad Request: PREMIUM_ACCOUNT_REQUIRED",
+            ),
+            None,
+        ]
+        await s.dispatch(self.bot)
+        self.assertEqual(self.bot.send_message.await_count, 2)
+        self.assertNotIn("message_effect_id", self.bot.send_message.await_args.kwargs)
+        self.assertIn("Новый год", self.bot.send_message.await_args.args[1])
+
     async def test_holiday_retry(self):
         self.now = s.local(self.enable()[2])
         self.bot.send_message.side_effect = [
