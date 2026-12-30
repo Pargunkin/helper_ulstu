@@ -748,28 +748,17 @@ async def deliver(bot, table, row):
         "request_timeout": 30,
         "reply_markup": controls(table, row),
     }
-    effect_id = t.HOLIDAY_EFFECTS.get(row["code"]) if table == HOLIDAY else None
-    if effect_id:
-        options["message_effect_id"] = effect_id
     try:
         message = await bot.send_message(
             row["user_id"], notification(table, row, now), **options
         )
     except TelegramBadRequest as exc:
-        if (
-            "premium_account_required" in exc.message.lower()
-            and options.pop("message_effect_id", None)
-        ):
-            message = await bot.send_message(
-                row["user_id"], notification(table, row, now), **options
-            )
-        elif table == PERSONAL and invalid_markup(exc) and row["entities"] != "[]":
-            plain = dict(row, entities="[]")
-            message = await bot.send_message(
-                row["user_id"], notification(table, plain, now), **options
-            )
-        else:
+        if table != PERSONAL or not invalid_markup(exc) or row["entities"] == "[]":
             raise
+        plain = dict(row, entities="[]")
+        message = await bot.send_message(
+            row["user_id"], notification(table, plain, now), **options
+        )
 
     queue_deletion(row["user_id"], prefs, message)
 

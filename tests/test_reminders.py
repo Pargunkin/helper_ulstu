@@ -223,10 +223,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         self.now = s.local(due)
         await s.dispatch(self.bot)
         self.assertIn("Новый год", self.bot.send_message.call_args.args[1])
-        self.assertEqual(
-            self.bot.send_message.call_args.kwargs["message_effect_id"],
-            t.HOLIDAY_EFFECTS["new_year"],
-        )
+        self.assertNotIn("message_effect_id", self.bot.send_message.call_args.kwargs)
         storage.close_db()
         self.assertEqual(self.enable(0)[0], "christmas")
         self.assertFalse(s.configure(1, 1, "09:00", 1, None))
@@ -478,23 +475,6 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
         await s.dispatch(self.bot)
         self.assertEqual(s.settings(1)["status"], "off")
         self.assertEqual(self.enable(0)[0], "christmas")
-
-    async def test_holiday_effect_fallback(self):
-        from aiogram.exceptions import TelegramBadRequest
-
-        event = self.enable()
-        self.now = s.local(event[2])
-        self.bot.send_message.side_effect = [
-            TelegramBadRequest(
-                method=self.method,
-                message="Telegram server says - Bad Request: PREMIUM_ACCOUNT_REQUIRED",
-            ),
-            None,
-        ]
-        await s.dispatch(self.bot)
-        self.assertEqual(self.bot.send_message.await_count, 2)
-        self.assertNotIn("message_effect_id", self.bot.send_message.await_args.kwargs)
-        self.assertIn("Новый год", self.bot.send_message.await_args.args[1])
 
     async def test_holiday_retry(self):
         self.now = s.local(self.enable()[2])
@@ -1982,10 +1962,7 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             elif arg == "holiday":
                 self.assertIn("Новый год", text)
                 self.assertIn("5368446233641787523", text)
-                self.assertIn(
-                    reply.call_args.kwargs.get("message_effect_id"),
-                    t.HOLIDAY_EFFECTS.values(),
-                )
+                self.assertNotIn("message_effect_id", reply.call_args.kwargs)
             else:
                 self.assertIn("Напоминание о расписании", text)
                 self.assertIn("Алгебра", text)
@@ -2506,7 +2483,6 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
 
     def test_holiday_descriptions(self):
         self.assertEqual(set(t.HOLIDAY_FACTS), set(t.HOLIDAYS))
-        self.assertEqual(set(t.HOLIDAY_EFFECTS), set(t.HOLIDAYS))
         self.assertEqual(len(t.HOLIDAY_EMOJIS), 10)
         for emoji_id in (
             "5330523175656632877",
@@ -2523,8 +2499,6 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn(
                 emoji_id, "".join(t.HOLIDAY_EMOJIS)
             )
-        for effect_id in t.HOLIDAY_EFFECTS.values():
-            self.assertTrue(effect_id.isdigit())
         self.assertEqual(len(set(t.HOLIDAY_FACTS.values())), len(t.HOLIDAYS))
         self.assertEqual(s.holiday_date("easter", 2025).isoformat(), "2025-04-20")
         self.assertEqual(s.holiday_date("easter", 2026).isoformat(), "2026-04-12")
