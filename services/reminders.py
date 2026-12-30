@@ -756,12 +756,20 @@ async def deliver(bot, table, row):
             row["user_id"], notification(table, row, now), **options
         )
     except TelegramBadRequest as exc:
-        if table != PERSONAL or not invalid_markup(exc) or row["entities"] == "[]":
+        if (
+            "premium_account_required" in exc.message.lower()
+            and options.pop("message_effect_id", None)
+        ):
+            message = await bot.send_message(
+                row["user_id"], notification(table, row, now), **options
+            )
+        elif table == PERSONAL and invalid_markup(exc) and row["entities"] != "[]":
+            plain = dict(row, entities="[]")
+            message = await bot.send_message(
+                row["user_id"], notification(table, plain, now), **options
+            )
+        else:
             raise
-        plain = dict(row, entities="[]")
-        message = await bot.send_message(
-            row["user_id"], notification(table, plain, now), **options
-        )
 
     queue_deletion(row["user_id"], prefs, message)
 
