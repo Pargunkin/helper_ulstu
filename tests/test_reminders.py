@@ -2485,6 +2485,22 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
     def test_holiday_descriptions(self):
         self.assertEqual(set(t.HOLIDAY_FACTS), set(t.HOLIDAYS))
         self.assertEqual(set(t.HOLIDAY_EFFECTS), set(t.HOLIDAYS))
+        self.assertEqual(len(t.HOLIDAY_EMOJIS), 10)
+        for emoji_id in (
+            "5330523175656632877",
+            "5195100606250889609",
+            "5404573776253825754",
+            "5451814216031809603",
+            "5451636889717062286",
+            "5411383738959405731",
+            "5339463150083271333",
+            "5244571401070865140",
+            "6264734186658075145",
+            "5363938656874673963",
+        ):
+            self.assertIn(
+                emoji_id, "".join(t.HOLIDAY_EMOJIS)
+            )
         for effect_id in t.HOLIDAY_EFFECTS.values():
             self.assertTrue(effect_id.isdigit())
         self.assertEqual(len(set(t.HOLIDAY_FACTS.values())), len(t.HOLIDAYS))
@@ -2509,9 +2525,12 @@ class RemindersTest(unittest.IsolatedAsyncioTestCase):
                 now = s.local(s.timestamp(day - timedelta(days=lead), "09:00"))
                 text = s.notification(s.HOLIDAY, dict(code=code, year=2027), now)
                 left = {0: t.TODAY, 1: "1 день", 3: "3 дня", 7: "7 дней"}[lead]
+                icon = next(
+                    icon for icon in t.HOLIDAY_EMOJIS if text.startswith(icon + " ")
+                )
                 self.assertEqual(
                     text,
-                    f"🇷🇺 <b>{name}</b> • {day:%d.%m.%Y}\n\n"
+                    f"{icon} <b>{name}</b> • {day:%d.%m.%Y}\n\n"
                     f"<blockquote>{t.HOLIDAY_FACTS[code]}</blockquote>\n\n"
                     + (t.DAYS_LEFT.format(left) if lead else left),
                 )

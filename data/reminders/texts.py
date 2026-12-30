@@ -261,8 +261,20 @@ NOTICE = (
     + "<b>Напоминание{delay}</b>\n\n{body}\n\n<blockquote>Запланировано на <b>{date} в {clock}</b></blockquote>"
 )
 DELAY = " с задержкой"
+HOLIDAY_EMOJIS = (
+    "<tg-emoji emoji-id='5330523175656632877'>🎉</tg-emoji>",
+    "<tg-emoji emoji-id='5195100606250889609'>🎉</tg-emoji>",
+    "<tg-emoji emoji-id='5404573776253825754'>🍬</tg-emoji>",
+    "<tg-emoji emoji-id='5451814216031809603'>🍾</tg-emoji>",
+    "<tg-emoji emoji-id='5451636889717062286'>✨</tg-emoji>",
+    "<tg-emoji emoji-id='5411383738959405731'>🎉</tg-emoji>",
+    "<tg-emoji emoji-id='5339463150083271333'>🎉</tg-emoji>",
+    "<tg-emoji emoji-id='5244571401070865140'>🎉</tg-emoji>",
+    "<tg-emoji emoji-id='6264734186658075145'>🎉</tg-emoji>",
+    "<tg-emoji emoji-id='5363938656874673963'>🎉</tg-emoji>",
+)
 HOLIDAY_NOTICE = (
-    "🇷🇺 <b>{name}</b> • {date}\n\n<blockquote>{fact}</blockquote>\n\n{left}"
+    "{icon} <b>{name}</b> • {date}\n\n<blockquote>{fact}</blockquote>\n\n{left}"
 )
 TODAY = "Праздник уже <b>сегодня</b>!"
 DAY_COUNT = "{count} {unit}"
