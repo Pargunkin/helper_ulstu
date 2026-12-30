@@ -508,20 +508,9 @@ async def preview_notification(message: types.Message, command: CommandObject):
             text = service.notification(
                 service.HOLIDAY, dict(code=code, year=year), now
             )
-            effect_id = t.HOLIDAY_EFFECTS.get(code)
-            if effect_id:
-                options["message_effect_id"] = effect_id
         else:
             text = study.preview_alert(kind)
-        try:
-            await message.answer(text, **options)
-        except TelegramBadRequest as exc:
-            if (
-                "premium_account_required" not in exc.message.lower()
-                or not options.pop("message_effect_id", None)
-            ):
-                raise
-            await message.answer(text, **options)
+        await message.answer(text, **options)
 
 
 @router.message(Reminders.active, F.chat.type == "private", ~F.text.startswith("/"))
