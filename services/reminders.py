@@ -1,5 +1,5 @@
 import asyncio
-from secrets import token_hex
+from secrets import choice, token_hex
 import json
 import logging
 import re
@@ -424,6 +424,7 @@ def notification(table, row, now):
     day = holiday_date(row["code"], row["year"])
     days = (day - now.date()).days
     return t.HOLIDAY_NOTICE.format(
+        icon=choice(t.HOLIDAY_EMOJIS),
         name=t.HOLIDAYS[row["code"]][2],
         fact=t.HOLIDAY_FACTS[row["code"]],
         date=day.strftime(t.DATE_FORMAT),
